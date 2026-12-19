@@ -6,7 +6,7 @@ Run [Fulow](https://github.com/Milvasoft/fulow) jobs in Go. A Go worker shows up
 go get github.com/Milvasoft/fulow/sdks/go/fulow
 ```
 
-It requires Go 1.24 or later, and connects to the same broker (RabbitMQ, or [Kafka](#kafka)) and Redis instances as your Fulow API. Against an API in PostgreSQL-only mode it connects to the API itself over [HTTP](#http-postgresql-only-mode), with no broker and no Redis.
+It requires Go 1.25 or later, and connects to the same broker (RabbitMQ, or [Kafka](#kafka)) and Redis instances as your Fulow API. Against an API in PostgreSQL-only mode it connects to the API itself over [HTTP](#http-postgresql-only-mode), with no broker and no Redis.
 
 ## Quick start
 

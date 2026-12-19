@@ -69,5 +69,11 @@
     "vite": "^7.0.0",
     "vite-plugin-pwa": "^1.3.0",
     "vitest": "^4.1.11"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "flat-cache": {
+      "rimraf": "^4.4.1"
+    }
   }
 }
