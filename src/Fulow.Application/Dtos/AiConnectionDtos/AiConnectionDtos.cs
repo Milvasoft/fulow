@@ -1,3 +1,4 @@
+using Fulow.Application.Features.Ai.Connections;
 using Milvasoft.Attributes.Annotations;
 using System.Linq.Expressions;
 using System.Text.Json.Serialization;
@@ -66,6 +67,11 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
     public decimal? CacheWritePricePerMillion { get; set; }
 
     /// <summary>
+    /// Prices of single models, in place of the connection's.
+    /// </summary>
+    public List<AiModelPrice> ModelPrices { get; set; }
+
+    /// <summary>
     /// Whether the connection can be used.
     /// </summary>
     public bool IsEnabled { get; set; }
@@ -120,6 +126,7 @@ public class AiConnectionListDto : FulowBaseDto<Guid>
         OutputPricePerMillion = c.OutputPricePerMillion,
         CachedInputPricePerMillion = c.CachedInputPricePerMillion,
         CacheWritePricePerMillion = c.CacheWritePricePerMillion,
+        ModelPrices = AiModelPrices.Parse(c.ModelPrices),
         IsEnabled = c.IsEnabled,
         AllowPrivateAddress = c.AllowPrivateAddress,
         ContextWindow = c.ContextWindow,

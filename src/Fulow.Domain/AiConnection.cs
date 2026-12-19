@@ -91,6 +91,13 @@ public class AiConnection : AuditableEntity<Guid>, IProjectScoped
     public decimal? CacheWritePricePerMillion { get; set; }
 
     /// <summary>
+    /// JSON list of the prices of single models, which replace the four prices above for those models. Null when no model
+    /// has its own.
+    /// </summary>
+    [Column(TypeName = "jsonb")]
+    public string ModelPrices { get; set; }
+
+    /// <summary>
     /// A disabled connection is refused wherever it is used.
     /// </summary>
     public bool IsEnabled { get; set; } = true;

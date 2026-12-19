@@ -114,7 +114,7 @@ public class AssistantTourService(FulowDbContext db,
         }
 
         watch.Stop();
-        var cost = AiConnectionClient.Cost(connection, completion);
+        var cost = AiConnectionClient.Cost(connection, completionRequest.Model, completion);
 
         counters.Add(c =>
         {

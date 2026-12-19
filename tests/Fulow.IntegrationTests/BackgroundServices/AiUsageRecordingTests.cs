@@ -1,3 +1,4 @@
+using Fulow.Application.Features.Ai.Connections;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -59,6 +60,31 @@ public class AiUsageRecordingTests(ServicesWebApplicationFactory factory, ITestO
 
         await RecordAsync(occurrence.Id, Result(name, durationMs: 11));
         (await GetDbContext().AiUsages.CountAsync(u => u.OccurrenceId == occurrence.Id)).Should().Be(2, "a rerun is another call");
+    }
+
+    [Fact]
+    public async Task Result_ShouldUseTheOwnPricesOfItsModel()
+    {
+        await InitializeAsync();
+
+        var name = $"u{Guid.NewGuid():N}";
+        var db = GetDbContext();
+
+        db.AiConnections.Add(new AiConnection
+        {
+            Id = Guid.CreateVersion7(), ProjectId = ProjectDefaults.DefaultProjectId, Name = name, Provider = AiConnectionProvider.Anthropic, DefaultModel = "small", InputPricePerMillion = 4m, OutputPricePerMillion = 20m,
+            ModelPrices = AiModelPrices.Format([new AiModelPrice { Model = "m", InputPricePerMillion = 40m, OutputPricePerMillion = 200m }])
+        });
+        await db.SaveChangesAsync();
+
+        var occurrence = await SeedAiOccurrenceAsync();
+
+        await RecordAsync(occurrence.Id, Result(name));
+
+        var usage = await GetDbContext().AiUsages.SingleAsync(u => u.OccurrenceId == occurrence.Id);
+        usage.Model.Should().Be("m");
+        usage.Cost.Should().Be(240m);
+        usage.InputPricePerMillion.Should().Be(40m);
     }
 
     [Fact]

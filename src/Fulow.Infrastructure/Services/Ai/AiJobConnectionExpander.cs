@@ -39,6 +39,7 @@ public class AiJobConnectionExpander(IServiceScopeFactory scopeFactory, IAiBudge
         var projectId = occurrence?.ProjectId ?? job.ProjectId;
         var jobData = job.JobData;
         AiConnection connection = null;
+        string model = null;
 
         if (ParseNamingData(job.JobData, out var name) is { } data)
         {
@@ -47,10 +48,11 @@ public class AiJobConnectionExpander(IServiceScopeFactory scopeFactory, IAiBudge
                                         .AsNoTracking()
                                         .FirstOrDefaultAsync(c => c.ProjectId == projectId && c.Name == name, cancellationToken);
 
+            model = Model(data);
             jobData = Expand(data, connection);
         }
 
-        await budgetGuard.EnsureAllowedAsync(projectId, occurrence?.WorkflowId, connection.HasPrices(), cancellationToken);
+        await budgetGuard.EnsureAllowedAsync(projectId, occurrence?.WorkflowId, connection.HasPrices(model), cancellationToken);
 
         return new AiJobExpansion(jobData, projectId);
     }
@@ -87,6 +89,10 @@ public class AiJobConnectionExpander(IServiceScopeFactory scopeFactory, IAiBudge
             return null;
         }
     }
+
+    /// <summary>The model the job data names, or null for the connection's default.</summary>
+    internal static string Model(JsonObject data)
+        => data.FirstOrDefault(p => p.Key.Equals("model", StringComparison.OrdinalIgnoreCase)).Value is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
 
     /// <summary>
     /// Adds the settings of <paramref name="connection"/>. Settings already in the data are dropped: they can only have been

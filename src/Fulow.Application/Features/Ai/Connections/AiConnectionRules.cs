@@ -38,6 +38,9 @@ public abstract record AiConnectionFields
     /// <summary>Price of a million input tokens written to the prompt cache; a default applies when empty.</summary>
     public decimal? CacheWritePricePerMillion { get; set; }
 
+    /// <summary>Prices of single models, in place of the connection's. A model that is not listed has the connection's.</summary>
+    public List<AiModelPrice> ModelPrices { get; set; } = [];
+
     /// <summary>Whether the connection can be used.</summary>
     public bool IsEnabled { get; set; } = true;
 
@@ -100,6 +103,7 @@ public abstract record AiConnectionFields
         connection.OutputPricePerMillion = OutputPricePerMillion;
         connection.CachedInputPricePerMillion = CachedInputPricePerMillion;
         connection.CacheWritePricePerMillion = CacheWritePricePerMillion;
+        connection.ModelPrices = AiModelPrices.Format(ModelPrices);
         connection.IsEnabled = IsEnabled;
         connection.ContextWindow = ContextWindow;
         connection.MaxTools = MaxTools;
@@ -161,6 +165,17 @@ public abstract class AiConnectionFieldsValidator<T> : AbstractValidator<T> wher
         RuleFor(c => c.OutputPricePerMillion).GreaterThanOrEqualTo(0).WithMessage("Prices cannot be negative.");
         RuleFor(c => c.CachedInputPricePerMillion).GreaterThanOrEqualTo(0).WithMessage("Prices cannot be negative.");
         RuleFor(c => c.CacheWritePricePerMillion).GreaterThanOrEqualTo(0).WithMessage("Prices cannot be negative.");
+
+        RuleFor(c => c.ModelPrices).Must(p => p == null || p.Count <= 101).WithMessage("At most 101 models can have their own prices.");
+        RuleFor(c => c.ModelPrices).Must(p => p == null || p.Where(m => m?.Model != null).GroupBy(m => m.Model.Trim(), StringComparer.OrdinalIgnoreCase).All(g => g.Count() == 1))
+                                   .WithMessage("A model can have its own prices once.");
+
+        RuleForEach(c => c.ModelPrices).Must(p => !string.IsNullOrWhiteSpace(p?.Model) && p.Model.Length <= 200)
+                                       .WithMessage("Prices of a model need its name, at most 200 characters.");
+        RuleForEach(c => c.ModelPrices).Must(p => p == null || (p.InputPricePerMillion != null && p.OutputPricePerMillion != null))
+                                       .WithMessage((_, p) => $"Enter both the input and the output price of '{p.Model}', or neither.");
+        RuleForEach(c => c.ModelPrices).Must(p => p == null || !(p.InputPricePerMillion < 0 || p.OutputPricePerMillion < 0 || p.CachedInputPricePerMillion < 0 || p.CacheWritePricePerMillion < 0))
+                                       .WithMessage("Prices cannot be negative.");
     }
 
     private static bool IsHttpUrl(string url) => Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri)

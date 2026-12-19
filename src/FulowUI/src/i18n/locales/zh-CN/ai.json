@@ -47,6 +47,7 @@
       "defaultModelPlaceholder": "例如 claude-opus-5-5",
       "otherModels": "其他模型",
       "otherModelsPlaceholder": "每行一个",
+      "priceHint": "适用于此连接中没有单独价格的所有模型。在模型所在行点击“价格”可单独设置。",
       "inputPrice": "每百万输入 token 价格",
       "outputPrice": "每百万输出 token 价格",
       "cacheReadPrice": "缓存读取价格（每百万 token）",
@@ -56,6 +57,7 @@
       "enabledHint": "使用已禁用连接的任务会在发送到工作节点之前失败。"
     },
     "validation": {
+      "modelPrices": "请同时填写 {{model}} 的输入价格和输出价格，或将其价格全部留空。",
       "name": "名称可包含字母、数字、“.”、“-”和“_”，且必须以字母或数字开头。",
       "defaultModel": "默认模型为必填项。",
       "secret": "请选择保存 API 密钥的机密。",
@@ -106,6 +108,8 @@
       "hint": "此连接提供的模型。未选择模型时使用默认模型。",
       "default": "默认",
       "makeDefault": "设为默认",
+      "prices": "价格",
+      "pricesOf": "{{model}} 的价格",
       "makeDefaultNamed": "将 {{model}} 设为默认",
       "remove": "移除 {{model}}",
       "placeholder": "模型名称，例如 claude-opus-5-5",

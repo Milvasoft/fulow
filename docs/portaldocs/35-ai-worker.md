@@ -46,8 +46,8 @@ Only the job named `AiPromptJob` is given connection settings. Connections work 
 
 Fulow records every answered call: the AI worker's results and the calls the API makes itself (connection tests, failure analyses, summaries and the [assistant](./36-ai-assistant.md)). A record holds the connection, model, token counts, the job execution or workflow run it belongs to, and the prices the cost was computed with.
 
-- **Prices** come from the connection at the time of the call. Changing a price later does not change earlier records.
-- **Unknown is not zero.** Without both prices, without token counts from the provider, or with the worker's own `AiConfig`, the cost is unknown. Unknown costs are counted separately and never added as zero.
+- **Prices** come from the connection at the time of the call. A model can have its own: **Prices** in its row of the connection's form. The connection's prices count for every model without its own, so give each model that costs something else its own prices. Changing a price later does not change earlier records.
+- **Unknown is not zero.** Without both prices of the model, without token counts from the provider, or with the worker's own `AiConfig`, the cost is unknown. Unknown costs are counted separately and never added as zero.
 - Prices and costs have no currency. Use one currency for all connections.
 - **Unbelievable token counts** (negative, or a trillion and more) are stored as unknown.
 - Not recorded: a call that failed, and an answer the worker threw away (for example because it was not the JSON that was asked for). The provider may still charge for these.

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Fulow.Ai;
+using Fulow.Application.Features.Ai.Connections;
 using Fulow.Application.Features.Ai.Usage;
 using Fulow.Application.Interfaces.Ai;
 using Fulow.Domain;
@@ -82,6 +83,8 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard b
                 ? null
                 : connections.FirstOrDefault(c => c.ProjectId == occurrence.ProjectId && string.Equals(c.Name, result.Connection, StringComparison.OrdinalIgnoreCase));
 
+            var prices = connection.PricesFor(result.Model);
+
             dbContext.ChangeTracker.Clear();
             dbContext.AiUsages.Add(Sanitize(new AiUsage
             {
@@ -96,9 +99,9 @@ public class AiUsageRecorder(IServiceScopeFactory scopeFactory, IAiBudgetGuard b
                 Model = Limit(result.Model, 200),
                 InputTokens = result.InputTokens,
                 OutputTokens = result.OutputTokens,
-                InputPricePerMillion = connection?.InputPricePerMillion,
-                OutputPricePerMillion = connection?.OutputPricePerMillion,
-                Cost = AiCost.Calculate(result.InputTokens, result.OutputTokens, connection?.InputPricePerMillion, connection?.OutputPricePerMillion),
+                InputPricePerMillion = prices.Input,
+                OutputPricePerMillion = prices.Output,
+                Cost = AiCost.Calculate(result.InputTokens, result.OutputTokens, prices.Input, prices.Output),
                 OccurrenceId = occurrenceId,
                 WorkflowId = occurrence.WorkflowId,
                 WorkflowRunId = occurrence.WorkflowRunId,

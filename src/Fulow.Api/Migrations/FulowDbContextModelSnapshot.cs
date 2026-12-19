@@ -463,6 +463,9 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<int?>("MaxTools")
                     .HasColumnType("integer");
 
+                b.Property<string>("ModelPrices")
+                    .HasColumnType("jsonb");
+
                 b.PrimitiveCollection<List<string>>("Models")
                     .HasColumnType("text[]");
 

@@ -2,14 +2,26 @@ import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import Icon from '../../components/Icon'
+import InfoTip from '../../components/InfoTip'
+
+const PRICE_FIELDS = [
+  ['inputPricePerMillion', 'inputPrice'],
+  ['outputPricePerMillion', 'outputPrice'],
+  ['cachedInputPricePerMillion', 'cacheReadPrice', 'cacheReadPriceHint'],
+  ['cacheWritePricePerMillion', 'cacheWritePrice', 'cacheWritePriceHint']
+]
+
+const isSet = (value) => value !== undefined && value !== null && value !== ''
 
 /**
  * The models of a connection: one row each, the default one marked. `models` holds the others; `onChange` gets
- * { defaultModel, models }. A first model becomes the default.
+ * { defaultModel, models }. A first model becomes the default. `prices` holds the own prices of models by name;
+ * `onPricesChange` gets the new object.
  */
-function ModelList({ defaultModel, models, onChange }) {
+function ModelList({ defaultModel, models, onChange, prices, onPricesChange }) {
   const { t } = useTranslation('ai')
   const [draft, setDraft] = useState('')
+  const [open, setOpen] = useState(null)
   const all = [...(defaultModel ? [defaultModel] : []), ...models.filter(m => m !== defaultModel)]
 
   // Several may be pasted at once, one per line or with commas.
@@ -30,17 +42,38 @@ function ModelList({ defaultModel, models, onChange }) {
     onChange(model === defaultModel ? { defaultModel: rest[0] ?? '', models: rest.slice(1) } : { defaultModel, models: rest.filter(m => m !== defaultModel) })
   }
 
+  const setPrice = (model, field, value) => onPricesChange({ ...prices, [model]: { ...prices[model], [field]: value } })
+
+  const priceLabel = (model) => {
+    const own = prices[model] ?? {}
+
+    return isSet(own.inputPricePerMillion) && isSet(own.outputPricePerMillion)
+      ? `${own.inputPricePerMillion} / ${own.outputPricePerMillion}`
+      : t('connections.models.prices')
+  }
+
   return (
     <div className="ai-models">
       {all.length > 0 && (
         <ul className="ai-models-list">
-          {all.map(model => (
+          {all.map((model, index) => (
             <li key={model} className={model === defaultModel ? 'is-default' : ''}>
               <span className="ai-models-name" title={model}>{model}</span>
               {model === defaultModel
                 ? <span className="ai-connection-default"><Icon name="star" size={13} filled />{t('connections.models.default')}</span>
                 : <button type="button" className="ai-models-make" aria-label={t('connections.models.makeDefaultNamed', { model })} onClick={() => makeDefault(model)}><Icon name="star" size={14} />{t('connections.models.makeDefault')}</button>}
+              <button type="button" className="ai-models-make" aria-expanded={open === model} aria-label={t('connections.models.pricesOf', { model })} title={t('connections.models.pricesOf', { model })} onClick={() => setOpen(open === model ? null : model)}><Icon name="sell" size={14} />{priceLabel(model)}</button>
               <button type="button" className="ai-models-remove" title={t('connections.models.remove', { model })} aria-label={t('connections.models.remove', { model })} onClick={() => remove(model)}><Icon name="close" size={16} /></button>
+              {open === model && (
+                <div className="ai-models-prices">
+                  {PRICE_FIELDS.map(([field, label, hint]) => (
+                    <div className="form-group" key={field}>
+                      <label htmlFor={`aiModelPrice${index}-${field}`}>{hint && <InfoTip text={t(`connections.form.${hint}`)} />}{t(`connections.form.${label}`)}</label>
+                      <input id={`aiModelPrice${index}-${field}`} type="number" min="0" step="any" className="form-input" value={prices[model]?.[field] ?? ''} onChange={(e) => setPrice(model, field, e.target.value)} />
+                    </div>
+                  ))}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -64,6 +97,12 @@ function ModelList({ defaultModel, models, onChange }) {
   )
 }
 
-ModelList.propTypes = { defaultModel: PropTypes.string, models: PropTypes.arrayOf(PropTypes.string).isRequired, onChange: PropTypes.func.isRequired }
+ModelList.propTypes = {
+  defaultModel: PropTypes.string,
+  models: PropTypes.arrayOf(PropTypes.string).isRequired,
+  onChange: PropTypes.func.isRequired,
+  prices: PropTypes.object.isRequired,
+  onPricesChange: PropTypes.func.isRequired
+}
 
 export default ModelList

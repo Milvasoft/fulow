@@ -20,7 +20,7 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
     /// <inheritdoc/>
     public async Task<AiCompletion> CompleteAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, CancellationToken cancellationToken = default)
     {
-        var config = await PrepareAsync(connection, context, cancellationToken);
+        var config = await PrepareAsync(connection, request.Model, context, cancellationToken);
         AiCompletion completion = null;
 
         try
@@ -40,7 +40,7 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
     /// <inheritdoc/>
     public async IAsyncEnumerable<AiStreamEvent> StreamAsync(AiConnection connection, AiCompletionRequest request, AiCallContext context, [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        var config = await PrepareAsync(connection, context, cancellationToken);
+        var config = await PrepareAsync(connection, request.Model, context, cancellationToken);
         var answered = false;
         AiCompletion completion = null;
 
@@ -64,7 +64,7 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
     /// <inheritdoc/>
     public async Task<AiEmbeddingResult> EmbedAsync(AiConnection connection, AiEmbeddingRequest request, AiCallContext context, CancellationToken cancellationToken = default)
     {
-        var config = await PrepareAsync(connection, context, cancellationToken);
+        var config = await PrepareAsync(connection, request.Model, context, cancellationToken);
         AiEmbeddingResult result = null;
 
         try
@@ -100,12 +100,12 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
         }
     }
 
-    private async Task<AiProviderConfig> PrepareAsync(AiConnection connection, AiCallContext context, CancellationToken cancellationToken)
+    private async Task<AiProviderConfig> PrepareAsync(AiConnection connection, string model, AiCallContext context, CancellationToken cancellationToken)
     {
         if (!connection.IsEnabled && !context.AllowDisabled)
             throw new AiConnectionException($"The AI connection '{connection.Name}' is disabled.");
 
-        await budgetGuard.EnsureAllowedAsync(connection.ProjectId, context.WorkflowId, connection.HasPrices(), cancellationToken);
+        await budgetGuard.EnsureAllowedAsync(connection.ProjectId, context.WorkflowId, connection.HasPrices(model), cancellationToken);
 
         var config = connection.ToProviderConfig(await ResolveKeyAsync(connection, cancellationToken));
 
@@ -145,14 +145,16 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
 
         var written = completion == null ? request.MaxTokens : ((completion.Text?.Length ?? 0) + completion.ToolCalls.Sum(c => c.Arguments?.Length ?? 0) + (completion.ProviderContent?.Json.Length ?? 0)) / 3 + 1;
 
-        usage.EstimatedCost = AiCost.Calculate(AiCost.Plausible(completion?.InputTokens) ?? sent / 3 + 1, AiCost.Plausible(completion?.OutputTokens) ?? Math.Max(written, 1), connection.InputPricePerMillion, connection.OutputPricePerMillion);
+        var prices = connection.PricesFor(request.Model ?? connection.DefaultModel, completion?.Model);
+
+        usage.EstimatedCost = AiCost.Calculate(AiCost.Plausible(completion?.InputTokens) ?? sent / 3 + 1, AiCost.Plausible(completion?.OutputTokens) ?? Math.Max(written, 1), prices.Input, prices.Output);
 
         return usage;
     }
 
     private static AiUsage Usage(AiConnection connection, AiCompletionRequest request, AiCompletion completion, AiCallContext context)
     {
-        var (cacheRead, cacheWrite) = AiCost.CachePrices(connection.Provider, connection.InputPricePerMillion, connection.CachedInputPricePerMillion, connection.CacheWritePricePerMillion);
+        var prices = connection.PricesFor(request.Model ?? connection.DefaultModel, completion.Model);
 
         return new()
         {
@@ -169,11 +171,11 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
             OutputTokens = completion.OutputTokens,
             CacheReadTokens = AiCost.Plausible(completion.CacheReadTokens),
             CacheWriteTokens = AiCost.Plausible(completion.CacheWriteTokens),
-            InputPricePerMillion = connection.InputPricePerMillion,
-            OutputPricePerMillion = connection.OutputPricePerMillion,
-            CacheReadPricePerMillion = cacheRead,
-            CacheWritePricePerMillion = cacheWrite,
-            Cost = AiCost.Calculate(completion.InputTokens, completion.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion, completion.CacheReadTokens, completion.CacheWriteTokens, cacheRead, cacheWrite),
+            InputPricePerMillion = prices.Input,
+            OutputPricePerMillion = prices.Output,
+            CacheReadPricePerMillion = prices.CacheRead,
+            CacheWritePricePerMillion = prices.CacheWrite,
+            Cost = Cost(prices, completion),
             OccurrenceId = context.OccurrenceId,
             WorkflowId = context.WorkflowId,
             WorkflowRunId = context.WorkflowRunId,
@@ -182,13 +184,12 @@ public class AiConnectionClient(IAiClient client, ISecretResolver secretResolver
         };
     }
 
-    /// <summary>The cost of a call with the connection's prices, its cache prices included.</summary>
-    internal static decimal? Cost(AiConnection connection, AiCompletion completion)
-    {
-        var (read, write) = AiCost.CachePrices(connection.Provider, connection.InputPricePerMillion, connection.CachedInputPricePerMillion, connection.CacheWritePricePerMillion);
+    /// <summary>The cost of a call to <paramref name="model"/> (the default model when empty), cache prices included.</summary>
+    internal static decimal? Cost(AiConnection connection, string model, AiCompletion completion)
+        => Cost(connection.PricesFor(model ?? connection.DefaultModel, completion.Model), completion);
 
-        return AiCost.Calculate(completion.InputTokens, completion.OutputTokens, connection.InputPricePerMillion, connection.OutputPricePerMillion, completion.CacheReadTokens, completion.CacheWriteTokens, read, write);
-    }
+    private static decimal? Cost(AiCallPrices prices, AiCompletion completion)
+        => AiCost.Calculate(completion.InputTokens, completion.OutputTokens, prices.Input, prices.Output, completion.CacheReadTokens, completion.CacheWriteTokens, prices.CacheRead, prices.CacheWrite);
 
     private async Task<string> ResolveKeyAsync(AiConnection connection, CancellationToken cancellationToken)
     {

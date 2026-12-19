@@ -37,9 +37,10 @@ public static class AiConnectionExtensions
                              connection.SmallModel is { } small ? (small ? AiModelTier.Small : AiModelTier.Large) : null);
 
     /// <summary>
-    /// Whether the cost of calls through the connection can be computed. False without a connection.
+    /// Whether the cost of calls to <paramref name="model"/> (the default model when empty) through the connection can be
+    /// computed. False without a connection.
     /// </summary>
-    public static bool HasPrices(this AiConnection connection) => connection is { InputPricePerMillion: not null, OutputPricePerMillion: not null };
+    public static bool HasPrices(this AiConnection connection, string model = null) => connection.PricesFor(model).Known;
 
     /// <summary>
     /// Whether the current project has a secret with that name. A connection without a secret passes.

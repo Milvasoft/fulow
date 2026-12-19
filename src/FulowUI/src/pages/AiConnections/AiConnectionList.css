@@ -90,6 +90,7 @@
 
 .ai-models-list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   min-height: 42px;
@@ -109,6 +110,22 @@
   font-size: 0.8125rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The own prices of a model, under its row. */
+.ai-models-prices {
+  display: grid;
+  flex-basis: 100%;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 0 1rem;
+  padding: 0.5rem 0.45rem 0 0;
+}
+
+@media (max-width: 640px) {
+  .ai-models-prices {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ai-models-make,

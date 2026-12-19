@@ -26,6 +26,9 @@ import { PageHeader } from '../Settings/SettingsHubParts'
 import { t as translate } from '../../i18n'
 import { userCan } from '../../utils/permissions'
 
+// The form's message is at its top, out of sight when Save is pressed further down.
+const showAlert = (element) => element?.scrollIntoView?.({ block: 'center' })
+
 const NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/
 
 const OPENAI_COMPATIBLE = 3
@@ -46,11 +49,26 @@ const fromTriState = (value) => (value === 'true' ? true : value === 'false' ? f
 
 const emptyForm = () => ({
   name: '', description: '', provider: 0, baseUrl: '', defaultModel: '', models: [], isDefault: false, secretName: '',
-  inputPricePerMillion: '', outputPricePerMillion: '', cachedInputPricePerMillion: '', cacheWritePricePerMillion: '', isEnabled: true, allowPrivateAddress: false,
+  inputPricePerMillion: '', outputPricePerMillion: '', cachedInputPricePerMillion: '', cacheWritePricePerMillion: '', modelPrices: {}, isEnabled: true, allowPrivateAddress: false,
   contextWindow: '', maxTools: '', smallModel: '', jsonToolCalls: '', useForQuickSteps: false
 })
 
 const toNumber = (text) => (text === '' || text === null ? null : Number(text))
+
+// The own prices of the models still in the list; a model with every field empty has none.
+const modelPricesOf = (form) => [...new Set([form.defaultModel.trim(), ...form.models])]
+  .map(model => {
+    const own = form.modelPrices[model] ?? {}
+
+    return {
+      model,
+      inputPricePerMillion: toNumber(own.inputPricePerMillion ?? ''),
+      outputPricePerMillion: toNumber(own.outputPricePerMillion ?? ''),
+      cachedInputPricePerMillion: toNumber(own.cachedInputPricePerMillion ?? ''),
+      cacheWritePricePerMillion: toNumber(own.cacheWritePricePerMillion ?? '')
+    }
+  })
+  .filter(({ model, ...own }) => model && Object.values(own).some(price => price !== null))
 
 function AiConnectionList() {
   const { t } = useTranslation('ai')
@@ -69,6 +87,8 @@ function AiConnectionList() {
   const [formData, setFormData] = useState(emptyForm())
   const [formLoading, setFormLoading] = useState(false)
   const [formError, setFormError] = useState('')
+  // Counts the failed saves, so the same message is scrolled to again.
+  const [errorCount, setErrorCount] = useState(0)
 
   const { modalProps, showConfirm, showSuccess, showError } = useModal()
 
@@ -137,6 +157,7 @@ function AiConnectionList() {
       outputPricePerMillion: connection.outputPricePerMillion ?? '',
       cachedInputPricePerMillion: connection.cachedInputPricePerMillion ?? '',
       cacheWritePricePerMillion: connection.cacheWritePricePerMillion ?? '',
+      modelPrices: Object.fromEntries((connection.modelPrices ?? []).map(({ model, ...own }) => [model, own])),
       isEnabled: connection.isEnabled,
       allowPrivateAddress: connection.allowPrivateAddress === true,
       contextWindow: connection.contextWindow ?? '',
@@ -235,6 +256,8 @@ function AiConnectionList() {
     if (!formData.defaultModel.trim()) return t('connections.validation.defaultModel')
     if (!isCompatible && !formData.secretName.trim()) return t('connections.validation.secret')
     if (isCompatible && !formData.baseUrl.trim()) return t('connections.validation.baseUrl')
+    const halfPriced = modelPricesOf(formData).find(p => p.inputPricePerMillion === null || p.outputPricePerMillion === null)
+    if (halfPriced) return t('connections.validation.modelPrices', { model: halfPriced.model })
     return ''
   }
 
@@ -242,6 +265,7 @@ function AiConnectionList() {
     const problem = validate()
     if (problem) {
       setFormError(problem)
+      setErrorCount(count => count + 1)
       return
     }
 
@@ -259,6 +283,7 @@ function AiConnectionList() {
       outputPricePerMillion: toNumber(formData.outputPricePerMillion),
       cachedInputPricePerMillion: toNumber(formData.cachedInputPricePerMillion),
       cacheWritePricePerMillion: toNumber(formData.cacheWritePricePerMillion),
+      modelPrices: modelPricesOf(formData),
       isEnabled: formData.isEnabled,
       allowPrivateAddress: formData.allowPrivateAddress,
       contextWindow: toNumber(formData.contextWindow),
@@ -411,7 +436,7 @@ function AiConnectionList() {
             </div>
 
             <div className="form-modal-body" data-tour-scope="ai-connections.form">
-              {formError && <div className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
+              {formError && <div key={errorCount} ref={showAlert} className="form-error" role="alert"><Icon name="error" size={16} /><span>{formError}</span></div>}
 
               <div className="ai-connection-row">
                 <div className="form-group">
@@ -484,7 +509,7 @@ function AiConnectionList() {
 
               <div className="form-group">
                 <label htmlFor="aiModelAdd"><InfoTip text={t('connections.models.hint')} />{t('connections.models.title')} *</label>
-                <ModelList defaultModel={formData.defaultModel} models={formData.models} onChange={(next) => setFormData(prev => ({ ...prev, ...next }))} />
+                <ModelList defaultModel={formData.defaultModel} models={formData.models} onChange={(next) => setFormData(prev => ({ ...prev, ...next }))} prices={formData.modelPrices} onPricesChange={(next) => setField('modelPrices', next)} />
               </div>
 
               <div className="form-group">
@@ -497,11 +522,11 @@ function AiConnectionList() {
 
               <div className="ai-connection-row">
                 <div className="form-group">
-                  <label htmlFor="aiInputPrice">{t('connections.form.inputPrice')}</label>
+                  <label htmlFor="aiInputPrice"><InfoTip text={t('connections.form.priceHint')} />{t('connections.form.inputPrice')}</label>
                   <input id="aiInputPrice" type="number" min="0" step="any" className="form-input" value={formData.inputPricePerMillion} onChange={(e) => setField('inputPricePerMillion', e.target.value)} />
                 </div>
                 <div className="form-group">
-                  <label htmlFor="aiOutputPrice">{t('connections.form.outputPrice')}</label>
+                  <label htmlFor="aiOutputPrice"><InfoTip text={t('connections.form.priceHint')} />{t('connections.form.outputPrice')}</label>
                   <input id="aiOutputPrice" type="number" min="0" step="any" className="form-input" value={formData.outputPricePerMillion} onChange={(e) => setField('outputPricePerMillion', e.target.value)} />
                 </div>
               </div>

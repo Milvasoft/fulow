@@ -89,6 +89,7 @@ public record TestAiConnectionCommandHandler(IFulowRepositoryBase<AiConnection> 
         OutputPricePerMillion = c.OutputPricePerMillion,
         CachedInputPricePerMillion = c.CachedInputPricePerMillion,
         CacheWritePricePerMillion = c.CacheWritePricePerMillion,
+        ModelPrices = c.ModelPrices,
         IsEnabled = c.IsEnabled,
         AllowPrivateAddress = c.AllowPrivateAddress,
         JsonToolCalls = json,

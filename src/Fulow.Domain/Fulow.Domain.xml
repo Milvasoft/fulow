@@ -199,6 +199,12 @@
             price is used for Anthropic connections and the full input price for the others.
             </summary>
         </member>
+        <member name="P:Fulow.Domain.AiConnection.ModelPrices">
+            <summary>
+            JSON list of the prices of single models, which replace the four prices above for those models. Null when no model
+            has its own.
+            </summary>
+        </member>
         <member name="P:Fulow.Domain.AiConnection.IsEnabled">
             <summary>
             A disabled connection is refused wherever it is used.

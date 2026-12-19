@@ -47,6 +47,7 @@
       "defaultModelPlaceholder": "örn. claude-opus-5-5",
       "otherModels": "Diğer modeller",
       "otherModelsPlaceholder": "Her satıra bir tane",
+      "priceHint": "Bağlantının kendi fiyatı girilmemiş bütün modelleri için geçerlidir. Bir modele kendi fiyatını satırındaki Fiyat düğmesiyle girin.",
       "inputPrice": "Milyon girdi token'ı başına fiyat",
       "outputPrice": "Milyon çıktı token'ı başına fiyat",
       "cacheReadPrice": "Önbellekten okuma fiyatı (milyon token)",
@@ -56,6 +57,7 @@
       "enabledHint": "Devre dışı bir bağlantıyı kullanan işler bir worker'a gönderilmeden başarısız olur."
     },
     "validation": {
+      "modelPrices": "{{model}} için girdi ve çıktı fiyatını birlikte girin ya da bütün fiyatlarını boş bırakın.",
       "name": "Ad harf, rakam, '.', '-' ve '_' içerebilir ve bir harf ya da rakamla başlamalıdır.",
       "defaultModel": "Varsayılan model zorunludur.",
       "secret": "API anahtarını tutan gizli değeri seçin.",
@@ -106,6 +108,8 @@
       "hint": "Bu bağlantının sunduğu modeller. Model seçilmeyen yerde varsayılan olan kullanılır.",
       "default": "Varsayılan",
       "makeDefault": "Varsayılan yap",
+      "prices": "Fiyat",
+      "pricesOf": "{{model}} fiyatları",
       "makeDefaultNamed": "{{model}} varsayılan olsun",
       "remove": "{{model}} modelini kaldır",
       "placeholder": "Model adı, ör. claude-opus-5-5",

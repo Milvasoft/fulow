@@ -47,6 +47,7 @@
       "defaultModelPlaceholder": "ex. claude-opus-5-5",
       "otherModels": "Autres modèles",
       "otherModelsPlaceholder": "Un par ligne",
+      "priceHint": "Pour tous les modèles de la connexion sans prix propres. Donnez les siens à un modèle avec Prix sur sa ligne.",
       "inputPrice": "Prix d'entrée par million de tokens",
       "outputPrice": "Prix de sortie par million de tokens",
       "cacheReadPrice": "Prix de lecture du cache par million de jetons",
@@ -56,6 +57,7 @@
       "enabledHint": "Les tâches qui utilisent une connexion désactivée échouent avant d'être envoyées à un worker."
     },
     "validation": {
+      "modelPrices": "Saisissez le prix d'entrée et le prix de sortie de {{model}}, ou laissez tous ses prix vides.",
       "name": "Le nom peut contenir des lettres, des chiffres, '.', '-' et '_', et doit commencer par une lettre ou un chiffre.",
       "defaultModel": "Le modèle par défaut est obligatoire.",
       "secret": "Choisissez le secret qui contient la clé API.",
@@ -106,6 +108,8 @@
       "hint": "Les modèles proposés par cette connexion. Celui par défaut sert quand aucun modèle n'est choisi.",
       "default": "Par défaut",
       "makeDefault": "Définir par défaut",
+      "prices": "Prix",
+      "pricesOf": "Prix de {{model}}",
       "makeDefaultNamed": "Définir {{model}} par défaut",
       "remove": "Retirer {{model}}",
       "placeholder": "Nom du modèle, p. ex. claude-opus-5-5",

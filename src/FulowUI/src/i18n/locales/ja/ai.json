@@ -47,6 +47,7 @@
       "defaultModelPlaceholder": "例: claude-opus-5-5",
       "otherModels": "その他のモデル",
       "otherModelsPlaceholder": "1 行に 1 つ",
+      "priceHint": "個別の価格がない、この接続のすべてのモデルに適用されます。モデルごとの価格は、その行の「価格」で設定します。",
       "inputPrice": "入力 100 万トークンあたりの価格",
       "outputPrice": "出力 100 万トークンあたりの価格",
       "cacheReadPrice": "キャッシュ読み取り価格（100万トークンあたり）",
@@ -56,6 +57,7 @@
       "enabledHint": "無効な接続を使うジョブは、ワーカーに送信される前に失敗します。"
     },
     "validation": {
+      "modelPrices": "{{model}} の入力価格と出力価格を両方入力するか、すべて空欄にしてください。",
       "name": "名前には英字、数字、「.」「-」「_」を使用でき、英字または数字で始める必要があります。",
       "defaultModel": "既定のモデルは必須です。",
       "secret": "API キーを保持するシークレットを選択してください。",
@@ -106,6 +108,8 @@
       "hint": "この接続で使えるモデルです。モデルが選ばれていない場合は既定のモデルが使われます。",
       "default": "既定",
       "makeDefault": "既定にする",
+      "prices": "価格",
+      "pricesOf": "{{model}} の価格",
       "makeDefaultNamed": "{{model}} を既定にする",
       "remove": "{{model}} を削除",
       "placeholder": "モデル名（例: claude-opus-5-5）",

@@ -2632,8 +2632,8 @@
             every output token allowed when the answer was broken off, about three characters a token otherwise.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.Ai.AiConnectionClient.Cost(Fulow.Domain.AiConnection,Fulow.Ai.AiCompletion)">
-            <summary>The cost of a call with the connection's prices, its cache prices included.</summary>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AiConnectionClient.Cost(Fulow.Domain.AiConnection,System.String,Fulow.Ai.AiCompletion)">
+            <summary>The cost of a call to <paramref name="model"/> (the default model when empty), cache prices included.</summary>
         </member>
         <member name="T:Fulow.Infrastructure.Services.Ai.AiJobConnectionExpander">
             <summary>
@@ -2652,6 +2652,9 @@
             <summary>
             The job data when it names a connection, otherwise null.
             </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Ai.AiJobConnectionExpander.Model(System.Text.Json.Nodes.JsonObject)">
+            <summary>The model the job data names, or null for the connection's default.</summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Ai.AiJobConnectionExpander.Expand(System.Text.Json.Nodes.JsonObject,Fulow.Domain.AiConnection)">
             <summary>

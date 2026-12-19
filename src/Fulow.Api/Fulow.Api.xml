@@ -5593,6 +5593,15 @@
         <member name="M:Fulow.Api.Migrations._20261219020000_DefaultAiConnection.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Fulow.Api.Migrations._20261219030000_AiModelPrices">
+            <summary>Prices of single models of an AI connection.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261219030000_AiModelPrices.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261219030000_AiModelPrices.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

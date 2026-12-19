@@ -47,6 +47,7 @@
       "defaultModelPlaceholder": "e.g. claude-opus-5-5",
       "otherModels": "Other models",
       "otherModelsPlaceholder": "One per line",
+      "priceHint": "For every model of the connection without its own prices. Give a model its own with Prices in its row.",
       "inputPrice": "Input price per million tokens",
       "outputPrice": "Output price per million tokens",
       "cacheReadPrice": "Cache read price per million tokens",
@@ -56,6 +57,7 @@
       "enabledHint": "Jobs that use a disabled connection fail before they are sent to a worker."
     },
     "validation": {
+      "modelPrices": "Enter both the input and the output price of {{model}}, or leave all its prices empty.",
       "name": "Name may contain letters, digits, '.', '-' and '_' and must start with a letter or digit.",
       "defaultModel": "Default model is required.",
       "secret": "Choose the secret that holds the API key.",
@@ -106,6 +108,8 @@
       "hint": "The models this connection offers. The default one is used where no model is chosen.",
       "default": "Default",
       "makeDefault": "Make default",
+      "prices": "Prices",
+      "pricesOf": "Prices of {{model}}",
       "makeDefaultNamed": "Make {{model}} the default",
       "remove": "Remove {{model}}",
       "placeholder": "Model name, e.g. claude-opus-5-5",

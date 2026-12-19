@@ -1,6 +1,6 @@
 # AI features
 
-Fulow ships no model. **Settings → AI connections** holds the providers of a project: `Anthropic`, `OpenAI`, `Gemini` or `OpenAICompatible` (Ollama, vLLM, Azure OpenAI, OpenRouter), each with its models, prices and a key kept as a secret. One connection is the project's default.
+Fulow ships no model. **Settings → AI connections** holds the providers of a project: `Anthropic`, `OpenAI`, `Gemini` or `OpenAICompatible` (Ollama, vLLM, Azure OpenAI, OpenRouter), each with its models, prices (of the connection, or of a single model in its row) and a key kept as a secret. One connection is the project's default.
 
 ## Which feature
 
