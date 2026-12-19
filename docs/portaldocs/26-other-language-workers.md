@@ -29,7 +29,7 @@ All of them speak the same [worker protocol](https://github.com/Milvasoft/fulow/
 | Language | Requires | Package | Source and full reference |
 |---|---|---|---|
 | Node.js | Node.js 20+ | npm `@milvasoft/fulow-worker` | [sdks/node/fulow-worker](https://github.com/Milvasoft/fulow/tree/master/sdks/node/fulow-worker) |
-| Go | Go 1.24+ | `github.com/Milvasoft/fulow/sdks/go/fulow` | [sdks/go/fulow](https://github.com/Milvasoft/fulow/tree/master/sdks/go/fulow) |
+| Go | Go 1.25+ | `github.com/Milvasoft/fulow/sdks/go/fulow` | [sdks/go/fulow](https://github.com/Milvasoft/fulow/tree/master/sdks/go/fulow) |
 | Python | Python 3.10+ | PyPI `fulow-worker` | [sdks/python/fulow-worker](https://github.com/Milvasoft/fulow/tree/master/sdks/python/fulow-worker) |
 | Java / Kotlin | Java 17+ | Maven Central `com.milvasoft:fulow-worker` | [sdks/java/fulow-worker](https://github.com/Milvasoft/fulow/tree/master/sdks/java/fulow-worker) |
 | PHP | PHP 8.2+ | Packagist `milvasoft/fulow-worker` | [sdks/php/fulow-worker](https://github.com/Milvasoft/fulow/tree/master/sdks/php/fulow-worker) |

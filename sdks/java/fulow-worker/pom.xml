@@ -6,7 +6,7 @@
 
   <groupId>com.milvasoft</groupId>
   <artifactId>fulow-worker</artifactId>
-  <version>1.4.0</version>
+  <version>1.4.1</version>
   <packaging>jar</packaging>
 
   <name>Fulow Worker SDK</name>
@@ -54,7 +54,7 @@
       <!-- Only loaded when the Kafka transport is selected. RabbitMQ-only users may exclude it. -->
       <groupId>org.apache.kafka</groupId>
       <artifactId>kafka-clients</artifactId>
-      <version>3.9.1</version>
+      <version>3.9.2</version>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
