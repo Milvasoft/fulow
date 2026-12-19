@@ -11,7 +11,7 @@
 /* Header actions */
 .rp-version { min-width: 230px; }
 .rp-icon-btn {
-  display: grid; place-items: center; width: 36px; height: 36px; flex: none;
+  display: grid; place-items: center; width: 36px; height: 36px; flex: none; padding: 0;
   border: 1px solid var(--border-color); border-radius: 9px; background: var(--surface-1);
   color: var(--text-secondary); cursor: pointer; transition: background var(--motion-fast, 140ms), color var(--motion-fast, 140ms), border-color var(--motion-fast, 140ms);
 }

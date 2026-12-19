@@ -31,7 +31,7 @@
 .lp-search.has-value input { padding-right: 1.9rem; }
 .lp-search input::-webkit-search-cancel-button { display: none; }
 .lp-search-clear {
-  position: absolute; right: 5px; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
+  position: absolute; right: 5px; top: 50%; transform: translateY(-50%); display: grid; padding: 0; place-items: center;
   width: 22px; height: 22px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); cursor: pointer;
 }
 .lp-search-clear:hover { background: rgba(var(--overlay-rgb), .08); color: var(--text-primary); }
