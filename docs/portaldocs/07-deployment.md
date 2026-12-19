@@ -1,3 +1,10 @@
+---
+id: deployment
+title: Deployment
+sidebar_position: 7
+description: Deploy Fulow to production with Docker Compose or Kubernetes, host the dashboard on its own and set up health checks.
+---
+
 # Deployment Guide
 
 This guide covers deploying Fulow to production environments using Docker, Kubernetes, and traditional VMs.
@@ -152,9 +159,7 @@ services:
     restart: always
     environment:
       RABBITMQ_DEFAULT_USER: fulow
-      RABBITMQ_DEFAULT_PASS_FILE: /run/secrets/rabbitmq_password
-    secrets:
-      - rabbitmq_password
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
@@ -164,7 +169,7 @@ services:
       retries: 5
 
   fulow-api:
-    image: milvasoft/fulow-api:1.0.0
+    image: milvasoft/fulow-api:2.12.1
     container_name: fulow-api
     restart: always
     ports:
@@ -177,7 +182,6 @@ services:
       - FulowConfig__RabbitMQ__Host=rabbitmq
       - FulowConfig__RabbitMQ__Username=fulow
       - FulowConfig__RabbitMQ__Password=${RABBITMQ_PASSWORD}
-      - FULOW_ROOT_PASSWORD=admin
       - MILVA_ENV=prod
     depends_on:
       postgres:
@@ -210,8 +214,6 @@ services:
 secrets:
   db_password:
     file: ./secrets/db_password.txt
-  rabbitmq_password:
-    file: ./secrets/rabbitmq_password.txt
 
 volumes:
   postgres_data:
@@ -225,7 +227,6 @@ volumes:
 # Create secrets
 mkdir -p secrets
 echo "your-secure-db-password" > secrets/db_password.txt
-echo "your-secure-rabbitmq-password" > secrets/rabbitmq_password.txt
 
 # Create .env file
 cat > .env << EOF
@@ -269,6 +270,7 @@ metadata:
 type: Opaque
 stringData:
   db-password: "your-secure-db-password"
+  db-connection-string: "Host=postgres.fulow.svc;Port=5432;Database=FulowDb;Username=fulow;Password=your-secure-db-password"
   redis-password: "your-secure-redis-password"
   rabbitmq-password: "your-secure-rabbitmq-password"
 ```
@@ -294,7 +296,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: milvasoft/fulow-api:1.0.0
+          image: milvasoft/fulow-api:2.12.1
           ports:
             - containerPort: 5000
           env:
@@ -314,6 +316,8 @@ spec:
                   key: redis-password
             - name: FulowConfig__RabbitMQ__Host
               value: "rabbitmq.fulow.svc"
+            - name: FulowConfig__RabbitMQ__Username
+              value: "fulow"
             - name: FulowConfig__RabbitMQ__Password
               valueFrom:
                 secretKeyRef:
@@ -383,6 +387,8 @@ spec:
               value: "20"
             - name: Worker__RabbitMQ__Host
               value: "rabbitmq.fulow.svc"
+            - name: Worker__RabbitMQ__Username
+              value: "fulow"
             - name: Worker__RabbitMQ__Password
               valueFrom:
                 secretKeyRef:
@@ -390,6 +396,13 @@ spec:
                   key: rabbitmq-password
             - name: Worker__Redis__ConnectionString
               value: "redis.fulow.svc:6379"
+            - name: Worker__Redis__Password
+              valueFrom:
+                secretKeyRef:
+                  name: fulow-secrets
+                  key: redis-password
+            - name: Worker__HealthCheck__Enabled
+              value: "true"
           resources:
             requests:
               memory: "128Mi"
@@ -399,7 +412,7 @@ spec:
               cpu: "500m"
           livenessProbe:
             exec:
-              command: ["cat", "/tmp/healthy"]
+              command: ["test", "-f", "/tmp/live"]
             initialDelaySeconds: 30
             periodSeconds: 10
 ```

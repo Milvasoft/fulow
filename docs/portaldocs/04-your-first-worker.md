@@ -55,8 +55,9 @@ MyCompany.BillingWorker/
 ├── appsettings.Development.json  # Dev config
 |
 ├── Jobs/
-|    └── SampleJob.cs             # Example job
+|    └── SampleJobs.cs            # Example jobs
 |
+├── MyCompany.BillingWorker.Tests/ # Unit tests of the jobs
 ├── Dockerfile                    # Container build
 └── MyCompany.BillingWorker.csproj
 ```
@@ -75,7 +76,7 @@ Edit `appsettings.json` to point to your Fulow infrastructure:
     }
   },
   "Worker": {
-    "WorkerId": "sample-worker-01",
+    "WorkerId": "billing-worker",
     "MaxParallelJobs": 128,
     "ExecutionTimeoutSeconds": 300,
     "RabbitMQ": {
@@ -89,7 +90,7 @@ Edit `appsettings.json` to point to your Fulow infrastructure:
       "ConnectionString": "redis:6379",
       "Password": "",
       "Database": 0,
-      "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
+      "KeyPrefix": "Fulow:JobScheduler:"
     },
     "Heartbeat": {
       "Enabled": true,
@@ -208,8 +209,7 @@ dotnet run
 Expected output:
 
 ```
-info: Fulow.Sdk.Worker[0]
-      Registered job: GenerateInvoiceJob → MyCompany.BillingWorker.Jobs.GenerateInvoiceJob
+Registered job: GenerateInvoiceJob → MyCompany.BillingWorker.Jobs.GenerateInvoiceJob
 info: Fulow.Worker.Job[0]
       Starting invoice generation job
 info: Fulow.Worker.Job[0]
@@ -346,7 +346,7 @@ public class GenerateInvoiceJob : IAsyncJob
     
     public GenerateInvoiceJob(IBillingService billingService, ILogger<GenerateInvoiceJob> logger)
     {
-        _logger = billingService;
+        _billingService = billingService;
         _logger = logger;
     }
     
@@ -354,7 +354,7 @@ public class GenerateInvoiceJob : IAsyncJob
     {
         var data = JsonSerializer.Deserialize<InvoiceJobData>(context.Job.JobData ?? "{}");
         
-        await billingService.SendAsync(data.To, data.Subject, data.Body);
+        await _billingService.CreateInvoiceAsync(data.OrderId, data.Currency, context.CancellationToken);
         
         context.LogInformation("Invoice successfully generated!");
     }
@@ -481,7 +481,7 @@ Add the Worker SDK configuration to your existing `appsettings.json`:
       "ConnectionString": "localhost:6379",
       "Password": "",
       "Database": 0,
-      "CancellationChannel": "Fulow:JobScheduler:cancellation_channel"
+      "KeyPrefix": "Fulow:JobScheduler:"
     },
     "Heartbeat": {
       "Enabled": true,

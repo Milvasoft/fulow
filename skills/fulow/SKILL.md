@@ -1,11 +1,11 @@
 ---
 name: fulow
-description: Operate a Fulow server (job scheduler with workflows, apps, triggers and AI agents) through its MCP tools - investigate failures, create and change jobs and workflows, build apps, read health and usage. Use whenever the user mentions Fulow (or Milvaion, its old name), its jobs, occurrences, workers, workflows, runs, apps or triggers, or asks why something scheduled failed.
+description: Everything about Fulow, the self-hosted job scheduler and workflow platform - operate a server through its MCP tools (investigate failures, create jobs, workflows and apps), write workers in .NET, Node.js, Python, Go, Java, PHP, Rust or Ruby, install, configure and upgrade it, keep jobs as code with its CLI, and choose the right feature. Use whenever the user mentions Fulow (or Milvaion, its old name), its jobs, occurrences, workers, workflows, runs, apps or triggers, writes code with a fulow package, or asks why something scheduled failed.
 ---
 
 # Fulow
 
-Fulow is a self-hosted job scheduler with a workflow engine on top. Use this skill with the Fulow MCP server (`/mcp` on the user's Fulow API) or inside Fulow's own assistant. Every tool runs with the permissions of the caller, in the current project.
+Fulow is a self-hosted job scheduler with a workflow engine on top. Use this skill with the Fulow MCP server (`/mcp` on the user's Fulow API) or inside Fulow's own assistant. Every tool runs with the permissions of the caller, in the current project. Without the MCP server you can still write workers and YAML, install and configure Fulow, and explain it: start from `references/features.md`.
 
 ## The model in five lines
 
@@ -37,6 +37,8 @@ Fulow is a self-hosted job scheduler with a workflow engine on top. Use this ski
 | A page for people to use | `list_apps` / `get_app` → build the definition (see references/apps.md) → `create_app` or `update_app`. |
 | Limit load on an API | `save_rate_limit` or `save_concurrency_group`, then reference it from the job or step. |
 | Event-driven start | `list_triggers` → `create_trigger` (webhook, queue, file, polling, IMAP, CDC and more). |
+| "Can Fulow do X?", "how do I X?" | `read_guide("features")` to find the feature, then `docs_search` for its page. Do not answer from memory. |
+| Custom code as a job | A built-in worker first (`references/built-in-workers.md`); else write one (`references/writing-workers.md`). |
 | Health, queues, cost | `get_system_health`, `get_queue_stats`, `get_job_statistics`, `get_database_statistics`, `list_reports` / `get_latest_report`. |
 
 ## Answers
@@ -49,7 +51,13 @@ Fulow is a self-hosted job scheduler with a workflow engine on top. Use this ski
 
 Read these when the task needs them:
 
+- `references/features.md`: every feature, what it is for and its documentation page. Start here when you are not sure Fulow can do something.
 - `references/tools.md`: every tool by group, with what it is for and which ones change things.
 - `references/workflows.md`: node types, ports, expressions, retries, failure strategies, inline tasks, a worked example.
 - `references/troubleshooting.md`: failure patterns and what to check for each.
 - `references/apps.md`: app definition format and layout.
+- `references/built-in-workers.md`: the ready-made workers, their job types and job data.
+- `references/writing-workers.md`: workers in .NET and seven other languages, errors and retries, transports, tests.
+- `references/deployment.md`: installing, configuring, upgrading and operating Fulow.
+- `references/jobs-as-code.md`: the CLI, YAML for jobs and workflows, pitfalls of apply.
+- `references/ai.md`: AI connections, agents, knowledge bases, budgets, and which AI feature to use.

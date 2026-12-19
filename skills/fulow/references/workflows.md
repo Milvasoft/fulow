@@ -25,8 +25,26 @@ Waiting nodes do not hold a worker.
 ## Edges and ports
 
 - Normal edges leave `success`.
-- A Condition has `true` and `false`; a Switch has one port per case plus `default`.
+- A Condition has `true` and `false`; a Switch has one port per case plus `default`; WaitForEvent `received` and `timeout`; Approval `approved`, `rejected` and `timeout`.
 - An edge from the `error` port of a Task, SubWorkflow, ForEach or Agent handles its failure: the run goes on along it and does not fail because of that step.
+
+## Ways to start a run
+
+| Trigger | Starts on |
+|---|---|
+| Schedule | Cron and time zone of the workflow |
+| Webhook | An HTTP call to a secret address |
+| Endpoint | An HTTP call to your own method and path; the caller gets the run's result |
+| Form, Chat | A public page; a chat can also be a widget on a site |
+| Flow | Another workflow's run ending |
+| Polling | New items of an HTTP API, a SQL query or a connector |
+| Email | New mail (IMAP) |
+| Queue | RabbitMQ, Kafka, SQS, Service Bus, MQTT, NATS, Redis Streams, Pub/Sub |
+| File | New files on SFTP, S3, Azure Blob, Google Cloud Storage |
+| Database | Row changes in PostgreSQL (CDC) |
+| WebSocket | Messages of a stream |
+
+By hand: `trigger_workflow`. Pages: `event-triggers`, `workflow-endpoints`, `forms-and-chat`, `connectors`.
 
 ## Settings that matter
 
@@ -47,6 +65,9 @@ Inside `{{ ... }}` in step input and configuration:
 - `==` is case-sensitive and does not convert types. A missing property is `null`.
 - `{{secret:name}}` is not an expression; it is filled in where the job runs.
 
+- A step's input is merged into the job data of its job: objects are merged, everything else replaces.
+- Know the shape of a result before you read it. Field names ignore case. An HTTP step returns `{ StatusCode, Status, ContentLength, Body }` and `Body` is text: use `fromJson(steps.x.result.body)`, or set `"resultFormat": "Body"` in the HTTP job data to get the JSON answer itself as `steps.x.result`.
+
 ## Inline tasks
 
 A Task step without `jobId` and with `config.inline = { workerId, jobType }` and the full job data in its input. The workflow owns the hidden job. Use it for steps no other workflow needs; use an existing job when several workflows share it.
@@ -55,11 +76,11 @@ A Task step without `jobId` and with `config.inline = { workerId, jobType }` and
 
 "Every weekday at 07:00 Istanbul time, fetch yesterday's orders; if there are more than 100, post a summary to Slack, otherwise do nothing."
 
-1. `list_workers` → an HTTP worker with a request job type; a messaging worker with a Slack job type.
+1. `list_workers` → an HTTP worker with a request job type. Slack: a connector action, or an HTTP POST to a webhook address kept as a secret.
 2. Steps:
-   - `fetch` (Task, inline HTTP GET with `?date={{ formatDate(addSeconds(now(), -86400), 'yyyy-MM-dd') }}`)
-   - `many` (Condition: `{{ length(steps.fetch.result.body.items) > 100 }}`)
-   - `notify` (Task, inline Slack message using `{{ length(steps.fetch.result.body.items) }}`)
+   - `fetch` (Task, inline HTTP GET with `"resultFormat": "Body"` and `?date={{ formatDate(addSeconds(now(), -86400), 'yyyy-MM-dd') }}`)
+   - `many` (Condition: `{{ length(steps.fetch.result.items) > 100 }}`)
+   - `notify` (Task, Slack message using `{{ length(steps.fetch.result.items) }}`)
 3. Edges: `fetch → many`, `many (true) → notify`.
 4. Cron `0 0 7 * * MON-FRI`, time zone `Europe/Istanbul`.
 5. `validate_workflow`, show the user the steps, then `create_workflow`.

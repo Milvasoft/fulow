@@ -1,0 +1,18 @@
+{
+  "name": "fulow",
+  "description": "Fulow for Claude Code",
+  "owner": { "name": "Milvasoft", "url": "https://github.com/Milvasoft" },
+  "plugins": [
+    {
+      "name": "fulow",
+      "description": "Everything about Fulow, the self-hosted job scheduler and workflow platform: operate a server through MCP, build workflows and apps, write workers in eight languages, install it and keep jobs as code.",
+      "source": "./skills/fulow",
+      "strict": false,
+      "skills": ["./"],
+      "homepage": "https://fulow.dev",
+      "repository": "https://github.com/Milvasoft/fulow",
+      "license": "Apache-2.0",
+      "keywords": ["fulow", "job-scheduler", "workflow", "automation", "mcp"]
+    }
+  ]
+}

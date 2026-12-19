@@ -1,5 +1,5 @@
 ---
-id: dashboard-screenshots
+id: ui-screenshots
 title: Dashboard Screenshots
 sidebar_position: 13
 description: Visual guide to the Fulow Dashboard interface and features.

@@ -1,5 +1,5 @@
 ﻿---
-id: external-scheduler
+id: external-schedulers
 title: External Scheduler Integration
 sidebar_position: 18
 description: Integrate Quartz.NET, Hangfire, or other external schedulers with Fulow for unified job monitoring.

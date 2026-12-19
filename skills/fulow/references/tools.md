@@ -78,7 +78,7 @@ Read-only tools run freely. Tools marked **changes** create, change, run or dele
 | Tool | Use |
 |---|---|
 | `docs_search` | Fulow documentation sections for a question. Search before answering how something works. |
-| `read_guide` | A part of this guide by topic: `tools`, `workflows`, `troubleshooting`, `apps`. |
+| `read_guide` | A part of this guide by topic: `features`, `tools`, `workflows`, `troubleshooting`, `apps`, `built-in-workers`, `writing-workers`, `deployment`, `jobs-as-code`, `ai`. |
 | `memory_search` | What earlier conversations saved: the user's and the project's facts and preferences. |
 | `remember`, `forget` | Personal memory of the signed-in user. Runs at once. |
 | `remember_for_project`, `forget_for_project` | **changes** what everybody's assistant reads; needs `AiAssistantManagement.ManageMemory`. |

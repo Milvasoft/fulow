@@ -21,6 +21,7 @@ The **FulowMaintenance** worker provides essential housekeeping jobs for the Ful
 | `ActivityLogCleanupJob` | Delete old audit log entries (`ActivityLogRetention`, 60 days) | Weekly |
 | `NotificationCleanupJob` | Delete old in-app notifications (`NotificationRetention`, seen 30 days, unseen 60) | Weekly |
 | `WorkflowRunRetentionJob` | Delete old workflow runs (`WorkflowRunRetention`) | Daily |
+| `KvExpiryCleanupJob` | Delete key/value entries that have expired | Daily |
 
 :::note
 **Zombie/Stale detection** is handled by the Scheduler API's built-in background services (`ZombieOccurrenceDetectorService` and `WorkerAutoDiscoveryService`), not by this worker.

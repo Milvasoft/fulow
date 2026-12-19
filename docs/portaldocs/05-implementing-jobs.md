@@ -12,7 +12,7 @@ This guide covers advanced job implementation patterns including dependency inje
 
 ## Job Interfaces
 
-Fulow provides four interfaces:
+Choose by whether the job is async and returns a result:
 
 | Interface                 | Async | Returns Result | Use Case                                   |
 |---------------------------|-------|----------------|--------------------------------------------|
@@ -21,6 +21,8 @@ Fulow provides four interfaces:
 | `IAsyncJob`               | Yes   | No             | **Recommended** for most jobs               |
 | `IAsyncJobWithResult<TResult>` | Yes | Yes         | Async operations that return data           |
 
+
+Each has a typed form that also names the job data class: `IAsyncJob<TJobData>`, `IAsyncJobWithResult<TJobData, TResult>`, `IJob<TJobData>` and `IJobWithResult<TJobData, TResult>`. The dashboard builds the job data form from that class.
 
 > **Best Practice**: Always use async interfaces (`IAsyncJob` or `IAsyncJobWithResult`). Synchronous jobs block threads and don't support cancellation properly.
 
@@ -37,7 +39,7 @@ public class ProcessOrderJob : IAsyncJob
     public async Task ExecuteAsync(IJobContext context)
     {
         // 1. Log start
-        context.LogInformation("?? Processing order...");
+        context.LogInformation("Processing order...");
         
         // 2. Parse job data
         var data = ParseJobData<OrderJobData>(context);
@@ -49,7 +51,7 @@ public class ProcessOrderJob : IAsyncJob
         await ProcessOrderAsync(data, context.CancellationToken);
         
         // 5. Log completion
-        context.LogInformation("? Order processed successfully");
+        context.LogInformation("Order processed successfully");
     }
     
     private T ParseJobData<T>(IJobContext context) where T : new()
@@ -398,7 +400,7 @@ public async Task ExecuteAsync(IJobContext context)
         }
     }
     
-    context.LogInformation("Migration complete: {Count} items processed", processed);
+    context.LogInformation($"Migration complete: {processed} items processed");
 }
 ```
 
@@ -458,87 +460,51 @@ context.LogInformation($"Card ending in {cardNumber[^4..]}");
 
 ## Testing Jobs
 
-### Unit Testing
+`JobTestRunner` from `Milvasoft.Fulow.Sdk.Worker.Testing` runs a job the way the worker does, without RabbitMQ, Redis or a running Fulow. Create the job with mocks for its services:
 
 ```csharp
-public class SendEmailJobTests
+public class WelcomeMailJob(IEmailService emailService) : IAsyncJob<EmailJobData>
+{
+    public async Task ExecuteAsync(IJobContext context)
+    {
+        var data = context.GetRequiredData<EmailJobData>();
+
+        if (string.IsNullOrEmpty(data.To))
+            throw new PermanentJobException("To is required.");
+
+        await emailService.SendAsync(data.To, data.Subject, data.Body, context.CancellationToken);
+    }
+}
+
+public class WelcomeMailJobTests
 {
     [Fact]
-    public async Task ExecuteAsync_SendsEmail_WhenDataIsValid()
+    public async Task WelcomeMailJob_ShouldComplete_WhenDataIsValid()
     {
-        // Arrange
         var emailService = new Mock<IEmailService>();
-        var job = new SendEmailJob(emailService.Object);
-        
-        var context = new MockJobContext
-        {
-            Job = new ScheduledJob
-            {
-                JobData = JsonSerializer.Serialize(new EmailJobData
-                {
-                    To = "test@example.com",
-                    Subject = "Test",
-                    Body = "Hello"
-                })
-            }
-        };
-        
-        // Act
-        await job.ExecuteAsync(context);
-        
-        // Assert
-        emailService.Verify(x => x.SendAsync(
-            "test@example.com",
-            "Test",
-            "Hello",
-            It.IsAny<CancellationToken>()
-        ), Times.Once);
+
+        var result = await JobTestRunner.For(new WelcomeMailJob(emailService.Object))
+                                        .WithJobData(new EmailJobData { To = "test@example.com", Subject = "Test", Body = "Hello" })
+                                        .WithTimeout(10)
+                                        .RunAsync();
+
+        result.Status.Should().Be(JobOccurrenceStatus.Completed);
+        emailService.Verify(x => x.SendAsync("test@example.com", "Test", "Hello", It.IsAny<CancellationToken>()), Times.Once);
     }
-    
+
     [Fact]
-    public async Task ExecuteAsync_ThrowsArgumentException_WhenToIsEmpty()
+    public async Task WelcomeMailJob_ShouldFail_WhenToIsEmpty()
     {
-        // Arrange
-        var emailService = new Mock<IEmailService>();
-        var job = new SendEmailJob(emailService.Object);
-        
-        var context = new MockJobContext
-        {
-            Job = new ScheduledJob { JobData = "{}" }
-        };
-        
-        // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(
-            () => job.ExecuteAsync(context)
-        );
+        var result = await JobTestRunner.For(new WelcomeMailJob(Mock.Of<IEmailService>()))
+                                        .WithJobData("{}")
+                                        .RunAsync();
+
+        result.Status.Should().Be(JobOccurrenceStatus.Failed);
     }
 }
 ```
 
-### MockJobContext
-
-Create a test helper:
-
-```csharp
-public class MockJobContext : IJobContext
-{
-    public Guid OccurrenceId { get; set; } = Guid.CreateVersion7();
-    public ScheduledJob Job { get; set; } = new();
-    public string WorkerId { get; set; } = "test-worker";
-    public CancellationToken CancellationToken { get; set; } = CancellationToken.None;
-    
-    public List<string> Logs { get; } = new();
-    
-    public void LogInformation(string message, Dictionary<string, object> data = null)
-        => Logs.Add($"[INFO] {message}");
-        
-    public void LogWarning(string message, Dictionary<string, object> data = null)
-        => Logs.Add($"[WARN] {message}");
-        
-    public void LogError(string message, Exception ex = null, Dictionary<string, object> data = null)
-        => Logs.Add($"[ERROR] {message}");
-}
-```
+See [Local Job Testing](23-local-job-testing.md) for every option and what the result holds.
 
 ## What's Next?
 

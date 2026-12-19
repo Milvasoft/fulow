@@ -31,8 +31,8 @@ public class FulowKnowledgeTools(IAssistantMemory memory, McpPermissionGuard gua
     /// Reads a reference of the Fulow guide.
     /// </summary>
     [McpServerTool(Name = AssistantSkill.ReadGuideTool, ReadOnly = true)]
-    [Description("Reads a part of the Fulow guide: \"tools\" (every tool by group and which ones change things), \"workflows\" (node types, ports, expressions, retries, a worked example), \"troubleshooting\" (failure patterns and what to check) or \"apps\" (the app definition). Read it before building a workflow or an app, or when a failure does not explain itself.")]
-    public object ReadGuide([Description("tools, workflows, troubleshooting or apps.")] string topic)
+    [Description("Reads a part of the Fulow guide: \"features\" (everything Fulow can do and the page of each), \"tools\" (every tool by group and which ones change things), \"workflows\" (node types, triggers, expressions, retries, a worked example), \"apps\" (the app definition), \"built-in-workers\" (ready-made workers and their job data), \"writing-workers\" (workers in .NET and other languages), \"ai\" (agents, knowledge bases, budgets), \"jobs-as-code\" (CLI and YAML), \"deployment\" (install, configure, upgrade) or \"troubleshooting\" (failure patterns and what to check). Read it before building a workflow, an app or a job, when you are not sure Fulow has a feature, or when a failure does not explain itself.")]
+    public object ReadGuide([Description("features, tools, workflows, troubleshooting, apps, built-in-workers, writing-workers, deployment, jobs-as-code or ai.")] string topic)
         => AssistantSkill.Read(topic) ?? $"No such topic. Topics: {string.Join(", ", AssistantSkill.Topics)}.";
 
     /// <summary>

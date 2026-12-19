@@ -1243,6 +1243,54 @@ public class AiAssistantTests(CustomWebApplicationFactory factory, ITestOutputHe
         named.Except(prompts).Should().OnlyContain(name => tools.Contains(name), "every tool the guide names is registered");
     }
 
+    [Fact]
+    public void Skill_FeatureMap_ShouldCoverEveryDocumentationPage()
+    {
+        var docs = typeof(AssistantSkill).Assembly;
+        var ids = docs.GetManifestResourceNames().Where(n => n.StartsWith("Fulow.Docs.", StringComparison.Ordinal)).Select(name =>
+        {
+            using var reader = new StreamReader(docs.GetManifestResourceStream(name));
+
+            return (name, id: System.Text.RegularExpressions.Regex.Match(reader.ReadToEnd(), @"^id: *(\S+)", System.Text.RegularExpressions.RegexOptions.Multiline).Groups[1].Value);
+        }).ToList();
+        var mapped = System.Text.RegularExpressions.Regex.Matches(AssistantSkill.Read("features"), @"^\| `([a-z0-9-]+)` \|", System.Text.RegularExpressions.RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList();
+
+        ids.Should().NotBeEmpty().And.OnlyContain(d => d.id.Length > 0, "every page has an id in its front matter");
+        mapped.Should().OnlyHaveUniqueItems().And.BeEquivalentTo(ids.Select(d => d.id), "a new page needs a row in skills/fulow/references/features.md, a removed one loses its row");
+    }
+
+    [Fact]
+    public void Skill_BuiltInWorkers_ShouldListEveryJobType()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+
+        while (root != null && !Directory.Exists(Path.Combine(root.FullName, "skills", "fulow")))
+            root = root.Parent;
+
+        root.Should().NotBeNull("the tests run inside the repository");
+
+        var jobTypes = Directory.GetDirectories(Path.Combine(root.FullName, "src", "Workers"), "*Worker")
+                                .Where(d => !Path.GetFileName(d).StartsWith("Sample", StringComparison.Ordinal) && Directory.Exists(Path.Combine(d, "Jobs")))
+                                .SelectMany(d => Directory.GetFiles(Path.Combine(d, "Jobs"), "*.cs", SearchOption.AllDirectories))
+                                .SelectMany(f => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(f), @"public (?:sealed )?(?:partial )?class (\w+)\s*(?:\([^{]*?\))?\s*:\s*[^{]*?\bI(?:Async)?Job(?:WithResult)?\b").Select(m => m.Groups[1].Value))
+                                .Distinct()
+                                .ToList();
+        var listed = System.Text.RegularExpressions.Regex.Matches(AssistantSkill.Read("built-in-workers"), @"`(\w+Job)`").Select(m => m.Groups[1].Value).Distinct().ToList();
+
+        jobTypes.Should().HaveCountGreaterThan(50);
+        listed.Should().BeEquivalentTo(jobTypes, "skills/fulow/references/built-in-workers.md names every job type of the built-in workers and no other");
+    }
+
+    [Fact]
+    public void Skill_ShouldListEveryReference()
+    {
+        foreach (var topic in AssistantSkill.Topics)
+        {
+            AssistantSkill.Guide.Should().Contain($"`references/{topic}.md`");
+            AssistantSkill.Compact.Should().Contain(topic);
+        }
+    }
+
     #endregion
 
     #region Agent evals

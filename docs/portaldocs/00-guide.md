@@ -15,48 +15,108 @@ Welcome to the official Fulow documentation. This documentation will help you un
 
 ## Documentation Structure
 
-### Getting Started
+### Start
 
 | Document | Description |
 |----------|-------------|
-| [Introduction](01-introduction.md) | What is Fulow, when to use it, comparison with alternatives |
-| [Quick Start](02-quick-start.md) | Get running locally in under 10 minutes |
-| [Core Concepts](03-core-concepts.md) | Understand the architecture and key terms |
-| [Upgrading to 2.0](40-upgrading-to-v2.md) | What changes for a 1.6.x installation, upgrade order, license change, rollback |
-| [Upgrade Note: Safer Defaults](45-security-defaults-upgrade.md) | Defaults changed by the December 2026 security review and how to opt out |
+| [Introduction](01-introduction.md) | What Fulow is, when it fits and when it does not |
+| [Quick Start](02-quick-start.md) | Running in minutes with Docker Compose |
+| [Core Concepts](03-core-concepts.md) | Jobs, occurrences, workers, architecture |
+| [Dashboard Screenshots](13-dashboard-screenshots.md) | What each dashboard page shows |
+| [Keyboard Shortcuts](51-keyboard-shortcuts.md) | Command palette (Ctrl+K) and shortcuts |
 
-### Developer Guide
-
-| Document | Description |
-|----------|-------------|
-| [Your First Worker](04-your-first-worker.md) | Create and deploy a custom worker |
-| [Implementing Jobs](05-implementing-jobs.md) | Write jobs with DI, error handling, testing |
-| [Configuration](06-configuration.md) | All configuration options for API and Workers |
-| [Testing](23-local-job-testing.md) | Unit test jobs locally without RabbitMQ, Redis, or a live environment |
-
-### Operations Guide
+### Scheduling and jobs
 
 | Document | Description |
 |----------|-------------|
-| [Deployment](07-deployment.md) | Production deployment with Docker and Kubernetes |
-| [Reliability](08-reliability.md) | Retry, DLQ, zombie detection, idempotency |
-| [Scaling](09-scaling.md) | Horizontal scaling strategies |
-| [Monitoring](10-monitoring.md) | Health checks, metrics, logging, alerting |
-| [Maintenance](11-maintenance.md) | Database cleanup and retention policies |
-| [Built-in Workers](14-http-worker.md) | Pre-built workers (HTTP Worker, SQL Worker, Email Worker, Command Worker, Maintenance Worker) |
-| [Workflows](20-workflows.md) | Build multi-step job pipelines with DAG-based orchestration |
-| [Event Triggers](58-event-triggers.md) | Start workflows from database changes, brokers, WebSockets and cloud storage |
-| [Scheduling Options](31-scheduling.md) | Time zones, missed runs after downtime, priority and exclusion calendars |
-| [Time Zones](32-time-zones.md) | Run jobs at local wall clock time, with daylight saving time handled |
-| [Exclusion Calendars](33-exclusion-calendars.md) | Skip holidays, maintenance days or weekends |
-| [Using Kafka](34-using-kafka.md) | Run Fulow on Apache Kafka instead of RabbitMQ |
-| [Api Keys](24-api-keys.md) | Credentials for CI pipelines, scripts and MCP clients |
-| [MCP Server](25-mcp-server.md) | Connect Claude Code, Cursor or Copilot and ask about your jobs |
-| [Projects](41-projects.md) | Several teams in one installation: members, project roles, archiving, moving jobs and workflows |
-| [Adoption Guide](42-adoption-guide.md) | Bring Fulow in with low risk: evaluation checklist, shadow mode, pilot, migration, tested rollback |
-| [Operations Runbook](43-operations-runbook.md) | Sizing, production checklist, monitoring, tested backup and restore, incident playbooks, upgrades |
-| [Importing](44-importing.md) | Move jobs and workflows from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET and Temporal |
+| [Scheduling Options](31-scheduling.md) | Cron with seconds, one-time runs, missed runs, priority, overlapping runs |
+| [Time Zones](32-time-zones.md) | Run at a local time, daylight saving time |
+| [Exclusion Calendars](33-exclusion-calendars.md) | Skip holidays, weekends, maintenance days |
+| [Reliability](08-reliability.md) | Retries, dead letter queue, lost workers, auto-disable |
+| [Concurrency and Rate Limits](53-concurrency-and-rate-limits.md) | Runs at once per customer, one limit across jobs, calls per minute to an API |
+| [Secret References](30-secret-references.md) | `{{secret:name}}`, HashiCorp Vault, Azure Key Vault |
+| [External Scheduler Integration](18-external-scheduler.md) | Show Hangfire and Quartz.NET jobs in Fulow without moving them |
+| [Importing from Other Schedulers](44-importing.md) | Move in from n8n, Kestra, crontab, Kubernetes CronJobs, Hangfire, Quartz.NET, Temporal |
 
+### Workflows
+
+| Document | Description |
+|----------|-------------|
+| [Workflows](20-workflows.md) | Steps, branches, loops, approvals, waiting, sub-workflows, expressions, retries, tests, drafts and versions |
+| [Event Triggers](58-event-triggers.md) | Start on database changes, broker messages, WebSockets, new files; Git sync |
+| [Forms and Chat](49-forms-and-chat.md) | Public form or chat page, chat widget for a site |
+| [Workflow Endpoints](50-workflow-endpoints.md) | Serve a workflow as an HTTP API with OpenAPI |
+| [Connectors](39-connectors.md) | Gmail, Slack, Google Sheets, GitHub, Jira, Stripe, WhatsApp and more; OAuth sign-in; own connectors from OpenAPI |
+| [Files for Jobs and Workflows](47-files.md) | Pass files between steps, `fulow://` references, uploads |
+| [Browser Steps in Workflows](52-browser-workflows.md) | Headless browser and web scraping |
+| [Apps](57-apps.md) | Internal tools and pages on top of workflows |
+
+### Workers
+
+| Document | Description |
+|----------|-------------|
+| [Your First Worker](04-your-first-worker.md) | A first .NET worker, step by step |
+| [Implementing Jobs](05-implementing-jobs.md) | Job data, dependency injection, cancellation, errors, results |
+| [Durable Execution](54-durable-execution.md) | A job that sleeps for days or waits for an event without holding a worker |
+| [Local Job Testing](23-local-job-testing.md) | Unit test jobs without infrastructure |
+| [Workers in Other Languages](26-other-language-workers.md) | Node.js, Python, Go, Java, PHP, Rust, Ruby |
+| [HTTP Worker](14-http-worker.md) | HTTP calls, web scraping |
+| [SQL Worker](15-sql-worker.md) | Queries and stored procedures |
+| [Email Worker](16-email-worker.md) | SMTP mail with attachments |
+| [Command Worker](27-command-worker.md) | Allow-listed programs and scripts |
+| [Maintenance Worker](17-maintenance-worker.md) | Retention and clean-up of Fulow's own data |
+| [Reporter Worker](21-reporter-worker.md) | Jobs that make the metric reports |
+| [Metric Reports](22-reports.md) | Reading the metric reports |
+| [Worker Gateway](37-worker-gateway.md) | Workers over HTTP with an API key, no broker |
+| [Choosing a Worker Transport](46-worker-transports.md) | Broker, HTTP or gRPC: which to choose |
+
+### AI
+
+| Document | Description |
+|----------|-------------|
+| [AI Worker](35-ai-worker.md) | Prompts as jobs, AI connections, usage, budgets |
+| [AI Assistant](36-ai-assistant.md) | Ask and act in the dashboard, approval mode |
+| [Drafting with AI](59-ai-drafting.md) | Build or fix a workflow with the assistant |
+| [Assistant Memory](60-ai-memory.md) | What the assistant remembers |
+| [Background Agent](61-background-agent.md) | Investigates failures on its own |
+| [AI Evaluations](38-ai-evaluations.md) | Compare prompts and models |
+| [Knowledge Bases (RAG)](48-knowledge-bases.md) | Search documents by meaning (RAG) |
+| [Local and Small Models](62-local-models.md) | Ollama, vLLM, llama.cpp, small models |
+| [MCP Server](25-mcp-server.md) | Claude Code, Cursor, Copilot and others on Fulow |
+| [Fulow Skill for AI Agents](63-fulow-skill.md) | The skill that teaches AI agents to use Fulow |
+
+### As code
+
+| Document | Description |
+|----------|-------------|
+| [Jobs as Code](29-jobs-as-code.md) | CLI, Terraform, promotion from test to prod |
+| [Kubernetes Operator](56-kubernetes-operator.md) | Jobs and workflows as Kubernetes resources |
+| [Api Keys](24-api-keys.md) | Keys for CI, scripts, MCP clients |
+
+### Running Fulow
+
+| Document | Description |
+|----------|-------------|
+| [Configuration](06-configuration.md) | Every setting of the API and the workers |
+| [Deployment](07-deployment.md) | Compose files, first-run setup, dashboard in its own container |
+| [Installing on Kubernetes with Helm](28-kubernetes-helm.md) | Helm chart, autoscaling with KEDA |
+| [Using Kafka](34-using-kafka.md) | Kafka instead of RabbitMQ |
+| [Scaling](09-scaling.md) | More API replicas and workers |
+| [Monitoring](10-monitoring.md) | Health checks, metrics, logs, OpenTelemetry |
+| [Alerting System](19-alerting.md) | Email, Slack, Teams, Telegram, Google Chat, webhooks |
+| [Maintenance](11-maintenance.md) | Retention and database care |
+| [Operations Runbook](43-operations-runbook.md) | Sizing, backup and restore, incidents, upgrades |
+| [Adoption Guide](42-adoption-guide.md) | Bring Fulow into a company step by step |
+| [Upgrading to 2.0](40-upgrading-to-v2.md) | From 1.6.x |
+
+### Security and teams
+
+| Document | Description |
+|----------|-------------|
+| [Security](12-security.md) | Sign-in, SSO (OpenID Connect, LDAP), TLS, hardening |
+| [Upgrade Note: Safer Defaults](45-security-defaults-upgrade.md) | Defaults changed in December 2026 and how to undo each |
+| [Enterprise Features](20-enterprise-features.md) | Users, roles, permissions, activity log |
+| [Projects](41-projects.md) | Several teams in one installation |
 
 ## Quick Links
 
