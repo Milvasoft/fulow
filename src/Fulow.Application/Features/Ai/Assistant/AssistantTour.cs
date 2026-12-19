@@ -153,12 +153,16 @@ public static class AssistantTour
         return new Step(string.IsNullOrEmpty(target) ? null : target, Cut(text, 400), waitFor, done, invented);
     }
 
-    // The JSON object of an answer, also after a sentence that has braces of its own.
+    // The JSON object of an answer, also after a sentence that has braces of its own. A model that corrects itself writes a
+    // second object: the last one counts.
     private static JsonDocument Parse(string answer)
     {
         var end = answer.LastIndexOf('}');
 
-        foreach (var start in new[] { answer.IndexOf('{'), answer.IndexOf("{\"target\"", StringComparison.Ordinal) })
+        if (answer.LastIndexOf("{\"target\"", StringComparison.Ordinal) > end)
+            return null;
+
+        foreach (var start in new[] { answer.IndexOf('{'), answer.LastIndexOf("{\"target\"", StringComparison.Ordinal) })
         {
             if (start < 0 || end <= start)
                 continue;

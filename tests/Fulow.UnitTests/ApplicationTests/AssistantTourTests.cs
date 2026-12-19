@@ -96,6 +96,20 @@ public class AssistantTourTests
     }
 
     [Fact]
+    public void Read_ShouldTakeTheLastStepOfAModelThatCorrectsItself()
+    {
+        const string wrong = """{"target":"e1","text":"Click it.","waitFor":"click","done":false}""";
+
+        var step = AssistantTour.Read(wrong + """ Hmm, the target is e2: {"target":"e2","text":"Open Workflows.","waitFor":"route","done":false}""", _ids);
+
+        step.Target.Should().Be("e2");
+        step.Text.Should().Be("Open Workflows.");
+
+        // The correction was cut off: it is asked again instead of showing the step the model took back.
+        AssistantTour.Read(wrong + """ Corrected: {"target":"e2","text":"Open""", _ids).Should().BeNull();
+    }
+
+    [Fact]
     public void Read_ShouldFindTheStepAfterASentenceWithBraces()
         => AssistantTour.Read("""Use {curly} first. {"target":"e1","text":"Click it.","waitFor":"click","done":false}""", _ids).Target.Should().Be("e1");
 }
