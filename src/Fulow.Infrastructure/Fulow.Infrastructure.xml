@@ -8760,6 +8760,12 @@
             Objects below a prefix of a Google Cloud Storage bucket.
             </summary>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.GcsFileSource.UpdatedOf(System.String)">
+            <summary>
+            Reads the time of the last change. The typed property of the client throws for a fraction it does not expect
+            (GCS-compatible servers send those), which would fail the whole listing.
+            </summary>
+        </member>
         <member name="T:Fulow.Infrastructure.Services.Triggers.Sources.CloudPaths">
             <summary>
             Paths and events of object stores.

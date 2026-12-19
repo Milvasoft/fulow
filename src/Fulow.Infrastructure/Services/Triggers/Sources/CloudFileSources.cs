@@ -155,6 +155,13 @@ internal sealed class GcsFileSource(StorageClient client, FileTriggerConfig conf
         return new GcsFileSource(await builder.BuildAsync(cancellationToken), config, glob);
     }
 
+    /// <summary>
+    /// Reads the time of the last change. The typed property of the client throws for a fraction it does not expect
+    /// (GCS-compatible servers send those), which would fail the whole listing.
+    /// </summary>
+    internal static DateTime? UpdatedOf(string raw)
+        => DateTimeOffset.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var updated) ? updated.UtcDateTime : null;
+
     public async Task<List<FoundFile>> ListAsync(CancellationToken cancellationToken)
     {
         var files = new List<FoundFile>();
@@ -169,7 +176,7 @@ internal sealed class GcsFileSource(StorageClient client, FileTriggerConfig conf
                 var relative = CloudPaths.RelativeOf(item.Name, config.Prefix);
 
                 if (glob.IsMatch(relative))
-                    files.Add(new FoundFile(item.Name, relative, (long)(item.Size ?? 0), item.UpdatedDateTimeOffset?.UtcDateTime, item.ETag ?? item.Generation?.ToString()));
+                    files.Add(new FoundFile(item.Name, relative, (long)(item.Size ?? 0), UpdatedOf(item.UpdatedRaw), item.ETag ?? item.Generation?.ToString()));
 
                 if (files.Count >= 10_000)
                     break;

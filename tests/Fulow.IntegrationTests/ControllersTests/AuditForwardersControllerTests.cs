@@ -160,9 +160,10 @@ public class AuditForwardersControllerTests(CustomWebApplicationFactory factory,
         var list = await ListAsync(admin);
         var forwarder = list.Forwarders.Single(f => f.Id == id);
 
-        list.LastChainIndex.Should().Be(7);
+        // The activity of creating the forwarder is logged in the background, so it may already be in the log.
+        list.LastChainIndex.Should().BeInRange(7, 8);
         forwarder.LastForwardedChainIndex.Should().Be(sendExisting ? expectedWhenExisting : expectedFromNow);
-        forwarder.Lag.Should().Be(sendExisting ? 7 : 0);
+        forwarder.Lag.Should().Be(list.LastChainIndex - forwarder.LastForwardedChainIndex);
     }
 
     [Fact]
