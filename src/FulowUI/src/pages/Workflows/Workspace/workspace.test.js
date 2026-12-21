@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRunsMode, lastStartedRun, logLevelRank, mergeStepLogs, pickDockTab, wantsClassic, workspacePaths } from './workspace'
+import { applyReveal, isRunsMode, lastStartedRun, logLevelRank, mergeStepLogs, pickDockTab, revealStep, wantsClassic, workspacePaths } from './workspace'
 
 describe('workspace routing', () => {
   it('is in runs mode on a run or with ?mode=runs', () => {
@@ -77,5 +77,39 @@ describe('stepEventLines', () => {
       ['b', 'Information', 'started'], ['b', 'Error', 'bad'],
       ['c', 'Warning', 'skipped: bad'],
     ])
+  })
+})
+
+describe('run replay', () => {
+  const run = (statuses) => ({
+    id: 'r1',
+    status: 2,
+    stepRuns: statuses.map((status, i) => ({ workflowStepId: `s${i}`, status, startTime: `2026-12-21T10:00:0${i}Z`, endTime: `2026-12-21T10:00:0${i}Z`, outputData: '{}' })),
+  })
+
+  it('shows a finished step running first, then done, one step after another', () => {
+    const detail = run([2, 2])
+    let shown = {}
+    const seen = []
+
+    for (let next = revealStep(shown, detail.stepRuns); next; next = revealStep(shown, detail.stepRuns)) {
+      shown = next
+      seen.push({ ...shown })
+    }
+
+    expect(seen).toEqual([{ s0: 1 }, { s0: 2 }, { s0: 2, s1: 1 }, { s0: 2, s1: 2 }])
+  })
+
+  it('keeps the run going and hides outputs until the replay catches up', () => {
+    const shown = applyReveal(run([2, 3]), { s0: 2, s1: 1 })
+
+    expect(shown.status).toBe(1)
+    expect(shown.stepRuns[1]).toMatchObject({ status: 1, outputData: null, endTime: null })
+    expect(applyReveal(run([2, 3]), { s0: 2, s1: 3 }).status).toBe(2)
+  })
+
+  it('shows a skipped step at once and leaves pending steps alone', () => {
+    expect(revealStep({}, run([4]).stepRuns)).toEqual({ s0: 4 })
+    expect(revealStep({}, run([0]).stepRuns)).toBeNull()
   })
 })

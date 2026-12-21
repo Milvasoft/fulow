@@ -1092,6 +1092,10 @@
         "error": "Hata"
       },
       "lastRun": "Son çalıştırma",
+      "allRuns": "Tüm çalıştırmalar",
+      "newerRun": "Daha yeni çalıştırma",
+      "olderRun": "Daha eski çalıştırma",
+      "runPosition": "{{at}} / {{of}}",
       "lastRunOpen": "Çalıştırmayı aç",
       "lastRunEmpty": "Bu iş akışı henüz çalışmadı. Adımlarını burada görmek için Çalıştır ile başlat.",
       "lastRunFailed": "Son çalıştırma yüklenemedi.",

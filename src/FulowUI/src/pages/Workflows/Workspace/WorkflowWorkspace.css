@@ -90,42 +90,6 @@
   height: 26px;
 }
 
-.wsx .wsx-seg {
-  display: inline-flex;
-  gap: 2px;
-  margin: 0 auto;
-  padding: 3px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-}
-
-.wsx .wsx-seg > a,
-.wsx .wsx-seg > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  font-size: .82rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.wsx .wsx-seg > a:hover { color: var(--text-primary); }
-
-.wsx .wsx-seg > .is-on {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  box-shadow: inset 0 0 0 1px var(--border-color);
-}
-
-.wsx .wsx-seg > .is-disabled {
-  opacity: .45;
-  cursor: not-allowed;
-}
-
 .wsx .wsx-count {
   min-width: 18px;
   padding: 0 5px;
@@ -211,12 +175,6 @@
 /* The builder fills the stage instead of the window. */
 .wsx .wsx-stage .wfb-page {
   height: 100%;
-}
-
-.wsx .wsx-run-view {
-  height: 100%;
-  padding: 14px 18px;
-  overflow: auto;
 }
 
 .wsx .wsx-empty--stage {
@@ -338,6 +296,51 @@
 
 .wsx .wsx-table tbody tr.is-clickable { cursor: pointer; }
 
+/* ---------- A run in the dock's Runs tab ---------- */
+.wsx .wsx-dock-run-bar {
+  position: sticky;
+  top: -10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: -10px -14px 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.wsx .wsx-dock-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--accent-text, var(--accent-color));
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wsx .wsx-dock-back:hover { background: var(--bg-hover, rgba(255, 255, 255, .06)); }
+
+.wsx .wsx-dock-run-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  font-size: .8rem;
+}
+
+/* The run's page sits in the dock: no page margins of its own. */
+.wsx .wsx-dock-run .wfr-page {
+  padding: 0;
+  max-width: none;
+}
+
 @media (max-width: 900px) {
   .wsx {
     grid-template-columns: minmax(0, 1fr);
@@ -363,10 +366,6 @@
 
 .wsx .wsx-stage .wfb-config-panel {
   animation: wsx-slide-in var(--wsx-motion) both;
-}
-
-.wsx .wsx-run-view {
-  animation: wsx-rise var(--wsx-motion) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -533,20 +532,20 @@
 }
 
 /* ---------- The run page inside the workspace ----------
-   Only here, not on the classic run page: the steps lead and the chosen step's details follow under
+   In the dock's Runs tab, not on the classic run page: the steps lead and the chosen step's details follow under
    them, as the logs sit at the bottom elsewhere in the workspace; long logs scroll in their own box. */
-.wsx .wsx-run-view .wv-run-grid > .wv-aside { order: 0; }
-.wsx .wsx-run-view .wv-run-grid > .wv-aside > .wv-card-b { max-height: none; }
+.wsx .wsx-dock-run .wv-run-grid > .wv-aside { order: 0; }
+.wsx .wsx-dock-run .wv-run-grid > .wv-aside > .wv-card-b { max-height: none; }
 
-.wsx .wsx-run-view .wv-console {
+.wsx .wsx-dock-run .wv-console {
   /* About twenty lines, then the log scrolls inside. */
   max-height: calc(20 * 1.45em + 12px);
   overflow-y: auto;
 }
 
-.wsx .wsx-run-view .dh h1 { font-size: 1.15rem; }
+.wsx .wsx-dock-run .dh h1 { font-size: 1.15rem; }
 
-.wsx .wsx-run-view .wfr-title-id {
+.wsx .wsx-dock-run .wfr-title-id {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -558,11 +557,10 @@
   cursor: pointer;
 }
 
-.wsx .wsx-run-view .wfr-title-id .material-symbols-outlined { color: var(--text-muted); }
+.wsx .wsx-dock-run .wfr-title-id .material-symbols-outlined { color: var(--text-muted); }
 
 /* ---------- One row above the canvas ----------
-   The builder's actions sit in the title row and the mode tabs float at the top of the stage, so the
-   canvas starts right under the title. Only in the workspace: the classic builder keeps its toolbar. */
+   The builder's actions sit in the title row, so the canvas starts right under the title. Only in the workspace: the classic builder keeps its toolbar. */
 .wsx .wsx-top-actions {
   display: flex;
   align-items: center;
@@ -594,22 +592,6 @@
 }
 
 .wsx .wfb-canvas-top { margin-top: 10px !important; }
-
-.wsx .wfb-canvas-top .wsx-seg,
-.wsx .wsx-modes .wsx-seg {
-  margin: 0;
-  background: var(--bg-secondary);
-  box-shadow: 0 4px 14px rgb(0 0 0 / .25);
-}
-
-/* A notice or the empty canvas hint goes under the tabs, not over them. */
-.wsx .wfb-below-top { margin-top: 58px !important; }
-
-.wsx .wsx-modes {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 12px;
-}
 
 /* ---------- Run picker (runs mode, beside the mode tabs) ---------- */
 .wsx .wsx-runpick {

@@ -191,7 +191,7 @@ function applySelection(current, changes) {
 // ─── Inner component (needs useReactFlow hook) ───────────────────────────────
 /**
  * `toolbarSlot`: in the workspace, the element of its title row the builder's actions go into.
- * `canvasTop`: in the workspace, shown at the top of the canvas (its mode tabs).
+ * `canvasTop`: shown at the top of the canvas, when a page puts something there.
  */
 function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null }) {
   const { t } = useTranslation('builder')
