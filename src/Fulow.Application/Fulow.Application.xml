@@ -19305,6 +19305,14 @@
             True when the caller may change the members of <paramref name="projectId"/>.
             </summary>
         </member>
+        <member name="M:Fulow.Application.Features.Projects.ProjectCaller.GetPermissionsInAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            The caller's permissions in <paramref name="projectId"/>, which decide the roles they may give or take away there:
+            the principal's when the request runs in that project, otherwise the ones of the caller's membership of it (none
+            when not a member, and none for an api key). The permissions of the request's project never count for another
+            project, so an owner of one project cannot make themselves owner of another.
+            </summary>
+        </member>
         <member name="T:Fulow.Application.Features.Projects.CreateProjectCommand">
             <summary>
             Creates a project. A caller who is not a super admin becomes its owner.
@@ -19562,8 +19570,9 @@
             Handles adding a member or changing a member's role.
             </summary>
             <remarks>
-            Only project roles can be given, and only roles whose permissions the caller holds where the request runs, so a
-            project owner cannot hand out more than they have. Memberships that come from single sign-on are replaced at every
+            Only project roles can be given, and only roles whose permissions the caller holds in the project being changed, so
+            a project owner cannot hand out more than they have, nor reach a project they are not a member of by running the
+            request in their own. Memberships that come from single sign-on are replaced at every
             sign-in, so they are changed at the identity provider instead.
             </remarks>
         </member>
@@ -19572,8 +19581,9 @@
             Handles adding a member or changing a member's role.
             </summary>
             <remarks>
-            Only project roles can be given, and only roles whose permissions the caller holds where the request runs, so a
-            project owner cannot hand out more than they have. Memberships that come from single sign-on are replaced at every
+            Only project roles can be given, and only roles whose permissions the caller holds in the project being changed, so
+            a project owner cannot hand out more than they have, nor reach a project they are not a member of by running the
+            request in their own. Memberships that come from single sign-on are replaced at every
             sign-in, so they are changed at the identity provider instead.
             </remarks>
         </member>
@@ -32837,6 +32847,12 @@
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanGrantRolesAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
             <summary>Checks that the caller may put these roles on a new user.</summary>
         </member>
+        <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanGrantRolesAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
+            <summary>
+            Checks that a caller holding <paramref name="callerPermissions"/> may give or take away these roles. Used where
+            the permissions that count are not the ones of the request's project, such as the members of another project.
+            </summary>
+        </member>
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanChangeUserRolesAsync(System.Int32,System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
             <summary>Checks that the caller may set this role list on an existing user.</summary>
         </member>
@@ -37021,6 +37037,9 @@
             <inheritdoc/>
         </member>
         <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.EnsureCanGrantRolesAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.EnsureCanGrantRolesAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.EnsureCanChangeUserRolesAsync(System.Int32,System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">

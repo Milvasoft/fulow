@@ -148,8 +148,9 @@ public class GetProjectUserOptionsQueryHandler(IFulowDbContextAccessor dbContext
 /// Handles adding a member or changing a member's role.
 /// </summary>
 /// <remarks>
-/// Only project roles can be given, and only roles whose permissions the caller holds where the request runs, so a
-/// project owner cannot hand out more than they have. Memberships that come from single sign-on are replaced at every
+/// Only project roles can be given, and only roles whose permissions the caller holds in the project being changed, so
+/// a project owner cannot hand out more than they have, nor reach a project they are not a member of by running the
+/// request in their own. Memberships that come from single sign-on are replaced at every
 /// sign-in, so they are changed at the identity provider instead.
 /// </remarks>
 [Log]
@@ -178,7 +179,9 @@ public record SaveProjectMemberCommandHandler(IFulowRepositoryBase<ProjectMember
         if (!await RoleRepository.AnyAsync(r => r.Id == request.RoleId && r.Scope == RoleScope.Project && !r.IsDeleted, cancellationToken: cancellationToken))
             return Response<int>.Error(default, "Choose a role with the Project scope. Roles with the Instance scope are given to users directly.");
 
-        await PrivilegeGuard.EnsureCanGrantRolesAsync([request.RoleId], cancellationToken);
+        var callerPermissions = await Caller.GetPermissionsInAsync(request.ProjectId, cancellationToken);
+
+        await PrivilegeGuard.EnsureCanGrantRolesAsync([request.RoleId], callerPermissions, cancellationToken);
 
         var membership = await MembershipRepository.GetFirstOrDefaultAsync(m => m.ProjectId == request.ProjectId && m.UserId == request.UserId, cancellationToken: cancellationToken);
 
@@ -194,7 +197,7 @@ public record SaveProjectMemberCommandHandler(IFulowRepositoryBase<ProjectMember
                 return Response<int>.Error(default, "This membership comes from single sign-on and is replaced at every sign-in. Change the mapping of the identity provider instead.");
 
             // The role being taken away must be one the caller could give, or a project owner could demote an owner above them.
-            await PrivilegeGuard.EnsureCanGrantRolesAsync([membership.RoleId], cancellationToken);
+            await PrivilegeGuard.EnsureCanGrantRolesAsync([membership.RoleId], callerPermissions, cancellationToken);
 
             membership.RoleId = request.RoleId;
 
@@ -232,7 +235,7 @@ public record RemoveProjectMemberCommandHandler(IFulowRepositoryBase<ProjectMemb
         if (membership.Source != ExternalProvider.Local)
             return Response<int>.Error(default, "This membership comes from single sign-on and is replaced at every sign-in. Change the mapping of the identity provider instead.");
 
-        await PrivilegeGuard.EnsureCanGrantRolesAsync([membership.RoleId], cancellationToken);
+        await PrivilegeGuard.EnsureCanGrantRolesAsync([membership.RoleId], await Caller.GetPermissionsInAsync(request.ProjectId, cancellationToken), cancellationToken);
 
         await MembershipRepository.DeleteAsync(membership, cancellationToken: cancellationToken);
 

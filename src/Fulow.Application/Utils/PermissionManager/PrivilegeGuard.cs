@@ -70,6 +70,15 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
     }
 
     /// <inheritdoc/>
+    public async Task EnsureCanGrantRolesAsync(IEnumerable<int> roleIds, IReadOnlyCollection<string> callerPermissions, CancellationToken cancellationToken = default)
+    {
+        if (IsExempt)
+            return;
+
+        await EnsureHoldsAsync(await GetRolePermissionIdsAsync([.. roleIds ?? []], cancellationToken), [.. callerPermissions ?? []], cancellationToken);
+    }
+
+    /// <inheritdoc/>
     public async Task EnsureCanChangeUserRolesAsync(int userId, IEnumerable<int> roleIds, CancellationToken cancellationToken = default)
     {
         if (IsExempt)
@@ -120,10 +129,12 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
         await EnsureCallerHoldsAsync(requested.Except(current), cancellationToken);
     }
 
-    private async Task EnsureCallerHoldsAsync(IEnumerable<int> permissionIds, CancellationToken cancellationToken)
+    private Task EnsureCallerHoldsAsync(IEnumerable<int> permissionIds, CancellationToken cancellationToken)
+        => EnsureHoldsAsync(permissionIds, CallerPermissions, cancellationToken);
+
+    private async Task EnsureHoldsAsync(IEnumerable<int> permissionIds, HashSet<string> callerPermissions, CancellationToken cancellationToken)
     {
         var permissions = await GetPermissionsAsync(permissionIds, cancellationToken);
-        var callerPermissions = CallerPermissions;
 
         if (!permissions.TrueForAll(permission => callerPermissions.Contains(permission.FormatPermissionAndGroup())))
             Forbid();

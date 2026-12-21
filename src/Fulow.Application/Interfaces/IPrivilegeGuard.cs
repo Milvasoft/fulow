@@ -26,6 +26,12 @@ public interface IPrivilegeGuard
     /// <summary>Checks that the caller may put these roles on a new user.</summary>
     Task EnsureCanGrantRolesAsync(IEnumerable<int> roleIds, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Checks that a caller holding <paramref name="callerPermissions"/> may give or take away these roles. Used where
+    /// the permissions that count are not the ones of the request's project, such as the members of another project.
+    /// </summary>
+    Task EnsureCanGrantRolesAsync(IEnumerable<int> roleIds, IReadOnlyCollection<string> callerPermissions, CancellationToken cancellationToken = default);
+
     /// <summary>Checks that the caller may set this role list on an existing user.</summary>
     Task EnsureCanChangeUserRolesAsync(int userId, IEnumerable<int> roleIds, CancellationToken cancellationToken = default);
 

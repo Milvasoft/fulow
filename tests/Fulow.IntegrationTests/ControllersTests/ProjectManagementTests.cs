@@ -285,6 +285,45 @@ public class ProjectManagementTests(ProjectsWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task ProjectManager_CannotBecomeOwnerOfAnotherProject_FromTheirOwnProject()
+    {
+        var root = await LoginAsync(GlobalConstant.RootUsername);
+        var mine = await CreateProjectAsync(root, "Mine", "mine");
+        var target = await CreateProjectAsync(root, "Target", "target");
+
+        var owner = await SeedProjectRoleAsync("Owner", PermissionCatalog.ProjectMemberManagement.List, PermissionCatalog.ProjectMemberManagement.Update, PermissionCatalog.ScheduledJobManagement.List);
+
+        // An instance role with ProjectManagement.Update, which allows changing the members of any project.
+        var ids = await SeedPermissionsAsync(PermissionCatalog.ProjectManagement.Update);
+        var db = GetDbContext();
+        var manager = new Role { Name = "Project Manager", Scope = RoleScope.Instance, CreationDate = DateTime.UtcNow, RolePermissionRelations = [new() { PermissionId = ids[PermissionCatalog.ProjectManagement.Update] }] };
+        db.Roles.Add(manager);
+        await db.SaveChangesAsync();
+
+        var mallory = await SeedUserAsync("mallory");
+        var alice = await SeedUserAsync("alice");
+
+        db.UserRoleRelations.Add(new UserRoleRelation { UserId = mallory.Id, RoleId = manager.Id });
+        await db.SaveChangesAsync();
+
+        await AddMembershipAsync(mine, mallory.Id, owner);
+        await AddMembershipAsync(target, alice.Id, owner);
+
+        var malloryInMine = await LoginAsync("mallory", "mine");
+
+        // Owner of "mine", running the request there, naming "target" in the body.
+        (await SendRawAsync(malloryInMine, HttpMethod.Put, "projects/project/members", new { projectId = target, userId = mallory.Id, roleId = owner })).StatusCode.Should().Be(HttpStatusCode.Forbidden, "mallory holds no permissions in target");
+        (await SendRawAsync(malloryInMine, HttpMethod.Delete, $"projects/project/members?ProjectId={target}&UserId={alice.Id}")).StatusCode.Should().Be(HttpStatusCode.Forbidden, "mallory may not take away a role she does not hold in target");
+
+        var memberships = await GetDbContext().ProjectMemberships.Where(m => m.ProjectId == target).ToListAsync();
+        memberships.Should().ContainSingle(m => m.UserId == alice.Id && m.RoleId == owner);
+
+        // Within her own project the same request still works.
+        var bob = await SeedUserAsync("bob");
+        (await SendAsync(malloryInMine, HttpMethod.Put, "projects/project/members", new { projectId = mine, userId = bob.Id, roleId = owner })).Ok.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task MembershipsFromSingleSignOn_CannotBeChangedInThePanel()
     {
         var root = await LoginAsync(GlobalConstant.RootUsername);

@@ -58,4 +58,23 @@ public sealed class ProjectCaller(IHttpContextAccessor httpContextAccessor, IPro
     /// </summary>
     public bool CanManageMembers(int projectId)
         => Has(PermissionCatalog.ProjectManagement.Update) || (RequestProjectId == projectId && Has(PermissionCatalog.ProjectMemberManagement.Update));
+
+    /// <summary>
+    /// The caller's permissions in <paramref name="projectId"/>, which decide the roles they may give or take away there:
+    /// the principal's when the request runs in that project, otherwise the ones of the caller's membership of it (none
+    /// when not a member, and none for an api key). The permissions of the request's project never count for another
+    /// project, so an owner of one project cannot make themselves owner of another.
+    /// </summary>
+    public async Task<IReadOnlyCollection<string>> GetPermissionsInAsync(int projectId, CancellationToken cancellationToken)
+    {
+        if (RequestProjectId == projectId)
+            return Permissions;
+
+        var userId = await GetUserIdAsync(cancellationToken);
+
+        if (userId is null)
+            return [];
+
+        return await directory.GetMembershipPermissionsAsync(userId.Value, projectId, cancellationToken) ?? [];
+    }
 }
