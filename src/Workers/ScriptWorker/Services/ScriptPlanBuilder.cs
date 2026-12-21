@@ -650,7 +650,7 @@ public static partial class ScriptPlanBuilder
             steps.Add(new ScriptStep(null, [], $$"""
                 if ! command -v uv >/dev/null 2>&1; then
                   echo 'uv is not in this image; installing it with pip for this run. An image with uv, such as ghcr.io/astral-sh/uv:python3.13-bookworm-slim, skips this.'
-                  python -m pip install --quiet --disable-pip-version-check --no-input --target "$HOME/.uv" uv 2>&1 || { code=$?; echo '{{FailedStepMarker}}{{InstallUvLabel}}'; exit $code; }
+                  python -m pip install --quiet --disable-pip-version-check --no-input --root-user-action=ignore --target "$HOME/.uv" uv 2>&1 || { code=$?; echo '{{FailedStepMarker}}{{InstallUvLabel}}'; exit $code; }
                   export PATH="$HOME/.uv/bin:$PATH"
                 fi
                 mkdir -p "$UV_CACHE_DIR" 2>/dev/null || true

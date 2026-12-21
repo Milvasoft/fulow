@@ -11,6 +11,7 @@ Ready images, `milvasoft/fulow-<name>-worker`. `list_workers` shows which are ru
 | Send an email | Email | `SendEmailJob` |
 | Ask an AI model | AI | `AiPromptJob` |
 | Run inline code in a container | Script | `ScriptJob` |
+| Run a Jupyter notebook with parameters | Script | `NotebookJob` |
 | Run an allow-listed program of the worker's machine | Command | `CommandExecutionJob` |
 | Run commands on a remote host | SSH | `RunSshCommandJob` |
 | Run a container or Kubernetes work | Container | `RunContainerJob`, `StartServiceContainerJob`, `StopServiceContainerJob`, `RunKubernetesJob`, `KubectlApplyJob`, `RolloutRestartJob` |
@@ -62,6 +63,15 @@ Script: Python, Node, TypeScript, Deno, Go, Rust, Java, Groovy, Ruby, Php, Perl,
 ```
 A line `::fulow-output::{…}` (or JSON in the file `$FULOW_OUTPUTS_FILE`) becomes part of the result; a non-zero exit code fails the job. The container worker's jobs use the same output line.
 
+Python packages are installed with uv: `dependencies`, `requirements` (requirements.txt text) and a PEP 723 `# /// script` block in the code are merged. Option lines such as `--index-url` are refused; the worker's index is used. A failed install fails the job before the code runs.
+
+Notebook (`NotebookJob`): runs an `.ipynb` with papermill.
+```json
+{ "notebook": "{ \"nbformat\": 4, \"cells\": [ … ] }", "parameters": { "run_date": "{{ run.startedAt }}", "limit": 500 },
+  "dependencies": ["pandas==2.2.3"], "cellTimeoutSeconds": 600 }
+```
+Or `notebookFile` with a `fulow://` ref instead of `notebook`. Parameters go into a cell after the one tagged `parameters`. Result: `Outputs`, `CodeCells`, `CellsRun`, `LastOutput`, `NotebookFile` (the executed notebook as a file ref). A failed cell fails the job with `Cell #N of the notebook (index N-1, In [k]) failed with Error: message` and the traceback.
+
 Command: only commands the worker's configuration lists.
 ```json
 { "command": "backup-database", "parameters": { "database": "orders" } }
@@ -75,4 +85,4 @@ Storage, NoSQL, messaging, cloud jobs: name a connection of the worker's configu
 
 ## Where to read more
 
-Portal pages: `http-worker`, `sql-worker`, `email-worker`, `ai-worker`, `command-worker`, `maintenance-worker`, `reporter-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.
+Portal pages: `http-worker`, `sql-worker`, `email-worker`, `ai-worker`, `command-worker`, `python-and-notebooks`, `maintenance-worker`, `reporter-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.

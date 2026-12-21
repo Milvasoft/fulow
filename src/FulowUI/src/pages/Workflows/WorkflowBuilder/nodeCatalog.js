@@ -45,6 +45,17 @@ const ownNode = (ns, id, value, categoryId, className, icon, keywords, keyBase, 
     defaultName: { get: () => (keyBase ? t(`${ns}:${extra.catalogKey ?? 'catalog'}.label`) : ''), enumerable: true },
   })
 
+// The notebook a new Notebook step starts with: a cell tagged "parameters" and one that returns an output.
+const STARTER_NOTEBOOK = JSON.stringify({
+  nbformat: 4,
+  nbformat_minor: 5,
+  metadata: { kernelspec: { name: 'python3', display_name: 'Python 3', language: 'python' } },
+  cells: [
+    { id: 'parameters', cell_type: 'code', metadata: { tags: ['parameters'] }, execution_count: null, outputs: [], source: "# Defaults; the step's Parameters replace them.\nrun_date = '2026-01-01'" },
+    { id: 'work', cell_type: 'code', metadata: {}, execution_count: null, outputs: [], source: "import json\n\nrows = [1, 2, 3]\nprint(f'{len(rows)} rows on {run_date}')\n\n# What a line starting with ::fulow-output:: holds becomes the step's result.\nprint('::fulow-output::' + json.dumps({'total': sum(rows)}))" },
+  ],
+}, null, 1)
+
 export const nodeCatalog = [
   node('task', 0, 'actions', 'step', 'work', 'job step run execute worker existing', ''),
   // A Task that picks its worker and job type itself; the server makes the job behind it.
@@ -60,6 +71,12 @@ export const nodeCatalog = [
         Code: "// What a line starting with ::fulow-output:: holds becomes the step's result.\nconst total = [1, 2, 3].reduce((sum, n) => sum + n, 0)\n\nconsole.log('::fulow-output::' + JSON.stringify({ total }))\n",
       },
     },
+  }),
+  // A ready inline Task: the Script worker's NotebookJob, a Jupyter notebook run with papermill and its parameters.
+  ownNode('inlineTasks', 'notebook', 0, 'actions', 'step', 'science', 'notebook jupyter ipynb papermill python pandas data science analysis report parameters kestra', 'Notebook', {
+    inline: true,
+    catalogKey: 'notebookCatalog',
+    preset: { jobType: 'NotebookJob', input: { Notebook: STARTER_NOTEBOOK, Parameters: { run_date: '{{ run.startedAt }}' }, Dependencies: [] } },
   }),
   // A ready inline Task: the HTTP worker's WebScrapeJob with a starting input.
   ownNode('webScrape', 'webScrape', 0, 'actions', 'step', 'travel_explore', 'scrape scraping web page website crawl html css selector extract browser price product list', 'Web scrape', {

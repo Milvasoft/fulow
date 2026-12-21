@@ -52,5 +52,9 @@
   "codeCatalog": {
     "label": "Code",
     "description": "Exécute votre propre code : JavaScript, TypeScript, Python, Go, Rust, C#, Java, PHP, Ruby, Bash et d’autres, chacun dans son propre conteneur."
+  },
+  "notebookCatalog": {
+    "label": "Notebook",
+    "description": "Exécute un notebook Jupyter (.ipynb) avec papermill : les paramètres de l'étape remplacent les valeurs par défaut de la cellule marquée « parameters », les paquets Python sont installés avec uv et le notebook exécuté est conservé avec toutes ses sorties."
   }
 }
