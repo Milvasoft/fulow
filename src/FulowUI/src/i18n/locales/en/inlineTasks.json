@@ -46,6 +46,10 @@
     "label": "Database",
     "description": "Runs a SQL query on PostgreSQL, SQL Server or MySQL through the SQL worker: insert, update, delete or read rows. The connections live in the worker's settings."
   },
+  "schemaCatalog": {
+    "label": "Schema snapshot",
+    "description": "Captures a database's tables, columns, keys, indexes, views, procedures and triggers, and reports what changed since the last run: for checking each deploy."
+  },
   "sql": {
     "noConnection": "Pick the worker's connection"
   },

@@ -49,6 +49,8 @@
     <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SqlJobData.cs" Link="WorkerTests\Linked\SqlJobData.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlStatementGuard.cs" Link="WorkerTests\Linked\SqlStatementGuard.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlConnectionResolver.cs" Link="WorkerTests\Linked\SqlConnectionResolver.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SchemaSnapshotJobData.cs" Link="WorkerTests\Linked\SchemaSnapshotJobData.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Schema\*.cs" LinkBase="WorkerTests\Linked\Schema" />
     <Compile Include="..\..\src\Workers\CommandWorker\Options\CommandWorkerOptions.cs" Link="WorkerTests\Linked\CommandWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Jobs\CommandJobData.cs" Link="WorkerTests\Linked\CommandJobData.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Services\CommandLineBuilder.cs" Link="WorkerTests\Linked\CommandLineBuilder.cs" />

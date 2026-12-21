@@ -17,6 +17,7 @@ The SQL Worker is a powerful, multi-database worker that can execute SQL queries
 - Connection pooling via named connections
 - Result set limiting
 - Automatic JSON result formatting
+- Schema snapshots: `SchemaSnapshotJob` reports what changed in a database schema since its last run, see [Schema Changes](68-schema-changes.md)
 
 ### Use Cases
 

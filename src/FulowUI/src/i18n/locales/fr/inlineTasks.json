@@ -46,6 +46,10 @@
     "label": "Base de données",
     "description": "Exécute une requête SQL sur PostgreSQL, SQL Server ou MySQL via le worker SQL : insère, met à jour, supprime ou lit des lignes. Les connexions sont dans les paramètres du worker."
   },
+  "schemaCatalog": {
+    "label": "Instantané de schéma",
+    "description": "Capture les tables, colonnes, clés, index, vues, procédures et déclencheurs d'une base et indique ce qui a changé depuis la dernière exécution : pour vérifier chaque déploiement."
+  },
   "sql": {
     "noConnection": "Choisissez la connexion du worker"
   },

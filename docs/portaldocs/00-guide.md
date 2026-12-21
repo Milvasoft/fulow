@@ -62,6 +62,7 @@ Welcome to the official Fulow documentation. This documentation will help you un
 | [Workers in Other Languages](26-other-language-workers.md) | Node.js, Python, Go, Java, PHP, Rust, Ruby |
 | [HTTP Worker](14-http-worker.md) | HTTP calls, web scraping |
 | [SQL Worker](15-sql-worker.md) | Queries and stored procedures |
+| [Schema Changes](68-schema-changes.md) | Snapshot a database schema after each deploy and report what changed |
 | [Email Worker](16-email-worker.md) | SMTP mail with attachments |
 | [Command Worker](27-command-worker.md) | Allow-listed programs and scripts |
 | [Maintenance Worker](17-maintenance-worker.md) | Retention and clean-up of Fulow's own data |

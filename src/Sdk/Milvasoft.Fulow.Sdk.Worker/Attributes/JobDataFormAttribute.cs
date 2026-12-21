@@ -31,6 +31,11 @@ public static class JobDataForms
     public const string SqlQuery = "sql-query";
 
     /// <summary>
+    /// Database schema snapshot: connection, snapshot key, schema and table patterns, what to capture and compare.
+    /// </summary>
+    public const string SchemaSnapshot = "schema-snapshot";
+
+    /// <summary>
     /// Command: configured command, its parameters and standard input.
     /// </summary>
     public const string Command = "command";

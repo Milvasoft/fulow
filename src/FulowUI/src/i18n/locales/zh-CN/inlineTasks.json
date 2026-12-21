@@ -46,6 +46,10 @@
     "label": "数据库",
     "description": "通过 SQL Worker 在 PostgreSQL、SQL Server 或 MySQL 上执行 SQL 查询：插入、更新、删除或读取行。连接配置在 Worker 的设置中。"
   },
+  "schemaCatalog": {
+    "label": "架构快照",
+    "description": "捕获数据库的表、列、键、索引、视图、存储过程和触发器，并报告自上次运行以来的变更：用于检查每次部署。"
+  },
   "sql": {
     "noConnection": "选择 Worker 的连接"
   },

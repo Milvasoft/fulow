@@ -15,36 +15,43 @@ public static class SqlConnectionResolver
     /// </summary>
     /// <exception cref="PermanentJobException">If the job names no usable connection.</exception>
     public static SqlConnectionConfig Resolve(SqlWorkerOptions options, SqlJobData jobData)
+        => Resolve(options, jobData.ConnectionName, jobData.ConnectionString, jobData.Provider);
+
+    /// <summary>
+    /// The connection of a job that names a configured connection or brings its own connection string, whatever its job data class.
+    /// </summary>
+    /// <exception cref="PermanentJobException">If the job names no usable connection.</exception>
+    public static SqlConnectionConfig Resolve(SqlWorkerOptions options, string connectionName, string connectionString, SqlProviderType? provider)
     {
-        if (!string.IsNullOrWhiteSpace(jobData.ConnectionName))
+        if (!string.IsNullOrWhiteSpace(connectionName))
         {
-            if (options.Connections.TryGetValue(jobData.ConnectionName, out var configured))
+            if (options.Connections.TryGetValue(connectionName, out var configured))
                 return configured;
 
             var available = string.Join(", ", options.Connections.Keys);
 
-            throw new PermanentJobException($"Connection '{jobData.ConnectionName}' not found. Available: {available}");
+            throw new PermanentJobException($"Connection '{connectionName}' not found. Available: {available}");
         }
 
-        if (string.IsNullOrWhiteSpace(jobData.ConnectionString))
+        if (string.IsNullOrWhiteSpace(connectionString))
             throw new PermanentJobException("Name a configured connection (ConnectionName) or give a connection string (ConnectionString).");
 
         if (!options.AllowConnectionStrings)
             throw new PermanentJobException("This worker runs only its configured connections (SqlExecutorConfig:AllowConnectionStrings is off).");
 
         // A reference the API could not resolve arrives as it was written; never try to connect with it.
-        if (jobData.ConnectionString.Contains("{{secret:", StringComparison.OrdinalIgnoreCase))
+        if (connectionString.Contains("{{secret:", StringComparison.OrdinalIgnoreCase))
             throw new PermanentJobException("The connection string's secret was not resolved. Check that the secret exists in the job's project.");
 
-        if (jobData.Provider is not { } provider)
+        if (provider is not { } resolvedProvider)
             throw new PermanentJobException("Provider is required with a connection string: PostgreSql, SqlServer or MySql.");
 
         var defaults = options.ConnectionStringDefaults ?? new SqlConnectionConfig();
 
         return new SqlConnectionConfig
         {
-            ConnectionString = jobData.ConnectionString,
-            Provider = provider,
+            ConnectionString = connectionString,
+            Provider = resolvedProvider,
             DefaultTimeoutSeconds = defaults.DefaultTimeoutSeconds,
             ReadOnly = defaults.ReadOnly,
             AllowStoredProcedures = defaults.AllowStoredProcedures,

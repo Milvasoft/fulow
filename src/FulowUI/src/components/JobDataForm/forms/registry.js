@@ -10,6 +10,7 @@ import { lazy } from 'react'
 export const JOB_DATA_FORMS = {
   'http-request': lazy(() => import('./HttpRequestForm')),
   'sql-query': lazy(() => import('./SqlQueryForm')),
+  'schema-snapshot': lazy(() => import('./SchemaSnapshotForm')),
   command: lazy(() => import('./CommandForm')),
   email: lazy(() => import('./EmailForm')),
   'ai-prompt': lazy(() => import('./AiPromptForm')),

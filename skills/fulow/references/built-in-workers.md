@@ -7,7 +7,7 @@ Ready images, `milvasoft/fulow-<name>-worker`. `list_workers` shows which are ru
 | Need | Worker | Job types |
 |---|---|---|
 | Call an HTTP API, scrape a page | HTTP | `HttpRequestSenderJob`, `WebScrapeJob` |
-| Query PostgreSQL, SQL Server, MySQL | SQL | `SqlExecutionJob` |
+| Query PostgreSQL, SQL Server, MySQL; detect schema changes | SQL | `SqlExecutionJob`, `SchemaSnapshotJob` |
 | Send an email | Email | `SendEmailJob` |
 | Ask an AI model | AI | `AiPromptJob` |
 | Run inline code in a container | Script | `ScriptJob` |
@@ -44,6 +44,13 @@ SQL: `connectionName` from the worker's settings, or `connectionString` (a secre
 ```
 `queryType`: `NonQuery` (default) → `affectedRows`, `Scalar` → `value`, `Reader` → `data`, `rowCount`. Always use `parameters`, never text put into the query.
 
+SQL schema snapshot (`SchemaSnapshotJob`): reads the catalog of SQL Server/Azure SQL, PostgreSQL or MySQL, compares it with the snapshot stored under `snapshotKey` in the project key/value store (namespace `schema-snapshots`) and stores the new one.
+```json
+{ "connectionName": "MainDatabase", "snapshotKey": "orders-prod", "excludeTables": ["dbo.__EFMigrationsHistory"],
+  "includeStatistics": false, "save": true, "failOnBreaking": false }
+```
+Result: `changed`, `breaking`, `firstSnapshot` (first run: `changed` false), `fingerprint`, `previousFingerprint`, `summary` (`added`, `removed`, `changed`, `breaking`, `kinds.<kind>`), `changes` (`kind`, `object`, `change`, `breaking`, `details` with `property`, `before`, `after`; at most `maxChanges`, 500), `truncated`. `save: false` is a dry check; `compareTo` compares with an earlier result that has `snapshot` (`includeSnapshot: true`). Renames show as removed + added. The worker needs `Worker:Kv:ApiBaseUrl` and `Worker:Kv:ApiKey`. Page `schema-changes`.
+
 Email:
 ```json
 { "configName": "Default", "to": ["a@example.com"], "subject": "Report", "body": "<h1>Hi</h1>", "isHtml": true }
@@ -75,4 +82,4 @@ Storage, NoSQL, messaging, cloud jobs: name a connection of the worker's configu
 
 ## Where to read more
 
-Portal pages: `http-worker`, `sql-worker`, `email-worker`, `ai-worker`, `command-worker`, `maintenance-worker`, `reporter-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.
+Portal pages: `http-worker`, `sql-worker`, `schema-changes`, `email-worker`, `ai-worker`, `command-worker`, `maintenance-worker`, `reporter-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.

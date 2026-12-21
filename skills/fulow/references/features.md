@@ -50,6 +50,7 @@ Everything Fulow can do, what it is for, and the page that explains it. Find the
 | `other-language-workers` | Node.js, Python, Go, Java, PHP, Rust, Ruby |
 | `http-worker` | HTTP calls, web scraping |
 | `sql-worker` | Queries and stored procedures |
+| `schema-changes` | Snapshot a database schema (tables, columns, keys, indexes, views, procedures, triggers) after each deploy and report what changed, breaking changes marked |
 | `email-worker` | SMTP mail with attachments |
 | `command-worker` | Allow-listed programs and scripts |
 | `maintenance-worker` | Retention and clean-up of Fulow's own data |
