@@ -20,6 +20,8 @@ import WorkflowRunDetail from '../WorkflowRunDetail'
 import WorkflowTriggers from '../WorkflowTriggers'
 import VersionHistory from '../VersionHistory'
 import WorkflowDiffView from '../WorkflowDiffView'
+import BackfillModal from '../BackfillModal'
+import BackfillPanel from '../BackfillPanel'
 import { parseVersions } from '../workflowView'
 import { RunStatusBadge } from '../WorkflowViewParts'
 import { DOCK_TABS, isRunsMode, lastStartedRun, pickDockTab, workspacePaths } from './workspace'
@@ -146,6 +148,8 @@ function WorkflowWorkspace() {
     event.preventDefault()
   }
   const [showTrigger, setShowTrigger] = useState(false)
+  const [showBackfill, setShowBackfill] = useState(false)
+  const [backfillKey, setBackfillKey] = useState(0)
   // Bumped when the add-step panel asks for a new trigger: the triggers tab opens its form.
   const [triggerAdd, setTriggerAdd] = useState(0)
 
@@ -414,6 +418,12 @@ function WorkflowWorkspace() {
 
         <div className="wsx-top-right">
           {canTrigger && (
+            <button type="button" className="dtl-btn dtl-btn--secondary dtl-btn--sm" data-tour="workflow.backfill" aria-haspopup="dialog"
+              onClick={() => setShowBackfill(true)} disabled={!workflow.isActive} title={t('backfill.buttonTitle')}>
+              <Icon name="history" size={18} /> {t('backfill.button')}
+            </button>
+          )}
+          {canTrigger && (
             <button type="button" className="dtl-btn dtl-btn--primary dtl-btn--sm" data-tour="workflow.run" onClick={() => setShowTrigger(true)}>
               <Icon name="play_arrow" size={18} /> {t('workspace.run')}
             </button>
@@ -427,11 +437,13 @@ function WorkflowWorkspace() {
             runId ? (
               <div className="wsx-run-view">
                 <div className="wsx-modes">{modeTabs}<RunPicker runs={runs} runId={runId} pathOf={paths.run} onRefresh={loadRuns} /></div>
+                {id && <BackfillPanel workflowId={id} refreshKey={backfillKey} onChanged={() => loadRuns()} confirm={showConfirm} showError={showError} />}
                 <WorkflowRunDetail key={runId} embedded />
               </div>
             ) : (
               <div className="wsx-empty wsx-empty--stage">
                 <div className="wsx-modes">{modeTabs}</div>
+                {id && <BackfillPanel workflowId={id} refreshKey={backfillKey} onChanged={() => loadRuns()} confirm={showConfirm} showError={showError} />}
                 <Icon name="history" size={28} />
                 <span>{runs === null ? t('detail.runs.loading') : t('workspace.noRuns')}</span>
               </div>
@@ -487,6 +499,19 @@ function WorkflowWorkspace() {
           </section>
         )}
       </main>
+
+      {showBackfill && workflow && (
+        <BackfillModal
+          workflow={workflow}
+          onClose={() => setShowBackfill(false)}
+          onStarted={() => {
+            setShowBackfill(false)
+            setBackfillKey(k => k + 1)
+            loadRuns()
+            navigate(paths.runs)
+          }}
+        />
+      )}
 
       {showTrigger && workflow && (
         <TriggerWorkflowModal
