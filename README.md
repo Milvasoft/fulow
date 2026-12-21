@@ -82,6 +82,12 @@ Fulow keeps **deciding what runs** (the API and its workflow engine) apart from 
 - IMAP mail; RabbitMQ, Kafka, SQS and Azure Service Bus messages; files on SFTP or S3; new items polled from apps
 - The end of another job or workflow
 
+**Data**
+- Data assets with lineage: steps declare the tables they read and write, every run records what it refreshed, and a workflow can start when an asset is refreshed
+- Data quality checks (row count, not null, unique, range, allowed values, pattern) that fail or warn, with failing samples
+- Step output as a table with CSV export, backfills over a date range, dbt and notebook steps
+- Database schema snapshots that report added, removed and breaking changes, for example on every deploy from CI
+
 **Apps and built-in workers**
 - Gmail, Google Calendar, Google Sheets, Google Drive, Google Chat, Slack, Teams, Discord, Telegram, WhatsApp, Instagram, Notion, Stripe, GitHub, GitLab, Azure DevOps, Jira, Todoist, YouTube, Supabase, Cloud Firestore and any HTTP API
 - Ready-made workers: HTTP and web scraping, SQL (PostgreSQL, SQL Server, MySQL and the warehouses Azure Synapse, Microsoft Fabric, Snowflake, BigQuery, ClickHouse, DuckDB, Databricks SQL), dbt, NoSQL, email, messaging, command, script and SSH, containers and Kubernetes jobs, storage and SFTP with PGP, cloud jobs (AWS, Azure, Azure Data Factory, Google Cloud, Databricks), AI and reports
