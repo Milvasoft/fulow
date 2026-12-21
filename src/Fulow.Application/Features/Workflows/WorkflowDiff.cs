@@ -80,6 +80,7 @@ public static class WorkflowDiff
         step.Input,
         step.Policy,
         step.RateLimits,
+        step.Assets,
         step.DelaySeconds,
         step.Disabled,
     }, _jsonOptions).AsObject();

@@ -1,4 +1,5 @@
 using Cronos;
+using Fulow.Domain;
 using Milvasoft.BulkExtensions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,7 @@ using Fulow.Application.Workflows;
 using Fulow.Infrastructure.BackgroundServices.Base;
 using Fulow.Infrastructure.Persistence;
 using Fulow.Infrastructure.Persistence.Context;
+using Fulow.Infrastructure.Services.Assets;
 using Fulow.Infrastructure.Services.Workflows;
 using Fulow.Infrastructure.Services.Redis;
 using Fulow.Infrastructure.Telemetry;
@@ -145,13 +147,17 @@ public partial class WorkflowEngineService
     }
 
     /// <summary>
-    /// Records the state of every step and node of the runs, in the caller's transaction.
+    /// Records the state of every step and node of the runs, in the caller's transaction, with the materializations of
+    /// the data assets that the steps which completed in this pass write (into <c>materializations</c>).
     /// </summary>
     /// <returns>Step runs that were added or changed.</returns>
-    private static async Task<List<WorkflowStepRun>> SaveStepRunsAsync(FulowDbContext dbContext, IEnumerable<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, PayloadAccess payloads, CancellationToken cancellationToken)
+    private static async Task<List<WorkflowStepRun>> SaveStepRunsAsync(FulowDbContext dbContext, IEnumerable<WorkflowRun> runs, Dictionary<Guid, RunPass> passes, PayloadAccess payloads, List<DataAssetMaterialization> materializations, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
         var changes = new List<WorkflowStepRun>();
+        var completed = new List<CompletedAssetStep>();
+
+        materializations.Clear();
 
         foreach (var run in runs)
         {
@@ -164,6 +170,7 @@ public partial class WorkflowEngineService
                 existing.TryGetValue(step.Id, out var current);
 
                 var desired = Describe(run, step, pass, current, now);
+                var wasCompleted = current?.Status == WorkflowStepStatus.Completed;
 
                 if (current == null)
                 {
@@ -205,12 +212,23 @@ public partial class WorkflowEngineService
                     dbContext.Entry(current).State = EntityState.Modified;
                     changes.Add(current);
                 }
+
+                // A step that has just completed refreshes the assets it writes.
+                if (desired.Status == WorkflowStepStatus.Completed && !wasCompleted && DataAssetRecorder.Records(run, step))
+                {
+                    var result = desired.OccurrenceId is Guid occurrenceId ? run.StepOccurrences.Find(o => o.Id == occurrenceId)?.Result : desired.Output;
+
+                    completed.Add(new CompletedAssetStep(run, step, current?.Id ?? desired.Id, result, desired.EndedAt ?? now));
+                }
             }
         }
 
         // A large input or output goes to the payload store.
         foreach (var row in changes)
             await OffloadAsync(row, payloads, cancellationToken);
+
+        if (completed.Count > 0)
+            materializations.AddRange(await DataAssetRecorder.RecordAsync(dbContext, completed, cancellationToken));
 
         if (changes.Count > 0)
         {

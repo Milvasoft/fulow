@@ -343,6 +343,7 @@ func DiffWorkflow(old, new WorkflowSpec) []string {
 		cmp("input", prev.Input, st.Input)
 		cmp("policy", prev.Policy, st.Policy)
 		cmp("delaySeconds", prev.DelaySeconds, st.DelaySeconds)
+		cmp("assets", prev.Assets, st.Assets)
 		cmp("disabled", prev.Disabled, st.Disabled)
 		cmp("in", prev.Parent, st.Parent)
 		cmp("body edges", bodyEdges(old.Steps, st.Key), bodyEdges(new.Steps, st.Key))

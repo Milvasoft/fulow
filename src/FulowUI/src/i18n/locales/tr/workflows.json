@@ -632,13 +632,17 @@
       "initialMessages": "En fazla 20 mesaj.",
       "reconnect": "Beklemeler 1-300 ve 1-3600 saniye olmalı; en uzun bekleme ilkinden kısa olamaz.",
       "sqlServerTruncate": "SQL Server CDC truncate işlemini kaydetmez.",
-      "pollSeconds": "Okuma aralığı 1 ile 300 arasında tam saniye olmalı."
+      "pollSeconds": "Okuma aralığı 1 ile 300 arasında tam saniye olmalı.",
+      "assets": "İzlenecek en az bir varlık girin.",
+      "assetsTooMany": "En fazla 20 varlık izlenebilir.",
+      "assetKey": "'{{key}}' bir varlık anahtarı değil: dwh.mart.daily_sales gibi küçük harfli, noktalı adlar kullanın."
     },
     "addTrigger": "Tetikleyici ekle",
     "introAll": "Tetikleyici bu iş akışının çalıştırmalarını başlatır: webhook çağrıldığında; diğer türler bir iş veya iş akışı bittiğinde, bir kontrol bir şey bulduğunda ya da bir e-posta, mesaj veya dosya geldiğinde. Olay, çalıştırmanın girdisidir.",
     "kinds": {
       "Webhook": "Webhook",
       "Flow": "Akış",
+      "Asset": "Veri varlığı",
       "Polling": "Yoklama",
       "Email": "E-posta",
       "Queue": "Kuyruk",
@@ -652,6 +656,7 @@
     "kindHints": {
       "Webhook": "Adresine gönderilen bir POST bir çalıştırma başlatır.",
       "Flow": "Bir iş veya başka bir iş akışı bittiğinde bir çalıştırma başlatır.",
+      "Asset": "Bir workflow adımı seçtiğiniz veri varlıklarından birini ya da hepsini yenilediğinde çalıştırma başlatır.",
       "Polling": "Birkaç saniyede bir HTTP isteği gönderir ya da bir iş çalıştırır; koşul doğru olduğunda bir çalıştırma başlatır.",
       "Email": "Bir IMAP klasörüne gelen her yeni e-posta için bir çalıştırma başlatır.",
       "Queue": "RabbitMQ, Kafka, SQS, Azure Service Bus, MQTT, NATS, Redis Streams veya Google Pub/Sub'dan gelen her mesaj için bir çalıştırma başlatır.",
@@ -1031,6 +1036,18 @@
         "rate": "Dakikada en fazla istek sayısı; fazlası 429 ile reddedilir.",
         "call": "Yol parametreleri, sorgu dizesi ve JSON gövdesi (POST, PUT, PATCH) çalıştırma girdisinde birleştirilir ve iş akışının girdi şemasına göre doğrulanır. Cevaplar: 200 sonuç, 202 hâlâ çalışıyor, 401 yanlış anahtar, 422 geçersiz girdi, 500 çalıştırma başarısız."
       }
+    },
+    "asset": {
+      "assets": "Varlıklar",
+      "assetsHint": "İzlenecek veri varlıklarının anahtarları. Bir workflow adımı yazdığı varlıkları Veri varlıkları bölümünde belirtir; adım her tamamlandığında bu varlıklar materialize edilmiş olur.",
+      "mode": "Çalıştırmayı başlat",
+      "modeHint": "Herhangi biri: varlıklardan birinin her materialization kaydında. Hepsi: tetikleyici son çalıştığından beri her varlık materialize edildiğinde. Çalıştırma, kayıtları input.assets olarak ve aynı run.logicalDate ile alır.",
+      "modes": {
+        "any": "Herhangi biri yenilendiğinde",
+        "all": "Hepsi yenilendiğinde"
+      },
+      "summaryAny": "herhangi biri",
+      "summaryAll": "hepsi"
     }
   },
   "canvas": {

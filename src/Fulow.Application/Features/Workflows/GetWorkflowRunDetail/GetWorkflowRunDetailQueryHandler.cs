@@ -215,6 +215,7 @@ public class GetWorkflowRunDetailQueryHandler(IFulowRepositoryBase<WorkflowRun> 
                 Input = s.Input,
                 Policy = s.Policy,
                 RateLimits = s.RateLimits,
+                Assets = s.Assets,
                 Disabled = s.Disabled,
                 PositionX = s.PositionX,
                 PositionY = s.PositionY,

@@ -1,5 +1,6 @@
 using Fulow.Application.Dtos.WorkflowDtos;
 using Fulow.Application.Features.Workflows.CreateWorkflow;
+using Fulow.Application.Workflows;
 using Milvasoft.Fulow.Sdk.Domain.JsonModels;
 using System.Text.Json.Nodes;
 
@@ -26,6 +27,7 @@ public static class WorkflowStepPatch
         Input = s.Input?.DeepClone(),
         Policy = s.Policy,
         RateLimits = s.RateLimits,
+        Assets = s.Assets,
         DelaySeconds = s.DelaySeconds,
         Disabled = s.Disabled,
         PositionX = s.PositionX,
@@ -59,7 +61,7 @@ public static class WorkflowStepPatch
             return $"The workflow has no step with the key '{stepKey}'. The keys are: {string.Join(", ", steps.Select(s => s.Key))}.";
 
         if (change == null || !change.HasChanges)
-            return "Nothing to change. Send at least one of stepName, input, config, policy, rateLimits, delaySeconds or disabled.";
+            return "Nothing to change. Send at least one of stepName, input, config, policy, rateLimits, assets, delaySeconds or disabled.";
 
         if (change.StepName is { } name)
         {
@@ -88,6 +90,10 @@ public static class WorkflowStepPatch
         // An empty list takes every rate limit off the step.
         if (change.RateLimits is { } rateLimits)
             step.RateLimits = rateLimits.Count == 0 ? null : rateLimits;
+
+        // Empty lists take the assets off the step.
+        if (change.Assets is { } assets)
+            step.Assets = WorkflowAssets.Normalize(assets);
 
         if (change.DelaySeconds is { } delay)
             step.DelaySeconds = delay;
@@ -140,6 +146,9 @@ public class WorkflowStepChange
     /// <summary>Replaces the rate limits of the step; an empty list removes them.</summary>
     public List<RateLimitUse> RateLimits { get; set; }
 
+    /// <summary>Replaces the data assets the step reads and writes; empty lists remove them.</summary>
+    public WorkflowStepAssets Assets { get; set; }
+
     /// <summary>New delay before the step runs.</summary>
     public int? DelaySeconds { get; set; }
 
@@ -147,5 +156,5 @@ public class WorkflowStepChange
     public bool? Disabled { get; set; }
 
     /// <summary>Whether anything is to change.</summary>
-    public bool HasChanges => StepName != null || Input != null || Config != null || Policy != null || RateLimits != null || DelaySeconds != null || Disabled != null;
+    public bool HasChanges => StepName != null || Input != null || Config != null || Policy != null || RateLimits != null || Assets != null || DelaySeconds != null || Disabled != null;
 }

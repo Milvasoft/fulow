@@ -3265,6 +3265,83 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserSessionHistories");
             });
 
+        modelBuilder.Entity("Fulow.Domain.DataAsset", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Key")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("LastMaterializedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProjectId", "Key")
+                    .IsUnique();
+
+                b.ToTable("DataAssets");
+            });
+
+        modelBuilder.Entity("Fulow.Domain.DataAssetMaterialization", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("AssetId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("AssetKey")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("LogicalDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("MaterializedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<long?>("RowCount")
+                    .HasColumnType("bigint");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("StepId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("StepKey")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<Guid?>("StepRunId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("WorkflowId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AssetId", "MaterializedAt");
+
+                b.HasIndex("ProjectId", "MaterializedAt");
+
+                b.ToTable("DataAssetMaterializations");
+            });
+
         modelBuilder.Entity("Fulow.Domain.WorkflowBackfill", b =>
             {
                 b.Property<Guid>("Id")
@@ -4867,6 +4944,24 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Fulow.Domain.DataAsset", b =>
+            {
+                b.HasOne("Fulow.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Fulow.Domain.DataAssetMaterialization", b =>
+            {
+                b.HasOne("Fulow.Domain.DataAsset", null)
+                    .WithMany()
+                    .HasForeignKey("AssetId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Fulow.Domain.WorkflowBackfill", b =>

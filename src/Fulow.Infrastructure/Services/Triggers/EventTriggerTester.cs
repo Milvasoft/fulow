@@ -38,6 +38,7 @@ public sealed class EventTriggerTester(IServiceScopeFactory scopeFactory,
             return config switch
             {
                 FlowTriggerConfig flow => await TestFlowAsync(trigger, flow, timeout.Token),
+                AssetTriggerConfig asset => await TestAssetAsync(trigger, asset, timeout.Token),
                 PollingTriggerConfig polling => await TestPollingAsync(trigger, polling, timeout.Token),
                 EmailTriggerConfig email => await TestMailAsync(trigger, email, timeout.Token),
                 FileTriggerConfig file => await TestFilesAsync(trigger, file, timeout.Token),
@@ -84,6 +85,36 @@ public sealed class EventTriggerTester(IServiceScopeFactory scopeFactory,
         var now = timeProvider.GetUtcNow();
 
         return new WorkflowTriggerTestDto { Success = true, Message = message, Events = [.. events.Select(e => Evaluate(config, e, now))] };
+    }
+
+    private async Task<WorkflowTriggerTestDto> TestAssetAsync(WorkflowTrigger trigger, AssetTriggerConfig config, CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<FulowDbContext>();
+        var keys = config.Assets;
+
+        var latest = await dbContext.DataAssetMaterializations.IgnoreQueryFilters([FulowDbContext.ProjectFilterName]).AsNoTracking()
+                                    .Where(m => m.ProjectId == trigger.ProjectId && keys.Contains(m.AssetKey))
+                                    .GroupBy(m => m.AssetKey)
+                                    .Select(g => g.OrderByDescending(m => m.MaterializedAt).First())
+                                    .ToListAsync(cancellationToken);
+
+        if (latest.Count == 0)
+            return new WorkflowTriggerTestDto { Success = true, Message = "None of the assets has been materialized yet, so there is nothing to try the condition on." };
+
+        var events = latest.OrderBy(m => m.MaterializedAt)
+                           .Select(m => new AssetMaterializationEvent(m.Id, m.AssetKey, m.WorkflowId, m.RunId, m.StepKey, m.LogicalDate, m.MaterializedAt, m.RowCount, 0, m.ProjectId))
+                           .ToList();
+        var last = events[^1];
+        var missing = keys.Except(events.Select(e => e.AssetKey), StringComparer.Ordinal).ToList();
+
+        var message = config.Mode == "all" && missing.Count > 0
+            ? $"The last materializations are shown; a run starts once every asset has been materialized since the trigger last fired. Never materialized: {string.Join(", ", missing)}."
+            : config.Mode == "all"
+                ? "Once every asset has been materialized again, a run starts if the condition is true."
+                : "Every materialization of these assets starts a run if the condition is true.";
+
+        return Result(config, message, config.Mode == "all" ? [AssetTriggerEvents.ToEvent(events, last)] : [.. events.Select(e => (System.Text.Json.Nodes.JsonNode)AssetTriggerEvents.ToEvent([e], e))]);
     }
 
     private async Task<WorkflowTriggerTestDto> TestFlowAsync(WorkflowTrigger trigger, FlowTriggerConfig config, CancellationToken cancellationToken)

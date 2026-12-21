@@ -895,6 +895,7 @@ A workflow can have several triggers. Each has a kind (`WorkflowTriggerKind`):
 | `Endpoint` (8) | A request reaches an endpoint of the project. |
 | `Database` (9) | A row was inserted, updated or deleted in a PostgreSQL table (logical replication) or a SQL Server table (change data capture). |
 | `WebSocket` (10) | A WebSocket server sent a message. |
+| `Asset` (11) | A step that writes one of the chosen data assets completed (`any`), or all of them were refreshed since the trigger last fired (`all`). The run gets the same `run.logicalDate`. See [Data Assets and Lineage](67-data-assets.md#asset-triggers). |
 
 Queue, file, database and WebSocket triggers, their settings and what each needs are described in [Event Triggers](58-event-triggers.md).
 

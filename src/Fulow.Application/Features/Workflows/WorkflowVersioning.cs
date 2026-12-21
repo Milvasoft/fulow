@@ -79,6 +79,7 @@ public static class WorkflowVersioning
             Input = s.Input,
             Policy = s.Policy,
             RateLimits = s.RateLimits,
+            Assets = s.Assets,
         });
 
         var edges = definition.Edges.ConvertAll(e => new CreateWorkflowEdgeDto { SourceTempId = e.SourceStepId.ToString(), TargetTempId = e.TargetStepId.ToString(), SourcePort = e.SourcePort });

@@ -9,6 +9,7 @@ import { dump, load } from 'js-yaml'
 import { BODY_ORIGIN, NODE_TYPE, holdsSteps, isTempId, isValidKey, nextOrder, parseInput, parseScheduleInput, takesInput } from './workflowDoc'
 import { BOX_PADDING, newBodyId } from './bodies'
 import { H_GAP, NODE_WIDTH } from './autoLayout'
+import { normalizeStepAssets } from './stepAssets'
 
 export const API_VERSION = 'fulow/v1'
 
@@ -135,6 +136,10 @@ function stepSpec(step, steps, edges, jobName) {
 
   if (step.nodeType === NODE_TYPE.task && step.policy) spec.policy = step.policy
   if (Number(step.delaySeconds) > 0) spec.delaySeconds = Number(step.delaySeconds)
+
+  const assets = normalizeStepAssets(step.assets)
+
+  if (assets) spec.assets = assets
   if (step.disabled) spec.disabled = true
 
   spec.position = { x: Math.round(step.positionX ?? 0), y: Math.round(step.positionY ?? 0) }
@@ -353,6 +358,9 @@ export function yamlToDoc(text, doc, { jobIdByName = () => undefined, newTempId 
 
     if (item.config != null && !isObject(item.config)) fail(line, `Step '${key}': config must be a mapping.`)
     if (item.policy != null && !isObject(item.policy)) fail(line, `Step '${key}': policy must be a mapping.`)
+    if (item.assets != null && (!isObject(item.assets) || ['reads', 'writes'].some(k => item.assets[k] != null && !Array.isArray(item.assets[k])))) {
+      fail(line, `Step '${key}': assets must be a mapping with reads and writes lists.`)
+    }
 
     const hasBody = item.body != null && (nodeType === NODE_TYPE.forEach || nodeType === NODE_TYPE.tryCatch)
 
@@ -390,6 +398,7 @@ export function yamlToDoc(text, doc, { jobIdByName = () => undefined, newTempId 
       config,
       inputText,
       policy: isObject(item.policy) ? (before && same(before.policy, item.policy) ? before.policy : item.policy) : null,
+      assets: isObject(item.assets) ? normalizeStepAssets(item.assets) : null,
       delaySeconds: Number(item.delaySeconds) || 0,
       disabled: item.disabled === true,
       ...position,

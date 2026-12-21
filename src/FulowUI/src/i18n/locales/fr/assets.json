@@ -1,0 +1,69 @@
+{
+  "title": "Actifs de données",
+  "total_one": "{{count}} actif",
+  "total_many": "{{count}} actifs",
+  "total_other": "{{count}} actifs",
+  "staleCount_one": "{{count}} périmé",
+  "staleCount_many": "{{count}} périmés",
+  "staleCount_other": "{{count}} périmés",
+  "empty": {
+    "title": "Aucun actif de données pour l'instant",
+    "text": "Déclarez les tables et fichiers qu'une étape de workflow lit et écrit dans sa section Actifs de données. Chaque fois qu'une étape qui écrit un actif se termine, l'actif apparaît ici avec son lignage.",
+    "action": "Ouvrir les workflows"
+  },
+  "search": "Rechercher des actifs ou des workflows",
+  "staleOnly": "Périmés seulement",
+  "view": {
+    "label": "Vue",
+    "table": "Tableau",
+    "lineage": "Lignage"
+  },
+  "columns": {
+    "key": "Actif",
+    "refreshed": "Dernière actualisation",
+    "by": "Actualisé par",
+    "status": "État de l'exécution",
+    "freshness": "Fraîcheur"
+  },
+  "staleHint": "Périmé : un actif dont celui-ci est issu a été actualisé après lui.",
+  "noMatch": "Aucun actif ne correspond.",
+  "steps": "Écrivains : {{writers}} · Lecteurs : {{readers}}",
+  "never": "Jamais matérialisé",
+  "logicalDate": "Pour {{date}}",
+  "deletedWorkflow": "Workflow supprimé",
+  "run": "Exécution · {{step}}",
+  "stale": "Périmé",
+  "fresh": "À jour",
+  "staleBecause": "Actualisés en amont après lui : {{assets}}",
+  "noun": "actifs",
+  "back": "Retour aux actifs",
+  "errors": {
+    "load": "Les actifs n'ont pas pu être chargés."
+  },
+  "runStatus": {
+    "Pending": "En attente",
+    "Running": "En cours",
+    "Completed": "Terminée",
+    "Failed": "Échouée",
+    "Cancelled": "Annulée",
+    "PartiallyCompleted": "Partiellement terminée"
+  },
+  "facts": {
+    "logicalDate": "Date logique",
+    "rows": "Lignes",
+    "writers": "Écrit par",
+    "readers": "Lu par"
+  },
+  "staleBanner": "Cet actif est périmé : {{assets}} a été actualisé après lui. Lancez le workflow qui l'écrit pour le mettre à jour.",
+  "lineage": {
+    "title": "Lignage",
+    "hint": "Les actifs et les étapes de workflow entre eux, d'après les versions actuelles des workflows, l'amont à gauche. Les lignes pointillées sont des lectures. Cliquez sur un actif pour l'ouvrir, sur une étape pour ouvrir son workflow.",
+    "empty": "Aucune étape ne lit ni n'écrit ces actifs."
+  },
+  "history": {
+    "title": "Matérialisations",
+    "empty": "Aucune exécution n'a encore matérialisé cet actif.",
+    "at": "Matérialisé",
+    "noun": "matérialisations"
+  }
+}

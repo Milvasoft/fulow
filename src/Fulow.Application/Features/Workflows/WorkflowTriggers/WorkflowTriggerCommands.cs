@@ -662,6 +662,14 @@ public static class EventTriggerRules
                     return (null, "The job to watch does not exist in this project.");
                 break;
 
+            case AssetTriggerConfig asset:
+                var target = await context.WorkflowRepository.GetByIdAsync(workflowId, projection: w => new Workflow { Id = w.Id, Definition = w.Definition }, cancellationToken: cancellationToken);
+                var written = (target?.Definition?.Steps ?? []).SelectMany(s => s.Assets?.Writes ?? []).ToHashSet(StringComparer.Ordinal);
+
+                if (asset.Assets.FirstOrDefault(written.Contains) is { } own)
+                    return (null, $"This workflow writes '{own}' itself, so it would start itself: watch the assets of other workflows.");
+                break;
+
             case PollingTriggerConfig { Source: "job" } polling:
                 var job = await context.JobRepository.GetByIdAsync(polling.JobId.Value, projection: j => new ScheduledJob { Id = j.Id, IsExternal = j.IsExternal }, cancellationToken: cancellationToken);
 
@@ -689,8 +697,8 @@ public static class EventTriggerRules
             trigger.Config = json;
             trigger.NextCheckAt = null;
 
-            // What a polling trigger waited for belongs to the old settings.
-            if (trigger.Kind == WorkflowTriggerKind.Polling)
+            // What a polling or asset trigger waited for belongs to the old settings.
+            if (trigger.Kind is WorkflowTriggerKind.Polling or WorkflowTriggerKind.Asset)
                 trigger.RuntimeState = null;
 
             // A connector trigger notes again what is there, so the items of the old settings do not start runs.

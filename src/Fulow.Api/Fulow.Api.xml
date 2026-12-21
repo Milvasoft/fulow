@@ -3073,6 +3073,23 @@
             Pauses, resumes or cancels a backfill, or runs its failed slots again.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Controllers.WorkflowsController.GetDataAssetsAsync(Fulow.Application.Features.Assets.GetDataAssetListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Gets the data assets of the project: those runs materialized and those steps declare, with their last
+            materialization, the steps that read and write them and whether they are stale.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.WorkflowsController.GetDataAssetAsync(Fulow.Application.Features.Assets.GetDataAssetDetailQuery,System.Threading.CancellationToken)">
+            <summary>
+            Gets one data asset with its materializations, newest first.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.WorkflowsController.GetDataAssetLineageAsync(Fulow.Application.Features.Assets.GetDataAssetLineageQuery,System.Threading.CancellationToken)">
+            <summary>
+            Gets the lineage graph of the data assets: which steps read and write which assets, with the last materialization
+            of each and whether it is stale. With a key, only the part around that asset.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Controllers.WorkflowsController.GetWorkflowRunsAsync(Fulow.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQuery,System.Threading.CancellationToken)">
             <summary>
             Gets workflow runs with optional workflow filter.
@@ -4263,6 +4280,16 @@
             Lists the backfills of a workflow.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Mcp.FulowOpsTools.ListAssetsAsync(System.String,System.Boolean,System.Int32,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Lists the data assets of the project.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowOpsTools.GetAssetLineageAsync(System.String,System.Int32,System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Gets the lineage graph of the data assets.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Mcp.FulowOpsTools.ChangeBackfillAsync(System.Guid,Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillAction,System.Threading.CancellationToken)">
             <summary>
             Pauses, resumes or cancels a backfill, or runs its failed slots again.
@@ -4398,7 +4425,7 @@
             <returns>Id of the updated workflow.</returns>
             <exception cref="T:ModelContextProtocol.McpException">Thrown when the workflow could not be updated.</exception>
         </member>
-        <member name="M:Fulow.Api.Mcp.FulowOpsTools.UpdateWorkflowStepAsync(System.Guid,System.String,System.String,System.Text.Json.Nodes.JsonNode,System.Text.Json.Nodes.JsonObject,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Nullable{System.Int32},System.Nullable{System.Boolean},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Api.Mcp.FulowOpsTools.UpdateWorkflowStepAsync(System.Guid,System.String,System.String,System.Text.Json.Nodes.JsonNode,System.Text.Json.Nodes.JsonObject,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepPolicy,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepAssets,System.Nullable{System.Int32},System.Nullable{System.Boolean},System.Threading.CancellationToken)">
             <summary>
             Changes one step of a workflow. The other steps and the edges are taken from the stored definition, so the
             caller does not send them back, and the secret references in them never pass through it.
@@ -4409,6 +4436,7 @@
             <param name="input">Merged into the step's input as a JSON merge patch, or null to leave unchanged.</param>
             <param name="config">Merged into the step's config as a JSON merge patch, or null to leave unchanged.</param>
             <param name="policy">Replacement retry policy, or null to leave unchanged.</param>
+            <param name="assets">Replacement data assets the step reads and writes, or null to leave unchanged.</param>
             <param name="delaySeconds">New delay before the step runs, or null to leave unchanged.</param>
             <param name="disabled">True to turn the step off, false to turn it on, or null to leave unchanged.</param>
             <param name="cancellationToken"></param>
@@ -4505,7 +4533,7 @@
         <member name="T:Fulow.Api.Mcp.FulowTriggerTools">
             <summary>
             MCP tools covering workflow triggers: webhooks, flow, polling, mail, queue (RabbitMQ, Kafka, SQS, Service Bus, MQTT,
-            NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, forms, chats and endpoints.
+            NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, data assets, forms, chats and endpoints.
             </summary>
             <remarks>
             Every tool sends the same MediatR request the REST API uses, so the settings are checked by the same rules, and the
@@ -4515,7 +4543,7 @@
         <member name="M:Fulow.Api.Mcp.FulowTriggerTools.#ctor(MediatR.IMediator,Fulow.Api.Mcp.McpPermissionGuard)">
             <summary>
             MCP tools covering workflow triggers: webhooks, flow, polling, mail, queue (RabbitMQ, Kafka, SQS, Service Bus, MQTT,
-            NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, forms, chats and endpoints.
+            NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, data assets, forms, chats and endpoints.
             </summary>
             <remarks>
             Every tool sends the same MediatR request the REST API uses, so the settings are checked by the same rules, and the
@@ -5640,6 +5668,15 @@
             <inheritdoc />
         </member>
         <member name="M:Fulow.Api.Migrations._20261221010000_WorkflowBackfills.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261221040000_DataAssets">
+            <summary>Data assets that workflow steps write, and their materializations.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261221040000_DataAssets.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261221040000_DataAssets.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">

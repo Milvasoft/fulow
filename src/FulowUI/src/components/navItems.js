@@ -9,6 +9,7 @@ export const NAV_ITEMS = [
   { to: '/jobs', tour: 'nav.jobs', icon: 'work', labelKey: 'nav.jobs' },
   { to: '/workflows', tour: 'nav.workflows', icon: 'account_tree', labelKey: 'nav.workflows' },
   { to: '/apps', tour: 'nav.apps', icon: 'dashboard_customize', labelKey: 'nav.apps' },
+  { to: '/assets', tour: 'nav.assets', icon: 'dataset', labelKey: 'nav.assets' },
   { to: '/approvals', tour: 'nav.approvals', icon: 'how_to_reg', labelKey: 'nav.approvals' },
   { to: '/executions', tour: 'nav.executions', icon: 'assignment', labelKey: 'nav.executions' },
   { to: '/upcoming', tour: 'nav.upcoming', icon: 'schedule_send', labelKey: 'nav.upcoming' },

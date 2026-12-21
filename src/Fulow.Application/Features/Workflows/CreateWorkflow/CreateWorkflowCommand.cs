@@ -175,6 +175,12 @@ public class CreateWorkflowStepDto
     public List<RateLimitUse> RateLimits { get; set; }
 
     /// <summary>
+    /// Data assets the step reads and writes: <c>{ reads: [keys], writes: [keys] }</c> with lowercase dotted keys such as
+    /// <c>dwh.mart.daily_sales</c>. When the step completes, a materialization of every asset it writes is recorded.
+    /// </summary>
+    public WorkflowStepAssets Assets { get; set; }
+
+    /// <summary>
     /// Delay in seconds.
     /// </summary>
     public int DelaySeconds { get; set; } = 0;

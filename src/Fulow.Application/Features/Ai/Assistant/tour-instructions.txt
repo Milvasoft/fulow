@@ -9,6 +9,7 @@ nav.dashboard | Dashboard | Overview: health, running jobs, system map
 nav.jobs | Jobs | Scheduled tasks: create, run, pause, edit jobs, cron
 nav.workflows | Workflows | Automations of several steps: list, create, triggers, runs
 nav.apps | Apps | Custom pages and panels built on workflows and data
+nav.assets | Assets | Data assets: tables, files and models workflow steps read and write; when each was last refreshed (materialized), by which run, which are stale or out of date, and the lineage graph (data catalog)
 nav.approvals | Approvals | Workflow steps that wait for your approval or rejection
 nav.executions | Executions | History of every job run, its logs and result
 nav.upcoming | Upcoming Executions | What will run next, future schedule
@@ -171,6 +172,11 @@ logs.group | Group by occurrence | page /logs | open Logs (nav.logs) | Group log
 logs.summarize | Summarize with AI | page /logs | open Logs (nav.logs) | AI summary of the last 24 hours of logs, opens in the assistant | needs: logs in the list and an AI connection
 logs.show-data | Show data | page /logs | open Logs (nav.logs) | Show structured field values in log lines
 upcoming.not-scheduled | Show only these | page /upcoming | open Upcoming Executions (nav.upcoming) | Jobs and workflows that should run but have no next run | needs: something is not scheduled
+assets.search | Search assets or workflows | page /assets | open Assets (nav.assets) | Find a data asset by its key or by the workflow that writes it | needs: a step that declares data assets
+assets.stale-only | Stale only | page /assets | open Assets (nav.assets) | Show only stale, out-of-date assets: an upstream asset was refreshed after them | needs: a step that declares data assets
+assets.view | Table / Lineage | page /assets | open Assets (nav.assets) | Switch between the asset table and the lineage graph of all assets (upstream, downstream, dependencies) | needs: a step that declares data assets
+assets.open | Asset key | page /assets | open Assets (nav.assets) | Open an asset: its materialization history, the runs that refreshed it, rows, logical dates, writers, readers and lineage | needs: a data asset in the list
+assets.open-run | Run | page /assets/:key | open Assets (nav.assets) > Asset key (assets.open) | Open the workflow run that materialized the asset | needs: an asset that was materialized
 apps.new | New app | page /apps | open Apps (nav.apps) | Build a page, panel, form or dashboard for others
 apps.add-component | Components | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) | Add a text, form, button, table, chart, value, run list or code
 apps.settings | Settings | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) | Publish, name, who can open the app, roles, address, embedding
@@ -195,9 +201,10 @@ workflow.triggers | Triggers | page /workflows/:id | open Workflows (nav.workflo
 workflow.versions | Versions | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) | Version history of a workflow
 workflow.compare-version | Compare | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) > Versions (workflow.versions) | What differs between an old version and the published one | needs: open a workflow with earlier versions first
 workflow.restore-version | Restore | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) > Versions (workflow.versions) | Roll back, go back to an old version as a draft | needs: open a workflow with earlier versions first
+builder.step-assets | Data assets | page /workflows/:id/builder | open Workflows (nav.workflows) > View workflow (workflows.open) > Editor (workflow.editor) | Declare the data assets (tables, files) a step reads and writes, for lineage, freshness and asset triggers | needs: a step selected on the canvas
 workflow.logs | Logs | page /workflows/:id/builder | open Workflows (nav.workflows) > View workflow (workflows.open) > Editor (workflow.editor) | Logs of the last run, under the canvas | needs: workspace view
 workflow.problems | Problems | page /workflows/:id/builder | open Workflows (nav.workflows) > View workflow (workflows.open) > Editor (workflow.editor) | Why a workflow cannot be published | needs: workspace view
-triggers.add | Add trigger | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) > Triggers (workflow.triggers) | Start a workflow by webhook, form, chat, mail, queue, file, database, polling, endpoint
+triggers.add | Add trigger | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) > Triggers (workflow.triggers) | Start a workflow by webhook, form, chat, mail, queue, file, database, polling, endpoint, or when a data asset is refreshed (asset trigger)
 triggers.test | Test | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) > Triggers (workflow.triggers) > Add trigger (triggers.add) | Try a trigger before saving it | needs: not for webhook, form, chat, endpoint
 triggers.design-form | Design | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) > Triggers (workflow.triggers) > Add trigger (triggers.add) | Lay out the fields, steps and sections of a public form | needs: trigger kind Form
 triggers.download-openapi | Download OpenAPI | page /workflows/:id | open Workflows (nav.workflows) > View workflow (workflows.open) > Triggers (workflow.triggers) | API description, Swagger of the workflow endpoints | needs: open a workflow with an Endpoint trigger first

@@ -73,6 +73,7 @@ public abstract partial class EventTriggerConfig
         WorkflowTriggerKind.File => typeof(FileTriggerConfig),
         WorkflowTriggerKind.Database => typeof(DatabaseTriggerConfig),
         WorkflowTriggerKind.WebSocket => typeof(WebSocketTriggerConfig),
+        WorkflowTriggerKind.Asset => typeof(AssetTriggerConfig),
         _ => null,
     };
 

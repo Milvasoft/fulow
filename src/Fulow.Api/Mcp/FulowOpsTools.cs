@@ -3,6 +3,7 @@ using Fulow.Application.Features.Dashboard.GetDashboard;
 using Fulow.Application.Features.Workers.DeleteWorker;
 using Fulow.Application.Features.Workers.GetWorkerDetail;
 using Fulow.Application.Features.Workers.GetWorkerList;
+using Fulow.Application.Features.Assets;
 using Fulow.Application.Features.Workflows.Backfills;
 using Fulow.Application.Features.Workflows.CancelWorkflow;
 using Fulow.Application.Features.Workflows.RerunWorkflow;
@@ -313,6 +314,57 @@ public class FulowOpsTools(IMediator mediator, McpPermissionGuard guard)
             throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to list the backfills.");
 
         return response.Data;
+    }
+
+    /// <summary>
+    /// Lists the data assets of the project.
+    /// </summary>
+    [McpServerTool(Name = "list_assets", ReadOnly = true)]
+    [Description("Lists the data assets of the project (tables, files, models that workflow steps declare in assets.reads / assets.writes, keyed by lowercase dotted names such as dwh.mart.daily_sales) with when each was last materialized, by which workflow and run, the run's status and logicalDate, the steps that write and read it, and stale (an upstream asset was refreshed after it). Use get_asset_lineage for the graph around one asset and its history.")]
+    public async Task<object> ListAssetsAsync(
+        [Description("Part of the asset key or of the name of a workflow that writes it. Omit for all.")] string search = null,
+        [Description("true lists only stale assets.")] bool staleOnly = false,
+        [Description("Page number, from 1. Default 1.")] int pageNumber = 1,
+        [Description("Assets per page, 1 to 500. Default 50.")] int rowCount = 50,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.List);
+
+        var response = await _mediator.Send(new GetDataAssetListQuery { SearchTerm = search, StaleOnly = staleOnly, PageNumber = pageNumber, RowCount = rowCount }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to list the assets.");
+
+        return new { assets = response.Data, total = response.TotalDataCount, pageNumber, totalPages = response.TotalPageCount };
+    }
+
+    /// <summary>
+    /// Gets the lineage graph of the data assets.
+    /// </summary>
+    [McpServerTool(Name = "get_asset_lineage", ReadOnly = true)]
+    [Description("Gets the lineage graph of the project's data assets: nodes are assets (with their last materialization and stale flag) and the workflow steps that read and write them; edges go asset -> step (reads) and step -> asset (writes), from the current workflow versions. With key, only the part around that asset, and the asset's latest materializations (run, status, logicalDate, rowCount). Use it to answer where a table comes from, what depends on it, and why it is stale.")]
+    public async Task<object> GetAssetLineageAsync(
+        [Description("Key of the asset to centre on, e.g. dwh.mart.daily_sales. Omit for the whole project.")] string key = null,
+        [Description("With key: how many assets up and down to follow, 1 to 10. Default 3.")] int depth = 3,
+        [Description("With key: how many of its latest materializations to include, 0 to 100. Default 10.")] int history = 10,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Detail);
+
+        var lineage = await _mediator.Send(new GetDataAssetLineageQuery { Key = key, Depth = depth }, cancellationToken);
+
+        if (!lineage.IsSuccess)
+            throw new McpException(lineage.Messages?.FirstOrDefault()?.Message ?? "Failed to read the lineage.");
+
+        if (string.IsNullOrWhiteSpace(key))
+            return lineage.Data;
+
+        var detail = history > 0 ? await _mediator.Send(new GetDataAssetDetailQuery { Key = key, Take = Math.Min(history, 100) }, cancellationToken) : null;
+
+        if (detail != null && !detail.IsSuccess)
+            throw new McpException(detail.Messages?.FirstOrDefault()?.Message ?? "Failed to read the asset.");
+
+        return new { lineage = lineage.Data, history = detail?.Data?.History };
     }
 
     /// <summary>
@@ -781,6 +833,7 @@ public class FulowOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// <param name="input">Merged into the step's input as a JSON merge patch, or null to leave unchanged.</param>
     /// <param name="config">Merged into the step's config as a JSON merge patch, or null to leave unchanged.</param>
     /// <param name="policy">Replacement retry policy, or null to leave unchanged.</param>
+    /// <param name="assets">Replacement data assets the step reads and writes, or null to leave unchanged.</param>
     /// <param name="delaySeconds">New delay before the step runs, or null to leave unchanged.</param>
     /// <param name="disabled">True to turn the step off, false to turn it on, or null to leave unchanged.</param>
     /// <param name="cancellationToken"></param>
@@ -795,6 +848,7 @@ public class FulowOpsTools(IMediator mediator, McpPermissionGuard guard)
         [Description("Properties of the step's input (its job data) to set, merged into what is there. Omit to leave unchanged.")] JsonNode input = null,
         [Description("Properties of the step's config to set, merged into what is there. Omit to leave unchanged.")] JsonObject config = null,
         [Description("Replacement retry policy of the step. Omit to leave unchanged.")] WorkflowStepPolicy policy = null,
+        [Description("Data assets the step reads and writes: { reads: [keys], writes: [keys] } with lowercase dotted keys such as dwh.mart.daily_sales; replaces what is there, empty lists remove them. When the step completes, every asset it writes is recorded as materialized (see list_assets). Omit to leave unchanged.")] WorkflowStepAssets assets = null,
         [Description("New delay in seconds before the step runs. Omit to leave unchanged.")] int? delaySeconds = null,
         [Description("True to turn the step off (it is skipped), false to turn it back on. Omit to leave unchanged.")] bool? disabled = null,
         CancellationToken cancellationToken = default)
@@ -813,6 +867,7 @@ public class FulowOpsTools(IMediator mediator, McpPermissionGuard guard)
             Input = input,
             Config = config,
             Policy = policy,
+            Assets = assets,
             DelaySeconds = delaySeconds,
             Disabled = disabled,
         });

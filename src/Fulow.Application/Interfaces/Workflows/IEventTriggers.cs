@@ -64,3 +64,16 @@ public interface IFlowTriggerDispatcher
     /// <param name="cancellationToken">Cancellation token.</param>
     Task RunsEndedAsync(IReadOnlyCollection<Guid> runIds, CancellationToken cancellationToken);
 }
+
+/// <summary>
+/// Starts the runs of asset triggers when data assets are materialized.
+/// </summary>
+public interface IAssetTriggerDispatcher
+{
+    /// <summary>
+    /// Materializations that were recorded (and committed).
+    /// </summary>
+    /// <param name="materializationIds">Their ids.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    Task MaterializedAsync(IReadOnlyCollection<Guid> materializationIds, CancellationToken cancellationToken);
+}

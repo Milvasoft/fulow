@@ -33,6 +33,7 @@ import PinnedOutput from './PinnedOutput'
 import { parseResult } from './useSampleRun'
 import { NODE_TYPE, isValidKey, runsWorkflow, upstreamSteps } from './workflowDoc'
 import StepConnections from './StepConnections'
+import StepAssetsEditor from './StepAssetsEditor'
 
  
 
@@ -410,6 +411,8 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
             </div>
           </>
         )}
+
+        <StepAssetsEditor assets={step.assets} onChange={assets => update('assets', assets)} />
       </FieldDropZone>
       </div>
       </FieldsContext.Provider>

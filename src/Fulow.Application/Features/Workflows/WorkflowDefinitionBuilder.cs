@@ -44,6 +44,7 @@ public static class WorkflowDefinitionBuilder
                 Input = isTask || step.NodeType is WorkflowNodeType.SubWorkflow or WorkflowNodeType.ForEach or WorkflowNodeType.Agent or WorkflowNodeType.TryCatch ? step.Input : null,
                 Policy = isTask ? step.Policy : null,
                 RateLimits = isTask && step.RateLimits is { Count: > 0 } rateLimits ? [.. rateLimits] : null,
+                Assets = WorkflowAssets.Normalize(step.Assets),
                 DelaySeconds = step.DelaySeconds,
                 Disabled = step.Disabled,
                 PositionX = step.PositionX,

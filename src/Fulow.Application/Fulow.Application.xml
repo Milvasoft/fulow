@@ -8810,6 +8810,11 @@
             Rate limits each dispatch of the step spends from, on top of the job's own.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowStepDto.Assets">
+            <summary>
+            Data assets the step reads and writes.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowStepDto.DelaySeconds">
             <summary>
             Delay in seconds before executing.
@@ -14638,6 +14643,365 @@
             <summary>Handles deletion.</summary>
         </member>
         <member name="M:Fulow.Application.Features.Apps.DeleteAppCommandHandler.Handle(Fulow.Application.Features.Apps.DeleteAppCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.LineageWorkflow">
+            <summary>
+            A workflow as the lineage reads it: its current definition.
+            </summary>
+            <param name="Id">Id of the workflow.</param>
+            <param name="Name">Its name.</param>
+            <param name="IsActive">Whether it is on.</param>
+            <param name="Definition">Its current (published) definition.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.LineageWorkflow.#ctor(System.Guid,System.String,System.Boolean,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowDefinition)">
+            <summary>
+            A workflow as the lineage reads it: its current definition.
+            </summary>
+            <param name="Id">Id of the workflow.</param>
+            <param name="Name">Its name.</param>
+            <param name="IsActive">Whether it is on.</param>
+            <param name="Definition">Its current (published) definition.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.LineageWorkflow.Id">
+            <summary>Id of the workflow.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.LineageWorkflow.Name">
+            <summary>Its name.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.LineageWorkflow.IsActive">
+            <summary>Whether it is on.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.LineageWorkflow.Definition">
+            <summary>Its current (published) definition.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetLastMaterialization">
+            <summary>
+            The last materialization of an asset, as the lineage shows it.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.At">
+            <summary>When it was materialized.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.WorkflowId">
+            <summary>The workflow whose step wrote it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.WorkflowName">
+            <summary>Name of the workflow; null when it is gone.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.RunId">
+            <summary>The run.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.StepKey">
+            <summary>Key of the step.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.LogicalDate">
+            <summary>The time the run is for.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.RowCount">
+            <summary>Rows the step reported.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLastMaterialization.RunStatus">
+            <summary>Status of the run that wrote it (Running, Completed, Failed, ...); null when the run is gone.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetLineageNode">
+            <summary>
+            A node of the lineage graph: an asset or a workflow step that reads or writes assets.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.Id">
+            <summary>Id in the graph: <c>asset:key</c> or <c>step:workflowId:stepId</c>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.Type">
+            <summary><c>asset</c> or <c>step</c>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.AssetKey">
+            <summary>Asset: its key.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.AssetId">
+            <summary>Asset: id of the stored asset; null for one declared but never materialized.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.LastMaterialization">
+            <summary>Asset: its last materialization.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.Stale">
+            <summary>Asset: an asset it is made from was materialized after it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.StaleBecause">
+            <summary>Asset: the upstream assets materialized after it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.WorkflowId">
+            <summary>Step: its workflow.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.WorkflowName">
+            <summary>Step: name of its workflow.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.WorkflowActive">
+            <summary>Step: whether its workflow is on.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.StepId">
+            <summary>Step: its id in the definition.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.StepKey">
+            <summary>Step: its key.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageNode.StepName">
+            <summary>Step: its name.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetLineageEdge">
+            <summary>
+            An edge of the lineage graph: an asset a step reads (asset → step) or one it writes (step → asset).
+            </summary>
+            <param name="Source">Id of the source node.</param>
+            <param name="Target">Id of the target node.</param>
+            <param name="Kind"><c>reads</c> or <c>writes</c>.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetLineageEdge.#ctor(System.String,System.String,System.String)">
+            <summary>
+            An edge of the lineage graph: an asset a step reads (asset → step) or one it writes (step → asset).
+            </summary>
+            <param name="Source">Id of the source node.</param>
+            <param name="Target">Id of the target node.</param>
+            <param name="Kind"><c>reads</c> or <c>writes</c>.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageEdge.Source">
+            <summary>Id of the source node.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageEdge.Target">
+            <summary>Id of the target node.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageEdge.Kind">
+            <summary><c>reads</c> or <c>writes</c>.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetLineageDto">
+            <summary>
+            The lineage graph of data assets: which steps read and write which assets.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageDto.Focus">
+            <summary>The asset the graph is centred on; null for the whole project.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageDto.Nodes">
+            <summary>Assets and steps.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetLineageDto.Edges">
+            <summary>Reads and writes.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetLineage">
+            <summary>
+            Builds the lineage of data assets from the declarations of the current workflow definitions, and decides which assets
+            are stale.
+            </summary>
+            <remarks>
+            An asset is stale when an asset it is made from (one that a step writing it reads) was materialized after it. An asset
+            never materialized is not stale; it has no last materialization.
+            </remarks>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetLineage.AssetNodeId(System.String)">
+            <summary>Id of the node of an asset.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetLineage.StepNodeId(System.Guid,System.Guid)">
+            <summary>Id of the node of a step.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetLineage.Build(System.Collections.Generic.IEnumerable{Fulow.Application.Features.Assets.LineageWorkflow},System.Collections.Generic.IReadOnlyDictionary{System.String,Fulow.Application.Features.Assets.DataAssetLastMaterialization},System.Collections.Generic.IReadOnlyDictionary{System.String,System.Guid},System.String,System.Int32)">
+            <summary>
+            The whole lineage, or the part connected to one asset.
+            </summary>
+            <param name="workflows">The workflows of the project.</param>
+            <param name="materializations">The last materialization of each asset, by key.</param>
+            <param name="assetIds">Ids of the stored assets, by key.</param>
+            <param name="focus">The asset to centre on; null for every asset.</param>
+            <param name="depth">With a focus: how many assets up and down to follow, 1 to 10.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetLineage.Upstream(System.Collections.Generic.IEnumerable{Fulow.Application.Features.Assets.DataAssetLineageEdge})">
+            <summary>
+            For every asset, the assets it is made from: those read by the steps that write it.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetLineage.Around(Fulow.Application.Features.Assets.DataAssetLineageDto,System.String,System.Int32)">
+            <summary>
+            The part of the graph within <paramref name="depth"/> assets up and down from the focus.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetStepRef">
+            <summary>
+            A step that reads or writes an asset.
+            </summary>
+            <param name="WorkflowId">Its workflow.</param>
+            <param name="WorkflowName">Name of the workflow.</param>
+            <param name="StepKey">Key of the step.</param>
+            <param name="StepName">Name of the step.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetStepRef.#ctor(System.Guid,System.String,System.String,System.String)">
+            <summary>
+            A step that reads or writes an asset.
+            </summary>
+            <param name="WorkflowId">Its workflow.</param>
+            <param name="WorkflowName">Name of the workflow.</param>
+            <param name="StepKey">Key of the step.</param>
+            <param name="StepName">Name of the step.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetStepRef.WorkflowId">
+            <summary>Its workflow.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetStepRef.WorkflowName">
+            <summary>Name of the workflow.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetStepRef.StepKey">
+            <summary>Key of the step.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetStepRef.StepName">
+            <summary>Name of the step.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetListItemDto">
+            <summary>
+            A data asset in the list.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetListItemDto.Id">
+            <summary>Id of the stored asset; null for one that steps declare but no run has materialized yet.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetListItemDto.Key">
+            <summary>Its key.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetListItemDto.LastMaterialization">
+            <summary>Its last materialization; null before the first.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetListItemDto.Stale">
+            <summary>An asset it is made from was materialized after it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetListItemDto.StaleBecause">
+            <summary>The upstream assets materialized after it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetListItemDto.Producers">
+            <summary>Steps of the current workflow versions that write it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetListItemDto.Consumers">
+            <summary>Steps of the current workflow versions that read it.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetMaterializationDto">
+            <summary>
+            One materialization of an asset.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.Id">
+            <summary>Id of the materialization.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.MaterializedAt">
+            <summary>When the step completed.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.WorkflowId">
+            <summary>The workflow.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.WorkflowName">
+            <summary>Name of the workflow; null when it is gone.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.RunId">
+            <summary>The run.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.RunStatus">
+            <summary>Status of the run; null when it is gone.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.StepKey">
+            <summary>Key of the step.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.LogicalDate">
+            <summary>The time the run is for.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetMaterializationDto.RowCount">
+            <summary>Rows the step reported.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetDetailDto">
+            <summary>
+            An asset with its materializations, newest first.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetDetailDto.CreatedAt">
+            <summary>When the asset was first materialized.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.DataAssetDetailDto.History">
+            <summary>Materializations kept, newest first.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.GetDataAssetListQuery">
+            <summary>
+            The data assets of the project: those runs materialized and those steps declare.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.GetDataAssetListQuery.SearchTerm">
+            <summary>Part of the key.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.GetDataAssetListQuery.StaleOnly">
+            <summary>Only stale assets.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.GetDataAssetDetailQuery">
+            <summary>
+            One asset with its materializations.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.GetDataAssetDetailQuery.Key">
+            <summary>The key of the asset.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.GetDataAssetDetailQuery.Take">
+            <summary>Most materializations to return, 1 to 500. Default 50.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.GetDataAssetLineageQuery">
+            <summary>
+            The lineage graph of the project's data assets, or the part around one.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.GetDataAssetLineageQuery.Key">
+            <summary>The asset to centre on; empty for every asset.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Assets.GetDataAssetLineageQuery.Depth">
+            <summary>With a key: how many assets up and down to follow, 1 to 10. Default 3.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.DataAssetReader">
+            <summary>
+            Reads what the asset queries share: the workflows and the last materialization of every asset.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.DataAssetReader.Items(Fulow.Application.Features.Assets.DataAssetLineageDto)">
+            <summary>
+            The list items of the assets of a graph, with the steps that read and write each.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.GetDataAssetListQueryHandler">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Assets.GetDataAssetListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.GetDataAssetListQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor)">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Assets.GetDataAssetListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.GetDataAssetListQueryHandler.Handle(Fulow.Application.Features.Assets.GetDataAssetListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.GetDataAssetDetailQueryHandler">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Assets.GetDataAssetDetailQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.GetDataAssetDetailQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor)">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Assets.GetDataAssetDetailQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.GetDataAssetDetailQueryHandler.Handle(Fulow.Application.Features.Assets.GetDataAssetDetailQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Assets.GetDataAssetLineageQueryHandler">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Assets.GetDataAssetLineageQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.GetDataAssetLineageQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor)">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Assets.GetDataAssetLineageQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Assets.GetDataAssetLineageQueryHandler.Handle(Fulow.Application.Features.Assets.GetDataAssetLineageQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:Fulow.Application.Features.AuditForwarders.AuditForwarderListDto">
@@ -22279,6 +22643,12 @@
             limit is full waits queued until the window frees; every retry spends again. Null spends none.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.Assets">
+            <summary>
+            Data assets the step reads and writes: <c>{ reads: [keys], writes: [keys] }</c> with lowercase dotted keys such as
+            <c>dwh.mart.daily_sales</c>. When the step completes, a materialization of every asset it writes is recorded.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto.DelaySeconds">
             <summary>
             Delay in seconds.
@@ -23419,6 +23789,9 @@
         <member name="P:Fulow.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.RateLimits">
             <summary>Replaces the rate limits of the step; an empty list removes them.</summary>
         </member>
+        <member name="P:Fulow.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.Assets">
+            <summary>Replaces the data assets the step reads and writes; empty lists remove them.</summary>
+        </member>
         <member name="P:Fulow.Application.Features.Workflows.UpdateWorkflow.WorkflowStepChange.DelaySeconds">
             <summary>New delay before the step runs.</summary>
         </member>
@@ -23604,6 +23977,170 @@
             Validates that the step graph contains no cycles using Kahn's topological sort.
             Returns <see langword="true"/> if the steps form a valid DAG.
             </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig">
+            <summary>
+            Settings of a <see cref="F:Fulow.Domain.Enums.WorkflowTriggerKind.Asset"/> trigger: a run starts when data assets are materialized, that is
+            when a workflow step that writes them completes.
+            </summary>
+            <remarks>
+            <para>With <see cref="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig.Mode"/> <c>any</c> every materialization of one of the assets starts a run. With <c>all</c> a run
+            starts once every asset has been materialized since the trigger last fired.</para>
+            <para>The event: <c>{ assets: [ { assetKey, workflowId, runId, stepKey, logicalDate, at, rowCount } ], asset,
+            logicalDate, depth }</c>, where <c>asset</c> is the materialization that completed the set. The run that starts gets
+            the same <c>run.logicalDate</c>.</para>
+            </remarks>
+        </member>
+        <member name="F:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig.MaxAssets">
+            <summary>Most assets one trigger watches.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig.Assets">
+            <summary>Keys of the assets to watch.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig.Mode">
+            <summary><c>any</c> (the default) or <c>all</c>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig.Validate(System.Collections.Generic.List{System.String})">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent">
+            <summary>
+            A materialization of a data asset, as an asset trigger sees it.
+            </summary>
+            <param name="Id">Id of the materialization.</param>
+            <param name="AssetKey">Key of the asset.</param>
+            <param name="WorkflowId">The workflow whose step wrote it.</param>
+            <param name="RunId">The run.</param>
+            <param name="StepKey">Key of the step.</param>
+            <param name="LogicalDate">The time the run is for, when it has one.</param>
+            <param name="At">When the step completed.</param>
+            <param name="RowCount">Rows the step reported.</param>
+            <param name="Depth">How many triggers led to the run that wrote it.</param>
+            <param name="ProjectId">Its project.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.#ctor(System.Guid,System.String,System.Guid,System.Guid,System.String,System.Nullable{System.DateTime},System.DateTime,System.Nullable{System.Int64},System.Int32,System.Int32)">
+            <summary>
+            A materialization of a data asset, as an asset trigger sees it.
+            </summary>
+            <param name="Id">Id of the materialization.</param>
+            <param name="AssetKey">Key of the asset.</param>
+            <param name="WorkflowId">The workflow whose step wrote it.</param>
+            <param name="RunId">The run.</param>
+            <param name="StepKey">Key of the step.</param>
+            <param name="LogicalDate">The time the run is for, when it has one.</param>
+            <param name="At">When the step completed.</param>
+            <param name="RowCount">Rows the step reported.</param>
+            <param name="Depth">How many triggers led to the run that wrote it.</param>
+            <param name="ProjectId">Its project.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.Id">
+            <summary>Id of the materialization.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.AssetKey">
+            <summary>Key of the asset.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.WorkflowId">
+            <summary>The workflow whose step wrote it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.RunId">
+            <summary>The run.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.StepKey">
+            <summary>Key of the step.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.LogicalDate">
+            <summary>The time the run is for, when it has one.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.At">
+            <summary>When the step completed.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.RowCount">
+            <summary>Rows the step reported.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.Depth">
+            <summary>How many triggers led to the run that wrote it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent.ProjectId">
+            <summary>Its project.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerDecision">
+            <summary>
+            What an asset trigger decides about a materialization.
+            </summary>
+            <param name="Fire">The materializations the run starts for; null when no run starts.</param>
+            <param name="State">The state to keep for the trigger (the materializations still waited on in <c>all</c> mode); null
+            for none.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerDecision.#ctor(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent},System.String)">
+            <summary>
+            What an asset trigger decides about a materialization.
+            </summary>
+            <param name="Fire">The materializations the run starts for; null when no run starts.</param>
+            <param name="State">The state to keep for the trigger (the materializations still waited on in <c>all</c> mode); null
+            for none.</param>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerDecision.Fire">
+            <summary>The materializations the run starts for; null when no run starts.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerDecision.State">
+            <summary>The state to keep for the trigger (the materializations still waited on in <c>all</c> mode); null
+            for none.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents">
+            <summary>
+            What asset triggers decide about materializations of data assets.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.Matches(Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig,Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent)">
+            <summary>
+            Whether the trigger watches the asset.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.Decide(Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig,System.String,Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent)">
+            <summary>
+            Decides whether a materialization starts a run. In <c>any</c> mode it does. In <c>all</c> mode it is kept in the
+            state until every asset of the trigger has one; then the run starts with all of them and the state is emptied.
+            </summary>
+            <param name="config">The trigger's settings.</param>
+            <param name="state">What the trigger kept (its runtime state); null or unreadable starts over.</param>
+            <param name="materialization">The materialization, of an asset the trigger watches.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.ReadState(System.String)">
+            <summary>
+            The materializations kept in a state, by asset key.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.Refusal(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent},System.Guid,System.Int32)">
+            <summary>
+            Why a run must not start, or null when it may: a workflow is never started by an asset it wrote itself, and a chain
+            of triggers stops at <paramref name="maxDepth"/>.
+            </summary>
+            <param name="fire">The materializations the run would start for.</param>
+            <param name="targetWorkflowId">The workflow the trigger would start.</param>
+            <param name="maxDepth">Most triggers that may follow each other.</param>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.DepthOf(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent})">
+            <summary>
+            How many triggers led to the materializations: the deepest of them.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.LogicalDateOf(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent},Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent)">
+            <summary>
+            The time the started run is for: that of the materialization that completed the set, else the latest one any of
+            them has.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.KeyOf(Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent)">
+            <summary>
+            The key that makes a materialization start at most one run of a trigger.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerEvents.ToEvent(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent},Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent)">
+            <summary>
+            The event the condition and the input template read.
+            </summary>
+            <param name="fire">The materializations the run starts for.</param>
+            <param name="last">The one that completed the set.</param>
         </member>
         <member name="T:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.DebeziumChange">
             <summary>
@@ -33177,6 +33714,18 @@
             <param name="runIds">Their ids. Ones that have not ended are skipped.</param>
             <param name="cancellationToken">Cancellation token.</param>
         </member>
+        <member name="T:Fulow.Application.Interfaces.Workflows.IAssetTriggerDispatcher">
+            <summary>
+            Starts the runs of asset triggers when data assets are materialized.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.Workflows.IAssetTriggerDispatcher.MaterializedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Materializations that were recorded (and committed).
+            </summary>
+            <param name="materializationIds">Their ids.</param>
+            <param name="cancellationToken">Cancellation token.</param>
+        </member>
         <member name="T:Fulow.Application.Interfaces.Workflows.IWorkflowApprovalResponder">
             <summary>
             Records answers to Approval nodes. Implemented by the workflow engine, which owns the approvals.
@@ -37609,6 +38158,71 @@
             The result of an answered approval.
             </summary>
         </member>
+        <member name="T:Fulow.Application.Workflows.WorkflowAssets">
+            <summary>
+            The data assets steps declare: their keys and what a step that writes one reports about it.
+            </summary>
+            <remarks>
+            A key is a lowercase dotted name such as <c>dwh.staging.orders</c> or <c>s3.raw.events</c>: one to ten parts of
+            lowercase letters, digits, <c>_</c> and <c>-</c>, each starting with a letter or a digit, at most 200 characters.
+            </remarks>
+        </member>
+        <member name="F:Fulow.Application.Workflows.WorkflowAssets.MaxPerList">
+            <summary>Most assets a step may read, and most it may write.</summary>
+        </member>
+        <member name="F:Fulow.Application.Workflows.WorkflowAssets.MaxKeyLength">
+            <summary>Longest key.</summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAssets.KeyPattern">
+            <remarks>
+            Pattern:<br/>
+            <code>^[a-z0-9][a-z0-9_\-]*(\.[a-z0-9][a-z0-9_\-]*){0,9}$</code><br/>
+            Explanation:<br/>
+            <code>
+            ○ Match if at the beginning of the string.<br/>
+            ○ Match a character in the set [0-9a-z].<br/>
+            ○ Match a character in the set [\-0-9_a-z] greedily any number of times.<br/>
+            ○ Loop greedily at most 9 times.<br/>
+                ○ 1st capture group.<br/>
+                    ○ Match '.'.<br/>
+                    ○ Match a character in the set [0-9a-z].<br/>
+                    ○ Match a character in the set [\-0-9_a-z] atomically any number of times.<br/>
+            ○ Match if at the end of the string or if before an ending newline.<br/>
+            </code>
+            </remarks>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAssets.IsValidKey(System.String)">
+            <summary>
+            Whether a text is a valid asset key.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAssets.Validate(Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepAssets)">
+            <summary>
+            Checks the assets of a step.
+            </summary>
+            <exception cref="T:System.FormatException">A list is too long, or a key is not valid or repeated.</exception>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAssets.ValidateKeys(System.Collections.Generic.IReadOnlyCollection{System.String},System.String,System.Int32)">
+            <summary>
+            Checks a list of asset keys.
+            </summary>
+            <param name="keys">The keys; null is an empty list.</param>
+            <param name="path">Where they are, for the message.</param>
+            <param name="max">Most keys.</param>
+            <exception cref="T:System.FormatException">The list is too long, or a key is not valid or repeated.</exception>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAssets.Normalize(Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepAssets)">
+            <summary>
+            The assets as stored: empty lists dropped, null when nothing is left.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAssets.ReadRowCount(System.String)">
+            <summary>
+            The number of rows a step reports in its result: a <c>rowCount</c> (or <c>row_count</c>, <c>rowsAffected</c>)
+            number, else the length of a <c>rows</c> list, else the length of the result when it is a list. Null when the
+            result says nothing about rows.
+            </summary>
+        </member>
         <member name="T:Fulow.Application.Workflows.WorkflowChildRuns">
             <summary>
             Runs that a SubWorkflow step, or an item of a ForEach step, started: what their end means for that step.
@@ -41986,34 +42600,34 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_92">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
+        <member name="T:System.Text.RegularExpressions.Generated.KeyPattern_92">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the KeyPattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Pattern_92.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.KeyPattern_92.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_92.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_92.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_92.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.KeyPattern_92.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_92.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_92.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Pattern_92.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.KeyPattern_92.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_92.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_92.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_92.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_92.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.Pattern_92.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.KeyPattern_92.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
@@ -42050,34 +42664,66 @@
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_94">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_94">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the Pattern method.</summary>
         </member>
-        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_94.Instance">
+        <member name="F:System.Text.RegularExpressions.Generated.Pattern_94.Instance">
             <summary>Cached, thread-safe singleton instance.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_94.#ctor">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_94.#ctor">
             <summary>Initializes the instance.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_94.RunnerFactory">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_94.RunnerFactory">
             <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_94.RunnerFactory.CreateInstance">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_94.RunnerFactory.CreateInstance">
             <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
         </member>
-        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_94.RunnerFactory.Runner">
+        <member name="T:System.Text.RegularExpressions.Generated.Pattern_94.RunnerFactory.Runner">
             <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_94.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_94.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
             <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_94.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_94.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
             <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if a possible match was found; false if no more matches are possible.</returns>
         </member>
-        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_94.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+        <member name="M:System.Text.RegularExpressions.Generated.Pattern_94.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_95">
+            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the PermanentFailure method.</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.PermanentFailure_95.Instance">
+            <summary>Cached, thread-safe singleton instance.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_95.#ctor">
+            <summary>Initializes the instance.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_95.RunnerFactory">
+            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_95.RunnerFactory.CreateInstance">
+            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
+        </member>
+        <member name="T:System.Text.RegularExpressions.Generated.PermanentFailure_95.RunnerFactory.Runner">
+            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_95.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
+            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_95.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
+            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
+            <param name="inputSpan">The text being scanned by the regular expression.</param>
+            <returns>true if a possible match was found; false if no more matches are possible.</returns>
+        </member>
+        <member name="M:System.Text.RegularExpressions.Generated.PermanentFailure_95.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
             <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
             <param name="inputSpan">The text being scanned by the regular expression.</param>
             <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
@@ -42177,6 +42823,9 @@
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_ascii_104000001000000080001000">
             <summary>Supports searching for characters in or not in "$.Dgt".</summary>
+        </member>
+        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_ascii_20FF0300000080FEFFFF07">
+            <summary>Supports searching for characters in or not in "-0123456789_abcdefghijklmnopqrstuvwxyz".</summary>
         </member>
         <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_ascii_22906601">
             <summary>Supports searching for characters in or not in "aeloqruvx".</summary>

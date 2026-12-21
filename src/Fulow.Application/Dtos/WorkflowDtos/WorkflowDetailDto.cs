@@ -246,6 +246,11 @@ public class WorkflowStepDto
     public List<RateLimitUse> RateLimits { get; set; }
 
     /// <summary>
+    /// Data assets the step reads and writes.
+    /// </summary>
+    public WorkflowStepAssets Assets { get; set; }
+
+    /// <summary>
     /// Delay in seconds before executing.
     /// </summary>
     public int DelaySeconds { get; set; }

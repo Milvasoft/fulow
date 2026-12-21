@@ -59,9 +59,16 @@ type WorkflowStep struct {
 	Input          json.RawMessage `json:"input"`
 	Policy         json.RawMessage `json:"policy"`
 	DelaySeconds   int             `json:"delaySeconds"`
+	Assets         *StepAssets     `json:"assets"`
 	Disabled       bool            `json:"disabled"`
 	PositionX      *float64        `json:"positionX"`
 	PositionY      *float64        `json:"positionY"`
+}
+
+// StepAssets are the data assets a step reads and writes.
+type StepAssets struct {
+	Reads  []string `json:"reads,omitempty" yaml:"reads,omitempty"`
+	Writes []string `json:"writes,omitempty" yaml:"writes,omitempty"`
 }
 
 // WorkflowEdge is an edge of a workflow detail.

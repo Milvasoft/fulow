@@ -280,3 +280,26 @@ describe('SQL Server change triggers', () => {
     expect(eventFormFromTrigger({ kind: 'Database', config: { engine: 'sqlserver', pollSeconds: 30, tables: ['orders'] } })).toMatchObject({ engine: 'sqlserver', pollSeconds: '30' })
   })
 })
+
+describe('asset triggers', () => {
+  const asset = (fields) => ({ ...defaultEventForm('Asset'), name: 'Watch', ...fields })
+
+  it('builds the settings from the watched assets and the mode', () => {
+    expect(eventConfigFromForm(asset({ assets: [' dwh.orders ', 'dwh.orders', 'mart.sales'], mode: 'all' })).value)
+      .toEqual({ assets: ['dwh.orders', 'mart.sales'], mode: 'all' })
+    expect(eventConfigFromForm(asset({ assets: ['dwh.orders'] })).value).toEqual({ assets: ['dwh.orders'], mode: 'any' })
+  })
+
+  it('refuses no assets, bad keys and too many', () => {
+    expect(eventConfigFromForm(asset({ assets: [] })).error).toBeTruthy()
+    expect(eventConfigFromForm(asset({ assets: ['Dwh.Orders'] })).error).toBeTruthy()
+    expect(eventConfigFromForm(asset({ assets: Array.from({ length: 21 }, (_, i) => `t${i}`) })).error).toBeTruthy()
+  })
+
+  it('reads a saved trigger back into the form and summarizes it', () => {
+    const trigger = { kind: 'Asset', name: 'Mart', isEnabled: true, config: { assets: ['dwh.orders'], mode: 'all' } }
+
+    expect(eventFormFromTrigger(trigger)).toMatchObject({ assets: ['dwh.orders'], mode: 'all' })
+    expect(triggerSource(trigger)).toContain('dwh.orders')
+  })
+})

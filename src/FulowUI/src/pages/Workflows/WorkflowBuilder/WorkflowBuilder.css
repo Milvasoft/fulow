@@ -3430,3 +3430,23 @@ body.wfb-resizing .wfb-config-panel--node {
 .wfb-quality-name { font-weight: 600; }
 .wfb-quality-message { color: var(--text-secondary); }
 .wfb-quality-samples { flex-basis: 100%; font-size: 11px; color: var(--text-secondary); white-space: pre-wrap; word-break: break-all; }
+
+/* ── Data assets of a step ────────────────────────────────────────────────── */
+
+.wfb-assets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.wfb-assets-title {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}

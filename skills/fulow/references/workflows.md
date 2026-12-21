@@ -43,6 +43,7 @@ Waiting nodes do not hold a worker.
 | File | New files on SFTP, S3, Azure Blob, Google Cloud Storage |
 | Database | Row changes in PostgreSQL (logical replication) or SQL Server (change data capture); Debezium messages via a Queue trigger with bodyFormat debezium |
 | WebSocket | Messages of a stream |
+| Asset | A step that writes a watched data asset completed (`mode: any`), or all watched assets were refreshed since the last run (`mode: all`); the run gets the same `run.logicalDate` |
 
 By hand: `trigger_workflow`. Pages: `event-triggers`, `workflow-endpoints`, `forms-and-chat`, `connectors`.
 
@@ -52,6 +53,7 @@ By hand: `trigger_workflow`. Pages: `event-triggers`, `workflow-endpoints`, `for
 - **Overlapping runs:** `Allow`, `Skip`, `Queue`.
 - **Step policy:** retries with backoff, timeout, turning a step off.
 - **Max step retries** on the workflow applies when a step has none of its own.
+- **Data assets:** any step can declare `assets: { reads: [...], writes: [...] }` with lowercase dotted keys (`dwh.mart.daily_sales`, up to 20 each). A completed step records a materialization of each asset it writes (run, logicalDate, rowCount); `list_assets` and `get_asset_lineage` show freshness, staleness and lineage. Page: `data-assets`.
 
 ## Expressions
 

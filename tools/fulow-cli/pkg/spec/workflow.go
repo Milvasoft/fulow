@@ -82,6 +82,8 @@ type WorkflowStepSpec struct {
 	Input        any    `yaml:"input,omitempty" json:"input,omitempty"`
 	Policy       any    `yaml:"policy,omitempty" json:"policy,omitempty"`
 	DelaySeconds int    `yaml:"delaySeconds,omitempty" json:"delaySeconds,omitempty"`
+	// Assets are the data assets (lowercase dotted keys) the step reads and writes.
+	Assets *client.StepAssets `yaml:"assets,omitempty" json:"assets,omitempty"`
 	// Disabled turns the step off: a run skips it and takes its success path. Not for Condition, Switch or Merge.
 	Disabled bool `yaml:"disabled,omitempty" json:"disabled,omitempty"`
 	// Body holds the steps a TryCatch tries, or that a ForEach runs for every item instead of another workflow.
@@ -637,7 +639,7 @@ func graphFromAPI(apiSteps []client.WorkflowStep, apiEdges []client.WorkflowEdge
 		if err != nil {
 			return nil, nil, fmt.Errorf("step %q: %w", key, err)
 		}
-		ss := WorkflowStepSpec{Key: key, Name: st.StepName, Type: typ, DelaySeconds: st.DelaySeconds, Disabled: st.Disabled}
+		ss := WorkflowStepSpec{Key: key, Name: st.StepName, Type: typ, DelaySeconds: st.DelaySeconds, Disabled: st.Disabled, Assets: canonicalAssets(st.Assets)}
 		if typ == "Task" && st.JobID != nil {
 			ss.Job = st.JobDisplayName
 			if !top || ss.Job == "" {
@@ -979,6 +981,7 @@ func canonicalGraph(steps []WorkflowStepSpec, edges []WorkflowEdgeSpec) ([]Workf
 		st.Config = emptyToNil(st.Config)
 		st.Input = emptyToNil(st.Input)
 		st.Policy = canonicalPolicy(st.Policy)
+		st.Assets = canonicalAssets(st.Assets)
 		if st.Body != nil {
 			bs, be := canonicalGraph(st.Body.Steps, st.Body.Edges)
 			st.Body = &WorkflowBodySpec{Steps: bs, Edges: be}
@@ -1051,6 +1054,21 @@ func mapSteps(steps []WorkflowStepSpec, f func(*WorkflowStepSpec)) []WorkflowSte
 			b.Steps = mapSteps(b.Steps, f)
 			out[i].Body = &b
 		}
+	}
+	return out
+}
+
+// canonicalAssets drops empty lists, and the assets when nothing is left.
+func canonicalAssets(a *client.StepAssets) *client.StepAssets {
+	if a == nil || (len(a.Reads) == 0 && len(a.Writes) == 0) {
+		return nil
+	}
+	out := &client.StepAssets{}
+	if len(a.Reads) > 0 {
+		out.Reads = a.Reads
+	}
+	if len(a.Writes) > 0 {
+		out.Writes = a.Writes
 	}
 	return out
 }

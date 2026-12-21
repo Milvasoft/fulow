@@ -192,6 +192,16 @@ export const workflowService = {
   // action: 'Pause', 'Resume', 'Cancel' or 'RetryFailed' (0..3).
   changeBackfill: async (id, action) => api.post('/workflows/workflow/backfills/change', { id, action }),
 
+  // Data assets of the project: last materialization, producers, consumers, stale flag.
+  getAssets: async ({ searchTerm = '', staleOnly = false, pageNumber = 1, rowCount = 500 } = {}) =>
+    api.patch('/workflows/assets', { pageNumber, rowCount, ...(searchTerm ? { searchTerm } : {}), staleOnly }),
+
+  // One asset with its materializations, newest first.
+  getAsset: async (key, take = 50) => api.get('/workflows/assets/detail', { params: { key, take } }),
+
+  // The lineage graph: every asset, or the part around one (key) up to depth assets up and down.
+  getAssetLineage: async (key = null, depth = 3) => api.get('/workflows/assets/lineage', { params: { ...(key ? { key, depth } : {}) } }),
+
   // Cancel workflow run
   cancelRun: async (workflowRunId, reason = 'Manual cancellation') => {
     return api.post('/workflows/workflow/cancel', { workflowRunId, reason })

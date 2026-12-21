@@ -1296,6 +1296,68 @@
             Navigation property to the contents.
             </summary>
         </member>
+        <member name="T:Fulow.Domain.DataAsset">
+            <summary>
+            A data asset of a project: a table, a file or a model that workflow steps read and write, named by a lowercase dotted
+            key such as <c>dwh.mart.daily_sales</c>. Created the first time a step that writes it completes.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.DataAsset.MaxKeyLength">
+            <summary>Longest key.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAsset.ProjectId">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.DataAsset.Key">
+            <summary>The key: lowercase dotted name.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAsset.CreatedAt">
+            <summary>When it was first seen.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAsset.LastMaterializedAt">
+            <summary>When it was last materialized. Null before the first.</summary>
+        </member>
+        <member name="T:Fulow.Domain.DataAssetMaterialization">
+            <summary>
+            One refresh of a data asset: a step that writes it completed in a run.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.DataAssetMaterialization.KeptPerAsset">
+            <summary>How many materializations of one asset are kept; older ones are removed.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.ProjectId">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.AssetId">
+            <summary>The asset.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.AssetKey">
+            <summary>Key of the asset.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.WorkflowId">
+            <summary>The workflow whose step wrote it.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.RunId">
+            <summary>The run.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.StepId">
+            <summary>The step of the workflow definition.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.StepKey">
+            <summary>The key of the step.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.StepRunId">
+            <summary>The step run that completed.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.LogicalDate">
+            <summary>The time the run is for (<c>run.logicalDate</c>), when it has one.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.MaterializedAt">
+            <summary>When the step completed.</summary>
+        </member>
+        <member name="P:Fulow.Domain.DataAssetMaterialization.RowCount">
+            <summary>Rows the step reported (<c>rowCount</c>, or the length of <c>rows</c>), when it did.</summary>
+        </member>
         <member name="T:Fulow.Domain.DurableState">
             <summary>
             What the durable code of an occurrence recorded (<c>StepAsync</c>, <c>SleepAsync</c>, <c>WaitForEventAsync</c>), and
@@ -1986,6 +2048,12 @@
         <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.WebSocket">
             <summary>
             A message arrived on a WebSocket of another service that the trigger stays connected to.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.Enums.WorkflowTriggerKind.Asset">
+            <summary>
+            A data asset was materialized: a workflow step that writes it completed. With several assets, any one of them or
+            all of them since the trigger last fired.
             </summary>
         </member>
         <member name="T:Fulow.Domain.ExclusionCalendar">

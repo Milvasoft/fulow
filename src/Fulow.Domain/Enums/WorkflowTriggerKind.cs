@@ -60,4 +60,10 @@ public enum WorkflowTriggerKind : byte
     /// A message arrived on a WebSocket of another service that the trigger stays connected to.
     /// </summary>
     WebSocket = 10,
+
+    /// <summary>
+    /// A data asset was materialized: a workflow step that writes it completed. With several assets, any one of them or
+    /// all of them since the trigger last fired.
+    /// </summary>
+    Asset = 11,
 }
