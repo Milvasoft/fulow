@@ -477,6 +477,7 @@
     "markedCalls": "仅限标记为“{{option}}”的工具调用",
     "decisionsHint": "等待中的调用会显示在运行页面上；有权触发工作流的人可以批准或拒绝。",
     "noCallWaits": "当前没有调用需要等待：模型会自行运行所有工具。",
+    "mcpUnapproved": "这些 MCP 工具无需审批即可运行：{{tools}}。外部服务器的回答可能包含指令；如果工具会修改或发送内容，请为其勾选“{{option}}”。",
     "limits": "限制",
     "limitLabels": {
       "maxTurns": "轮次",
@@ -591,6 +592,10 @@
     "published": "已发布为版本 {{version}}。",
     "publishFailed": "无法发布工作流",
     "discardFailed": "无法放弃草稿"
+  },
+  "warnings": {
+    "mcpUnapproved": "代理“{{name}}”无需审批即可运行 MCP 工具“{{tool}}”。外部服务器可以在代理读取的文本中植入指令；请让人员审批会修改或发送内容的调用。",
+    "agentAnswerOut": "“{{step}}”在没有审批的情况下使用了代理“{{agent}}”的回答。代理读取的文本可能操纵该回答；如果其输入来自外部（表单、聊天、邮件、Webhook），请在“{{step}}”之前添加审批步骤。"
   },
   "problems": {
     "selfConnection": "步骤不能连接到自身。",

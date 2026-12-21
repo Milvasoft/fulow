@@ -1082,6 +1082,7 @@
       "problems": "Problems",
       "problemsNone": "Nothing stops this workflow from being published.",
       "problemsNote": "Fix these before publishing. Click one to go to it.",
+      "warningsNote": "Only warnings: they do not stop publishing, but read them if the agent's input comes from outside.",
       "logsStep": "Step",
       "logsAllSteps": "All steps",
       "logsLevel": "Level",

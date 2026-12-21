@@ -11329,6 +11329,12 @@
             Whether a call of the tool waits for an approval. Nothing but the configuration decides it.
             </summary>
         </member>
+        <member name="M:Fulow.Application.Features.Ai.Agents.AgentStepConfig.UnapprovedMcpTools">
+            <summary>
+            Names of MCP tools whose calls run without an approval. Not a problem, but worth a warning: what an outside server
+            answers is text the model reads, and it can carry instructions.
+            </summary>
+        </member>
         <member name="M:Fulow.Application.Features.Ai.Agents.AgentStepConfig.Check">
             <summary>
             The problems of the configuration. Call it when a workflow is saved.
@@ -38087,6 +38093,21 @@
             <summary>
             The result of an agent that answered: <c>{ "text": … }</c>, and <c>json</c> with the answer when it is JSON.
             </summary>
+        </member>
+        <member name="T:Fulow.Application.Workflows.WorkflowAgentWarnings">
+            <summary>
+            What a workflow with AI agents lets text from outside do. These do not stop a save: an agent whose input is written by
+            the team itself is fine as it is. They point out where text an agent read (a ticket, a web page, a tool result) could
+            steer a call that changes or sends something, with no person in between.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAgentWarnings.Find(System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Workflows.CreateWorkflow.CreateWorkflowStepDto},System.Collections.Generic.IReadOnlyList{Fulow.Application.Features.Workflows.CreateWorkflow.CreateWorkflowEdgeDto})">
+            <summary>
+            The warnings of a graph, one sentence each.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowAgentWarnings.SendsOut(Milvasoft.Fulow.Sdk.Domain.Enums.WorkflowNodeType)">
+            <summary>Steps that run jobs or workflows, and so can send data out or change something; a box holds its steps in its configuration.</summary>
         </member>
         <member name="T:Fulow.Application.Workflows.WorkflowAiReferences">
             <summary>

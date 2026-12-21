@@ -1,4 +1,5 @@
-﻿using MediatR;
+﻿using Fulow.Application.Workflows;
+using MediatR;
 using Fulow.Application.Features.Dashboard.GetDashboard;
 using Fulow.Application.Features.Workers.DeleteWorker;
 using Fulow.Application.Features.Workers.GetWorkerDetail;
@@ -648,7 +649,7 @@ public class FulowOpsTools(IMediator mediator, McpPermissionGuard guard)
     /// </summary>
     /// <returns>Whether the draft is valid, and its problems.</returns>
     [McpServerTool(Name = "validate_workflow", ReadOnly = true)]
-    [Description("Checks a workflow draft - steps and edges in the shape create_workflow takes - with the same rules a save applies, and returns its problems. Saves and changes nothing. Call it before create_workflow or update_workflow when a graph is large or has Condition, Switch, ForEach or TryCatch nodes, correct what it reports, and call it again until it is valid.")]
+    [Description("Checks a workflow draft - steps and edges in the shape create_workflow takes - with the same rules a save applies, and returns its problems, plus warnings (which do not stop a save) where an AI agent's answer or MCP tools reach other steps with no approval in between. Saves and changes nothing. Call it before create_workflow or update_workflow when a graph is large or has Condition, Switch, ForEach or TryCatch nodes, correct what it reports, and call it again until it is valid.")]
     public async Task<object> ValidateWorkflowAsync(
         [Description("Steps in the graph, as create_workflow takes them.")] List<CreateWorkflowStepDto> steps,
         [Description("Edges connecting steps by tempId, as create_workflow takes them.")] List<CreateWorkflowEdgeDto> edges = null,
@@ -673,7 +674,10 @@ public class FulowOpsTools(IMediator mediator, McpPermissionGuard guard)
 
         var problems = response.Data ?? [];
 
-        return new { valid = response.IsSuccess && problems.Count == 0, problems };
+        // Warnings do not stop a save: they show where text an agent read could steer a call with no person in between.
+        var warnings = WorkflowAgentWarnings.Find(steps, edges);
+
+        return new { valid = response.IsSuccess && problems.Count == 0, problems, warnings };
     }
 
     /// <summary>

@@ -1082,6 +1082,7 @@
       "problems": "Sorunlar",
       "problemsNone": "Bu iş akışının yayınlanmasını engelleyen bir şey yok.",
       "problemsNote": "Yayınlamadan önce bunları düzelt. Gitmek için birine tıkla.",
+      "warningsNote": "Yalnızca uyarılar var: yayınlamayı engellemezler, ama agent'ın girdisi dışarıdan geliyorsa oku.",
       "logsStep": "Adım",
       "logsAllSteps": "Tüm adımlar",
       "logsLevel": "Seviye",

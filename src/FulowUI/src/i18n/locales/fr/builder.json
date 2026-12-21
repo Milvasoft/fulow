@@ -507,6 +507,7 @@
     "markedCalls": "Seulement les appels des outils marqués « {{option}} »",
     "decisionsHint": "Un appel en attente est affiché sur la page de l'exécution ; une personne autorisée à déclencher des workflows l'approuve ou le refuse.",
     "noCallWaits": "Pour l'instant, aucun appel n'attend : le modèle exécute chaque outil de lui-même.",
+    "mcpUnapproved": "Ces outils MCP s'exécutent sans approbation : {{tools}}. Les réponses d'un serveur externe peuvent contenir des instructions ; si un outil modifie ou envoie quelque chose, cochez « {{option}} ».",
     "limits": "Limites",
     "limitLabels": {
       "maxTurns": "Tours",
@@ -623,6 +624,10 @@
     "published": "Publié en tant que version {{version}}.",
     "publishFailed": "Échec de la publication du workflow",
     "discardFailed": "Échec de l'abandon du brouillon"
+  },
+  "warnings": {
+    "mcpUnapproved": "L'agent « {{name}} » exécute l'outil MCP « {{tool}} » sans approbation. Un serveur externe peut glisser des instructions dans ce que lit l'agent ; faites approuver par une personne les appels qui modifient ou envoient quelque chose.",
+    "agentAnswerOut": "« {{step}} » utilise la réponse de l'agent « {{agent}} » sans approbation entre les deux. Le texte lu par l'agent peut orienter cette réponse ; si son entrée vient de l'extérieur (formulaire, chat, e-mail, webhook), placez une étape d'approbation avant « {{step}} »."
   },
   "problems": {
     "selfConnection": "Une étape ne peut pas être connectée à elle-même.",

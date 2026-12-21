@@ -59,6 +59,15 @@ public sealed partial record AgentStepConfig
         : ApproveTools.Contains(AllTools) || ApproveTools.Contains(toolName, StringComparer.Ordinal);
 
     /// <summary>
+    /// Names of MCP tools whose calls run without an approval. Not a problem, but worth a warning: what an outside server
+    /// answers is text the model reads, and it can carry instructions.
+    /// </summary>
+    public List<string> UnapprovedMcpTools() => [.. (Tools ?? [])
+        .Where(t => t?.Kind == AgentToolKind.Mcp && t.Name != null)
+        .SelectMany(t => (t.McpTools ?? []).Where(n => n != null).Select(t.McpToolName))
+        .Where(n => !NeedsApproval(n))];
+
+    /// <summary>
     /// The problems of the configuration. Call it when a workflow is saved.
     /// </summary>
     public List<string> Check()

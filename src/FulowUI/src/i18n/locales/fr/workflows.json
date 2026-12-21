@@ -1109,6 +1109,7 @@
       "problems": "Problèmes",
       "problemsNone": "Rien n'empêche de publier ce workflow.",
       "problemsNote": "Corrigez-les avant de publier. Cliquez sur l'un d'eux pour y aller.",
+      "warningsNote": "Seulement des avertissements : ils n'empêchent pas la publication, mais lisez-les si l'entrée de l'agent vient de l'extérieur.",
       "logsStep": "Étape",
       "logsAllSteps": "Toutes les étapes",
       "logsLevel": "Niveau",

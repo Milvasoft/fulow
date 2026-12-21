@@ -10,7 +10,7 @@ import InputEditor from './InputEditor'
 import KnowledgeBasePicker from './KnowledgeBasePicker'
 import {
   KNOWLEDGE_TOP_K, LIMITS, MEMORY_DEFAULTS, MEMORY_LIMITS, defaultMemory, knowledgeToolDescription, needsDecision,
-  newKnowledgeTool, normalizeAgentConfig, toolNameFrom, toolNames, withDecision,
+  newKnowledgeTool, normalizeAgentConfig, toolNameFrom, toolNames, unapprovedMcpTools, withDecision,
 } from '../agents'
 
 // Asked once per page.
@@ -276,6 +276,8 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
   const connection = connections.find(c => c.name === config.connection)
   const models = connection?.models?.length ? connection.models : []
   const everyCall = config.approveTools == null
+  // What an outside server answers is text the model reads; a call it can steer with no person in between is worth saying.
+  const unapprovedMcp = unapprovedMcpTools(config)
 
   const addTool = (kind) => setConfig({
     ...config,
@@ -409,6 +411,12 @@ function AgentEditor({ step, jobs = [], workflowId, onChange, context }) {
           {t('agent.markedCalls', { option: t('agent.askBefore') })}
         </label>
         {!everyCall && (config.approveTools?.length ?? 0) === 0 && <span className="wfb-hint">{t('agent.noCallWaits')}</span>}
+        {unapprovedMcp.length > 0 && (
+          <div className="wfb-warning" role="status">
+            <Icon name="shield" size={16} />
+            <span>{t('agent.mcpUnapproved', { tools: unapprovedMcp.join(', '), option: t('agent.askBefore') })}</span>
+          </div>
+        )}
       </div>
 
       <div className="wfb-field">

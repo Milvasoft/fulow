@@ -492,6 +492,7 @@
     "markedCalls": "Only the calls of tools marked \"{{option}}\"",
     "decisionsHint": "A call that waits is shown on the run page; someone who may trigger workflows approves or refuses it.",
     "noCallWaits": "Now no call waits: the model runs every tool on its own.",
+    "mcpUnapproved": "These MCP tools run without an approval: {{tools}}. An outside server's answers can carry instructions; if a tool changes or sends something, tick “{{option}}” for it.",
     "limits": "Limits",
     "limitLabels": {
       "maxTurns": "Turns",
@@ -607,6 +608,10 @@
     "published": "Published as version {{version}}.",
     "publishFailed": "Failed to publish the workflow",
     "discardFailed": "Failed to discard the draft"
+  },
+  "warnings": {
+    "mcpUnapproved": "Agent “{{name}}” runs the MCP tool “{{tool}}” without an approval. An outside server can put instructions into what the agent reads; let a person approve calls that change or send something.",
+    "agentAnswerOut": "“{{step}}” uses the answer of agent “{{agent}}” without an approval in between. Text the agent read can steer that answer; if its input comes from outside (a form, chat, e-mail, webhook), put an Approval step before “{{step}}”."
   },
   "problems": {
     "selfConnection": "A step cannot be connected to itself.",

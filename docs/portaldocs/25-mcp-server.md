@@ -277,7 +277,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `memory_search` | Searches what the [assistant](60-ai-memory.md) remembers: the caller's own memories and the project's | `AiAssistantManagement.Use` |
 | `remember`, `forget` | Saves or removes a personal memory of the signed-in user (not for api keys) | `AiAssistantManagement.Use` |
 | `remember_for_project`, `forget_for_project` | Saves or removes a memory for everybody in the project | `AiAssistantManagement.ManageMemory` |
-| `validate_workflow` | Checks a workflow definition (`steps`, `edges`, `name`, `inputSchema`, `cronExpression`) with the rules of a save and returns `{ valid, problems }`; saves nothing. See [Drafting with AI](59-ai-drafting.md#mcp) | `WorkflowManagement.Detail` |
+| `validate_workflow` | Checks a workflow definition (`steps`, `edges`, `name`, `inputSchema`, `cronExpression`) with the rules of a save and returns `{ valid, problems, warnings }`; saves nothing. `warnings` names AI agent answers or MCP tools that reach other steps with no approval in between (see [Prompt Injection](./security#prompt-injection)); they do not make the definition invalid. See [Drafting with AI](59-ai-drafting.md#mcp) | `WorkflowManagement.Detail` |
 
 ### Running and pausing
 

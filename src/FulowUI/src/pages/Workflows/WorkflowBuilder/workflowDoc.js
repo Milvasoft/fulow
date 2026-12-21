@@ -8,7 +8,7 @@ import { isSingleExpression, renameStepInJson, renameStepInValue } from './expre
 import { notesFromApi, notesToApi } from './notes'
 import { parseSchema } from './inputSchema'
 import { withPropertyOrder } from '../../../utils/schemaOrder'
-import { agentConfigProblems } from '../agents'
+import { agentConfigProblems, unapprovedMcpTools } from '../agents'
 import { t } from '../../../i18n'
 import { isInlineTask, inlineTaskProblem } from './inlineTasks'
 import { connectorCallOf } from './connectorSteps'
@@ -888,6 +888,72 @@ export function findSaveErrors({ form, steps, edges, schemaText }, { draft = fal
     const names = [...cycle, cycle[0]].map(id => steps.find(s => s.tempId === id)?.stepName || t('builder:step.unnamed'))
 
     found.push({ message: t('builder:problems.cycle', { steps: names.join(' → ') }) })
+  }
+
+  return found
+}
+
+/** Steps that run jobs or workflows, and so can send data out or change something. */
+const sendsOut = (step) => [NODE_TYPE.task, NODE_TYPE.forEach, NODE_TYPE.subWorkflow].includes(step?.nodeType)
+
+const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
+/** Steps reached from a step along the edges; with throughApprovals false, an Approval step ends the way. */
+function reachableFrom(start, steps, edges, throughApprovals) {
+  const seen = new Set()
+  const next = [start]
+
+  while (next.length > 0) {
+    const current = next.shift()
+
+    for (const edge of edges) {
+      if (edge.source !== current || seen.has(edge.target)) continue
+
+      seen.add(edge.target)
+
+      if (!throughApprovals && steps.find(s => s.tempId === edge.target)?.nodeType === NODE_TYPE.approval) continue
+
+      next.push(edge.target)
+    }
+  }
+
+  return seen
+}
+
+/**
+ * What a workflow with AI agents lets text from outside do: an agent's answer that reaches a step that runs a job or a
+ * workflow with no Approval step in between, and MCP tools an agent calls without a decision. They do not stop a save;
+ * they are shown with the problems, marked as warnings.
+ */
+export function findWarnings({ steps, edges }) {
+  const found = []
+
+  for (const agent of steps.filter(s => s.nodeType === NODE_TYPE.agent && !s.disabled)) {
+    const name = agent.stepName || agent.key
+
+    for (const tool of unapprovedMcpTools(agent.config))
+      found.push({ message: t('builder:warnings.mcpUnapproved', { name, tool }), stepId: agent.tempId, warning: true })
+
+    if (!isValidKey(agent.key)) continue
+
+    const key = escapeRegExp(agent.key)
+    const reference = new RegExp(`steps\\s*(\\.\\s*${key}\\b|\\[\\s*['"]${key}['"]\\s*\\])`)
+    const reachable = reachableFrom(agent.tempId, steps, edges, true)
+    const unguarded = reachableFrom(agent.tempId, steps, edges, false)
+
+    for (const step of steps) {
+      if (step === agent || step.disabled || !sendsOut(step)) continue
+      if (!reference.test(`${step.inputText ?? ''}\n${JSON.stringify(step.config ?? null)}`)) continue
+
+      // Guarded only when the step (or the box it is in) comes after the agent and every way there passes an Approval step.
+      const ids = []
+
+      for (let s = step; s; s = s.parentId ? steps.find(p => p.tempId === s.parentId) : null) ids.push(s.tempId)
+
+      if (ids.some(id => reachable.has(id)) && !ids.some(id => unguarded.has(id))) continue
+
+      found.push({ message: t('builder:warnings.agentAnswerOut', { agent: name, step: step.stepName || step.key }), stepId: step.tempId, warning: true })
+    }
   }
 
   return found

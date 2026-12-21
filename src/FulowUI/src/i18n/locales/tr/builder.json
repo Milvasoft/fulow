@@ -492,6 +492,7 @@
     "markedCalls": "Yalnızca \"{{option}}\" işaretli araçların çağrıları",
     "decisionsHint": "Bekleyen bir çağrı çalıştırma sayfasında gösterilir; iş akışlarını tetikleyebilen biri onu onaylar veya reddeder.",
     "noCallWaits": "Şu an hiçbir çağrı beklemiyor: model her aracı kendi başına çalıştırır.",
+    "mcpUnapproved": "Bu MCP araçları onaysız çalışıyor: {{tools}}. Dış sunucunun cevapları talimat taşıyabilir; bir şeyi değiştiren veya dışarı gönderen araçlar için “{{option}}” seçeneğini işaretle.",
     "limits": "Sınırlar",
     "limitLabels": {
       "maxTurns": "Tur",
@@ -607,6 +608,10 @@
     "published": "{{version}} sürümü olarak yayınlandı.",
     "publishFailed": "İş akışı yayınlanamadı",
     "discardFailed": "Taslak atılamadı"
+  },
+  "warnings": {
+    "mcpUnapproved": "“{{name}}” agent'ı “{{tool}}” MCP aracını onaysız çalıştırıyor. Dış sunucu, agent'ın okuduğu metne talimat koyabilir; bir şeyi değiştiren veya dışarı gönderen çağrıları bir kişi onaylasın.",
+    "agentAnswerOut": "“{{step}}”, “{{agent}}” agent'ının cevabını arada onay olmadan kullanıyor. Agent'ın okuduğu metin bu cevabı yönlendirebilir; girdisi dışarıdan geliyorsa (form, sohbet, e-posta, webhook) “{{step}}” adımından önce bir Onay adımı koy."
   },
   "problems": {
     "selfConnection": "Bir adım kendisine bağlanamaz.",

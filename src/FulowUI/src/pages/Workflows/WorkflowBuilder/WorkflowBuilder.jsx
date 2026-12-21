@@ -62,6 +62,7 @@ import {
   toPayload,
   findSaveError,
   findSaveErrors,
+  findWarnings,
   connectionProblem,
   cardHeight,
   defaultConfig,
@@ -517,8 +518,9 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
     return () => window.removeEventListener(ADD_STEP_EVENT, onAdd)
   }, [embedded])
 
-  // The workspace lists what would stop publishing, as it is typed; a problem clicked there is shown here.
-  const problems = useMemo(() => (onProblemsChange ? findSaveErrors(doc) : []), [doc, onProblemsChange])
+  // The workspace lists what would stop publishing, as it is typed; a problem clicked there is shown here. Warnings
+  // (an agent's answer or MCP tools reaching other steps with no person in between) come after them and stop nothing.
+  const problems = useMemo(() => (onProblemsChange ? [...findSaveErrors(doc), ...findWarnings(doc)] : []), [doc, onProblemsChange])
 
   useEffect(() => {
     onProblemsChange?.(problems)

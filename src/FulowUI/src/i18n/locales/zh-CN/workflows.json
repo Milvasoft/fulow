@@ -1055,6 +1055,7 @@
       "problems": "问题",
       "problemsNone": "没有阻止发布此工作流的问题。",
       "problemsNote": "发布前请先修复。点击可跳转到对应位置。",
+      "warningsNote": "只有警告：它们不会阻止发布，但如果代理的输入来自外部，请阅读。",
       "logsStep": "步骤",
       "logsAllSteps": "所有步骤",
       "logsLevel": "级别",

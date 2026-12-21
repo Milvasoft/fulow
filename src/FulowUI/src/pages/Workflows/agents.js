@@ -152,6 +152,16 @@ export function agentConfigProblems(config) {
 }
 
 /**
+ * Names of MCP tools whose calls run without a decision. Not a problem the API refuses, but worth a warning: what an
+ * outside server answers is text the model reads, and it can carry instructions.
+ */
+export function unapprovedMcpTools(config) {
+  const c = normalizeAgentConfig(config) ?? {}
+
+  return (c.tools ?? []).filter(tool => tool && toolKind(tool.kind) === 'Mcp').flatMap(toolNames).filter(name => !needsDecision(c, name))
+}
+
+/**
  * Whether calls of a tool name wait for a decision, as the API decides it. Without approveTools
  * every call does, except searches of a knowledge base: they only read.
  */

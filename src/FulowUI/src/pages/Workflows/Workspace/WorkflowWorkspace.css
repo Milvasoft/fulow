@@ -463,6 +463,10 @@
 .wsx .wsx-problem:disabled { cursor: default; }
 .wsx .wsx-problem:not(:disabled):hover { border-color: #f59e0b; }
 .wsx .wsx-problem-go { flex: none; color: var(--text-muted); }
+/* Warnings stop nothing: a calmer colour than the problems above them. */
+.wsx .wsx-problem--warning { border-color: color-mix(in srgb, #6366f1 30%, var(--border-color)); background: color-mix(in srgb, #6366f1 6%, transparent); }
+.wsx .wsx-problem--warning > :first-child { color: #6366f1; }
+.wsx .wsx-problem--warning:not(:disabled):hover { border-color: #6366f1; }
 
 .wsx .wsx-logs-bar {
   display: flex;
