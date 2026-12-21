@@ -114,7 +114,9 @@
         <member name="M:Fulow.Api.AppStartup.StartupExtensions.AddForwardedHeadersFromConfiguration(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
             <summary>
             Trusts forwarded headers only from the proxies listed under <c>FulowConfig:ForwardedHeaders</c>.
-            Without any listed proxy the headers are ignored, because any client can send them.
+            Without any listed proxy the headers are ignored, because any client can send them. <c>ForwardLimit</c> (default 1)
+            is how many listed proxies a request may pass, such as 2 for a CDN in front of a reverse proxy: X-Forwarded-For is
+            read from the right, one listed proxy at a time, until the first address that is not listed, which is the client.
             </summary>
             <param name="services"></param>
             <param name="configuration"></param>

@@ -243,7 +243,9 @@ public static partial class StartupExtensions
 
     /// <summary>
     /// Trusts forwarded headers only from the proxies listed under <c>FulowConfig:ForwardedHeaders</c>.
-    /// Without any listed proxy the headers are ignored, because any client can send them.
+    /// Without any listed proxy the headers are ignored, because any client can send them. <c>ForwardLimit</c> (default 1)
+    /// is how many listed proxies a request may pass, such as 2 for a CDN in front of a reverse proxy: X-Forwarded-For is
+    /// read from the right, one listed proxy at a time, until the first address that is not listed, which is the client.
     /// </summary>
     /// <param name="services"></param>
     /// <param name="configuration"></param>
@@ -252,12 +254,17 @@ public static partial class StartupExtensions
     {
         var proxies = configuration.GetSection("FulowConfig:ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
         var networks = configuration.GetSection("FulowConfig:ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+        var forwardLimit = configuration.GetSection("FulowConfig:ForwardedHeaders:ForwardLimit").Get<int?>() ?? 1;
+
+        if (forwardLimit is < 1 or > 10)
+            throw new InvalidOperationException("FulowConfig:ForwardedHeaders:ForwardLimit must be between 1 and 10.");
 
         return services.Configure<ForwardedHeadersOptions>(options =>
         {
             options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             options.KnownProxies.Clear();
             options.KnownIPNetworks.Clear();
+            options.ForwardLimit = forwardLimit;
 
             foreach (var proxy in proxies)
                 options.KnownProxies.Add(IPAddress.Parse(proxy));
