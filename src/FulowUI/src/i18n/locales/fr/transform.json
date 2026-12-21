@@ -7,13 +7,15 @@
     "jsonata": "Expression JSONata",
     "filter": "Filtre",
     "map": "Mappage",
-    "aggregate": "Agrégation"
+    "aggregate": "Agrégation",
+    "quality": "Contrôles de qualité des données"
   },
   "modeHints": {
     "jsonata": "Toute expression JSONata sur input, run et steps.<key>.result.",
     "filter": "Garde les éléments d'une liste qui remplissent les conditions.",
     "map": "Transforme chaque élément d'une liste en objet avec les champs indiqués.",
-    "aggregate": "Compte, additionne ou liste les éléments d'une liste, éventuellement par groupe."
+    "aggregate": "Compte, additionne ou liste les éléments d'une liste, éventuellement par groupe.",
+    "quality": "Contrôle une liste de lignes (résultat de requête, fichier) et fait échouer l'étape quand un contrôle d'erreur échoue, pour que les mauvaises données s'arrêtent avant le chargement. Le rapport est le résultat de l'étape."
   },
   "editor": {
     "mode": "Mode",
@@ -86,9 +88,54 @@
     "aggregateFunction": "« {{name}} » : l'agrégation {{n}} a une fonction inconnue.",
     "aggregateField": "« {{name}} » : l'agrégation {{n}} ({{fn}}) demande un chemin de champ.",
     "groupBy": "« {{name}} » : le regroupement n'est pas un chemin.",
-    "groupByTaken": "« {{name}} » : {{field}} est le nom de la colonne de regroupement ; donnez un autre nom à l'agrégation."
+    "groupByTaken": "« {{name}} » : {{field}} est le nom de la colonne de regroupement ; donnez un autre nom à l'agrégation.",
+    "qualityEmpty": "« {{name}} » n'a aucun contrôle.",
+    "qualityKind": "« {{name}} » : le contrôle {{n}} a un type inconnu.",
+    "qualityField": "« {{name}} » : le contrôle {{n}} n'a pas de chemin de champ.",
+    "qualityNumber": "« {{name}} » : contrôle {{n}} : min et max doivent être des nombres.",
+    "qualityBounds": "« {{name}} » : le contrôle {{n}} demande un minimum, un maximum ou les deux, le minimum ne dépassant pas le maximum.",
+    "qualityValues": "« {{name}} » : le contrôle {{n}} n'a pas de valeurs acceptées.",
+    "qualityPattern": "« {{name}} » : le contrôle {{n}} n'a pas de motif.",
+    "qualityAge": "« {{name}} » : le contrôle {{n}} demande un âge maximal en minutes."
   },
   "flowNode": {
     "incomplete": "Non configuré"
+  },
+  "quality": {
+    "checks": "Contrôles",
+    "checksHint": "Chaque contrôle lit les lignes de la liste. Un contrôle d'erreur qui échoue fait échouer l'étape et prend son port d'erreur ; un avertissement est seulement signalé.",
+    "addCheck": "Ajouter un contrôle",
+    "kindOf": "Contrôle {{n}}",
+    "fieldOf": "Champ {{n}}",
+    "minOf": "Minimum {{n}}",
+    "maxOf": "Maximum {{n}}",
+    "valuesOf": "Valeurs acceptées {{n}}",
+    "patternOf": "Motif {{n}}",
+    "maxAgeOf": "Âge max en minutes {{n}}",
+    "severityOf": "Gravité {{n}}",
+    "min": "min",
+    "max": "max",
+    "kinds": {
+      "rowCount": "Nombre de lignes",
+      "notNull": "Non vide",
+      "unique": "Unique",
+      "range": "Plage numérique",
+      "accepted": "Valeurs acceptées",
+      "pattern": "Correspond au motif",
+      "freshness": "Fraîcheur"
+    },
+    "severity": {
+      "error": "Faire échouer l'étape",
+      "warn": "Avertir seulement"
+    },
+    "report": {
+      "passed": "Tous les contrôles ont réussi",
+      "failed_one": "{{count}} contrôle a échoué",
+      "failed_other": "{{count}} contrôles ont échoué",
+      "rows_one": "{{count}} ligne",
+      "rows_other": "{{count}} lignes",
+      "warnings_one": "{{count}} avertissement",
+      "warnings_other": "{{count}} avertissements"
+    }
   }
 }

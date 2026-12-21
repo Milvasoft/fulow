@@ -115,6 +115,8 @@ public record RerunWorkflowCommandHandler(IFulowRepositoryBase<Workflow> Workflo
         run.RerunOfRunId = original.Id;
         run.Input = original.Input;
         run.StepJobData = original.StepJobData;
+        run.LogicalDate = original.LogicalDate;
+        run.BackfillId = original.BackfillId;
 
         if (request.FromStepId.HasValue)
             await KeepResultsAsync(run, original, workflow, definition, request.FromStepId.Value, cancellationToken);

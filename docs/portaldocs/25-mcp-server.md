@@ -248,6 +248,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `list_workflows` | Workflows | `WorkflowManagement.List` |
 | `get_workflow` | One workflow with its step graph | `WorkflowManagement.Detail` |
 | `list_workflow_runs` | Workflow runs and their status | `WorkflowManagement.List` |
+| `list_backfills` | Backfills of a workflow and how their slots stand | `WorkflowManagement.Detail` |
 | `get_workflow_run` | One run, steps in order with dependencies by name | `WorkflowManagement.Detail` |
 | `list_activity_logs` | Who changed what, and when | `ActivityLogManagement.List` |
 | `summarize_logs` | Execution log counts by level, category, exception, job and message | `ScheduledJobManagement.Detail` |
@@ -288,6 +289,8 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `set_workflow_active` | Pauses or resumes a workflow without touching its definition | `WorkflowManagement.Update` |
 | `rerun_workflow_run` | Runs a finished run again, from the start or from a step | `WorkflowManagement.Trigger` |
 | `reschedule_workflow_run` | Moves a run triggered for later to another time | `WorkflowManagement.Trigger` |
+| `backfill_workflow` | Runs a workflow for every slot of its schedule in a period; `dryRun` only counts | `WorkflowManagement.Trigger` |
+| `change_backfill` | Pauses, resumes or cancels a backfill, or runs its failed slots again | `WorkflowManagement.Trigger` |
 | `send_workflow_event` | Sends an event to the WaitForEvent steps waiting for it | `WorkflowManagement.Trigger` |
 
 ### Editing

@@ -130,7 +130,7 @@ public partial class WorkflowEngineService
             occurrencesToUpdate.Add(occ);
         }
 
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input, GetRecordedNodes(run));
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, stepDefinitions, workflowEdges, GetTaskStates(run), now, run.Input, GetRecordedNodes(run), run.LogicalDate);
         var waitKeys = GetWaitKeys(run, stepDefinitions, workflowEdges, plan, now);
 
         // Failures nobody handles: steps without an edge from their error port, and nodes that could not be evaluated.
@@ -302,9 +302,9 @@ public partial class WorkflowEngineService
     private static WorkflowExpressionContext CreateExpressionContext(WorkflowRun run, (Dictionary<Guid, WorkflowStepDefinition> Steps, List<WorkflowEdgeDefinition> Edges) definition, DateTime now)
     {
         var tasks = GetTaskStates(run);
-        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now, run.Input, GetRecordedNodes(run));
+        var plan = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps, definition.Edges, tasks, now, run.Input, GetRecordedNodes(run), run.LogicalDate);
 
-        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id), run.Input);
+        return WorkflowRunPlanner.CreateContext(run.Id, run.StartTime, definition.Steps, tasks, id => plan.Nodes.GetValueOrDefault(id), run.Input, run.LogicalDate);
     }
 
     /// <summary>

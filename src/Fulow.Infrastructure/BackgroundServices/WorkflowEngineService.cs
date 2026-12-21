@@ -145,6 +145,7 @@ public partial class WorkflowEngineService(IServiceProvider serviceProvider,
                     try
                     {
                         await CheckCronWorkflowsAsync(stoppingToken);
+                        await CheckBackfillsAsync(stoppingToken);
 
                         if (DateTime.UtcNow - _lastSweep >= TimeSpan.FromSeconds(Math.Max(1, _options.SweepIntervalSeconds)))
                         {

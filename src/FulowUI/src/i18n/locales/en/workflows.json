@@ -147,7 +147,8 @@
       "scheduledTitle": "Scheduled run, not started yet",
       "reschedule": "Reschedule run",
       "view": "View run",
-      "pageInfo": "Page {{page}} of {{pages}} ({{total}} total runs)"
+      "pageInfo": "Page {{page}} of {{pages}} ({{total}} total runs)",
+      "logicalDateTitle": "The time this backfill run is for (run.logicalDate)"
     },
     "compare": {
       "title": "Version {{from}} → version {{to}}",
@@ -1092,5 +1093,61 @@
     "newerRun": "Newer run",
     "pickRun": "Pick a run",
     "runOf": "{{index}} of {{count}}"
+  },
+  "backfill": {
+    "button": "Backfill",
+    "buttonTitle": "Run the workflow for every slot of its schedule in a past period",
+    "title": "Backfill",
+    "intro": "Runs the workflow once for every time its schedule fires in the period, a few runs at a time. Each run reads its slot as run.logicalDate: use it in queries, file paths and API parameters instead of now().",
+    "from": "From",
+    "to": "To",
+    "localTime": "Your local time ({{zone}}).",
+    "schedule": "Schedule",
+    "timeZone": "Time zone",
+    "maxParallel": "Runs at once",
+    "newestFirst": "Newest slot first",
+    "stopOnFailure": "Stop at the first failed run",
+    "preview": "Preview",
+    "start": "Start backfill",
+    "previewCount_one": "{{formatted}} slot",
+    "previewCount_other": "{{formatted}} slots",
+    "previewMore": "…and {{count}} more",
+    "failed": "The backfill could not be started.",
+    "changeFailed": "The backfill could not be changed.",
+    "listTitle": "Backfills",
+    "progress": "Progress",
+    "counts": "{{percent}} of {{total}} · {{succeeded}} succeeded · {{failed}} failed · {{active}} running",
+    "hints": {
+      "from": "First slot time, included.",
+      "to": "Last slot time, included.",
+      "schedule": "The slots come from this schedule. It starts as the workflow's own; change it to backfill at another rhythm.",
+      "scheduleRequired": "The workflow has no schedule: give the one whose slots the backfill runs, for example every day at 02:00.",
+      "timeZone": "The schedule is read in this time zone.",
+      "maxParallel": "How many runs of the backfill may be active at once, 1 to {{max}}. Runs that cannot start yet wait; none is skipped."
+    },
+    "errors": {
+      "period": "Pick the start and the end of the period.",
+      "order": "The end of the period must not be before its start.",
+      "schedule": "Give the schedule whose slots the backfill runs.",
+      "parallel": "Runs at once must be between 1 and {{max}}."
+    },
+    "status": {
+      "running": "Running",
+      "paused": "Paused",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "failed": "Stopped"
+    },
+    "actions": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "cancel": "Cancel the backfill",
+      "retryFailed": "Run the failed slots again"
+    },
+    "confirm": {
+      "cancel": "The backfill stops and its active runs are cancelled. Runs that ended stay.",
+      "retryFailed_one": "The failed slot runs again.",
+      "retryFailed_other": "The {{count}} failed slots run again."
+    }
   }
 }

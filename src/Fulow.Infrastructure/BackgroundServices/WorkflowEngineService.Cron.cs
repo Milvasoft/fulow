@@ -84,6 +84,7 @@ public partial class WorkflowEngineService
                         WorkflowId = workflow.Id,
                         Reason = "Cron schedule",
                         FromSchedule = true,
+                        LogicalDate = slot,
                         Input = workflow.ScheduleInput == null ? null : JsonNode.Parse(workflow.ScheduleInput),
                         ShouldLogActivity = false,
                     };

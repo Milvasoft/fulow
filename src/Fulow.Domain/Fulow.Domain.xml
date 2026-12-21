@@ -4020,6 +4020,90 @@
             <remarks>The tokens are deliberately not copied: an archive has no use for them and they may still be valid.</remarks>
             <param name="session"></param>
         </member>
+        <member name="T:Fulow.Domain.WorkflowBackfillStatus">
+            <summary>Where a backfill stands.</summary>
+        </member>
+        <member name="F:Fulow.Domain.WorkflowBackfillStatus.Running">
+            <summary>Starts runs for its slots, a few at a time.</summary>
+        </member>
+        <member name="F:Fulow.Domain.WorkflowBackfillStatus.Paused">
+            <summary>Starts no more runs until it is resumed; runs already started go on.</summary>
+        </member>
+        <member name="F:Fulow.Domain.WorkflowBackfillStatus.Completed">
+            <summary>Every slot has a run and every run has ended.</summary>
+        </member>
+        <member name="F:Fulow.Domain.WorkflowBackfillStatus.Cancelled">
+            <summary>Stopped by a user; its active runs were cancelled.</summary>
+        </member>
+        <member name="F:Fulow.Domain.WorkflowBackfillStatus.Failed">
+            <summary>Stopped because a run failed and the backfill stops at the first failure.</summary>
+        </member>
+        <member name="T:Fulow.Domain.WorkflowBackfill">
+            <summary>
+            Runs a workflow once for each slot of a past (or future) period: for every time its schedule would have fired between
+            <see cref="P:Fulow.Domain.WorkflowBackfill.From"/> and <see cref="P:Fulow.Domain.WorkflowBackfill.To"/>. Each run reads its slot as <c>run.logicalDate</c>.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.WorkflowBackfill.MaxSlots">
+            <summary>Most slots one backfill may have.</summary>
+        </member>
+        <member name="F:Fulow.Domain.WorkflowBackfill.MaxParallelLimit">
+            <summary>Most runs of a backfill that may be active at once.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.ProjectId">
+            <inheritdoc/>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.WorkflowId">
+            <summary>The workflow it runs.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.From">
+            <summary>First time of the period (UTC), included.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.To">
+            <summary>Last time of the period (UTC), included.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.CronExpression">
+            <summary>The schedule whose slots are run, with seconds: the workflow's own, or one given for the backfill.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.TimeZoneId">
+            <summary>Time zone the schedule is read in.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.MaxParallel">
+            <summary>Most runs active at once.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.NewestFirst">
+            <summary>Whether the newest slot runs first.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.StopOnFailure">
+            <summary>Whether the first failed run stops the backfill.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.Input">
+            <summary>Input of every run, as JSON. Null for none.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.TotalSlots">
+            <summary>How many slots the period has.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.StartedSlots">
+            <summary>How many slots have a run.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.Cursor">
+            <summary>The last slot that got a run. Null before the first.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.Status">
+            <summary>Where it stands.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.Error">
+            <summary>Why it stopped, when it did not complete.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.CreatedBy">
+            <summary>Who started it.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.CreatedAt">
+            <summary>When it was started.</summary>
+        </member>
+        <member name="P:Fulow.Domain.WorkflowBackfill.FinishedAt">
+            <summary>When it completed or stopped.</summary>
+        </member>
         <member name="T:Fulow.Domain.WorkflowTrigger">
             <summary>
             Something that starts runs of a workflow: a webhook (<c>POST /hooks/{token}</c>), or an event trigger of another

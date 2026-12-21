@@ -55,7 +55,7 @@ public record TriggerWorkflowCommandHandler(IFulowRepositoryBase<Workflow> Workf
         DateTime? scheduledAt = request.ExecuteAt.HasValue && request.ExecuteAt.Value.ToUniversalTime() > now ? request.ExecuteAt.Value.ToUniversalTime() : null;
 
         // Tells the caller right away. The engine decides again when the run is due.
-        if (scheduledAt == null && !request.FromSchedule && await _runRepository.CheckOverlapAsync(workflow, now, cancellationToken) is { } overlap)
+        if (scheduledAt == null && !request.FromSchedule && request.BackfillId == null && await _runRepository.CheckOverlapAsync(workflow, now, cancellationToken) is { } overlap)
             return Response<TriggerWorkflowResponse>.Error(default, overlap);
 
         var workflowRun = WorkflowRunFactory.Create(workflow, workflow.Definition, workflow.Version, request.Reason ?? "Manual trigger", now, await JobRepository.GetJobNamesAsync(workflow.Definition, cancellationToken));
@@ -65,6 +65,8 @@ public record TriggerWorkflowCommandHandler(IFulowRepositoryBase<Workflow> Workf
         workflowRun.ScheduledAt = scheduledAt;
         workflowRun.TriggerId = request.TriggerId;
         workflowRun.TriggerDepth = request.TriggerDepth;
+        workflowRun.LogicalDate = request.LogicalDate;
+        workflowRun.BackfillId = request.BackfillId;
         workflowRun.NextEvaluationAt = scheduledAt ?? now;
 
         await _runRepository.AddAsync(workflowRun, cancellationToken: cancellationToken);

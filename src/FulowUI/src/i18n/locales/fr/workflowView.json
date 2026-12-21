@@ -93,7 +93,15 @@
     "panelTitle": "Détails de l’étape",
     "port": "Sortie prise",
     "loopNote": "{{done}} éléments sur {{total}} sont terminés ; ils sont listés sous les étapes.",
-    "output": "Sortie"
+    "output": "Sortie",
+    "outputView": {
+      "label": "Afficher la sortie en",
+      "table": "Tableau",
+      "list": "Liste",
+      "rows_one": "{{count}} ligne",
+      "rows_other": "{{count}} lignes",
+      "someRows": "{{shown}} premières lignes sur {{count}} ; le CSV les contient toutes."
+    }
   },
   "items": {
     "title": "Éléments de la boucle · {{step}}",

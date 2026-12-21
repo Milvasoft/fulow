@@ -26,7 +26,7 @@ import { isScheduledForLater } from './runSchedule'
 import RunTimeline from './RunTimeline'
 import WorkflowCanvas from './WorkflowCanvas'
 import { useModal } from '../../hooks/useModal'
-import JsonView from '../../components/JsonView'
+import StepOutputView from './StepOutputView'
 import { formatDate, formatDurationMs, parseApiInstant } from '../../utils/dateUtils'
 import { formatTimeIntl } from '../../i18n/format'
 import TableActions, { ActionButton } from '../../components/TableActions'
@@ -894,7 +894,7 @@ function WorkflowRunDetail({ embedded = false }) {
                 {selectedRun?.outputData && (
                   <div>
                     <div className="wv-label">{tv('run.output')}</div>
-                    <JsonView key={selectedRun.id} data={selectedRun.outputData} name="output" maxHeight={360} collapsible />
+                    <StepOutputView key={selectedRun.id} output={selectedRun.outputData} fileName={selectedStep?.key || 'output'} />
                   </div>
                 )}
               </>

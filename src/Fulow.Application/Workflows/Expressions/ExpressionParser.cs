@@ -68,7 +68,7 @@ internal sealed class ExpressionParser
         ["kv"] = (1, 2),
     };
 
-    private static readonly string[] _runFields = ["id", "startedAt"];
+    private static readonly string[] _runFields = ["id", "startedAt", "logicalDate"];
     private static readonly string[] _stepFields = ["result", "status", "error"];
 
     private static readonly string[][] _binaryLevels =

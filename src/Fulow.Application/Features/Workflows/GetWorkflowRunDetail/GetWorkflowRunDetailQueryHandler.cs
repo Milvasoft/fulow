@@ -192,6 +192,8 @@ public class GetWorkflowRunDetailQueryHandler(IFulowRepositoryBase<WorkflowRun> 
             TriggerReason = run.TriggerReason,
             ScheduledAt = run.ScheduledAt,
             RerunOfRunId = run.RerunOfRunId,
+            LogicalDate = run.LogicalDate,
+            BackfillId = run.BackfillId,
             IsTest = run.IsTest,
             ParentRunId = run.ParentRunId,
             ParentStepId = run.ParentStepId,

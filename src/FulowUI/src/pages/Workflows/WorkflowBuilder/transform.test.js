@@ -75,3 +75,38 @@ describe('transform', () => {
     expect(transformSummary({ mode: 'map', source: 'steps.a.result', fields: [{}, {}] })).toBe('map · steps.a.result · 2')
   })
 })
+
+describe('quality mode', () => {
+  const quality = (checks) => ({ mode: 'quality', source: 'steps.load.result.rows', checks })
+
+  it('starts with a row count check', () => {
+    expect(switchMode({ source: 'steps.a.result' }, 'quality')).toEqual({ mode: 'quality', source: 'steps.a.result', checks: [{ kind: 'rowCount', min: 1, severity: 'error' }] })
+  })
+
+  it('accepts complete checks', () => {
+    expect(transformProblem(quality([
+      { kind: 'rowCount', min: 1 },
+      { kind: 'notNull', field: 'id' },
+      { kind: 'range', field: 'amount', min: 0, max: '100' },
+      { kind: 'accepted', field: 'status', values: ['paid'] },
+      { kind: 'pattern', field: 'email', pattern: '@' },
+      { kind: 'freshness', field: 'created', maxAgeMinutes: 60 },
+    ]))).toBeNull()
+  })
+
+  it('names what a check misses', () => {
+    expect(transformProblem(quality([]))?.key).toBe('qualityEmpty')
+    expect(transformProblem(quality([{ kind: 'x' }]))?.key).toBe('qualityKind')
+    expect(transformProblem(quality([{ kind: 'unique' }]))?.key).toBe('qualityField')
+    expect(transformProblem(quality([{ kind: 'rowCount' }]))?.key).toBe('qualityBounds')
+    expect(transformProblem(quality([{ kind: 'range', field: 'a', min: 5, max: 1 }]))?.key).toBe('qualityBounds')
+    expect(transformProblem(quality([{ kind: 'range', field: 'a', min: 'x' }]))?.key).toBe('qualityNumber')
+    expect(transformProblem(quality([{ kind: 'accepted', field: 'a', values: [] }]))?.key).toBe('qualityValues')
+    expect(transformProblem(quality([{ kind: 'pattern', field: 'a' }]))?.key).toBe('qualityPattern')
+    expect(transformProblem(quality([{ kind: 'freshness', field: 'a' }]))?.key).toBe('qualityAge')
+  })
+
+  it('summarises the number of checks', () => {
+    expect(transformSummary(quality([{ kind: 'notNull', field: 'id' }]))).toBe('quality · steps.load.result.rows · 1')
+  })
+})

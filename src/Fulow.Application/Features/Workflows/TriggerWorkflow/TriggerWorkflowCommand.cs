@@ -48,6 +48,18 @@ public record TriggerWorkflowCommand : ICommand<TriggerWorkflowResponse>
     public bool FromSchedule { get; set; }
 
     /// <summary>
+    /// The time the run is for: the schedule slot or the backfill slot. Expressions read it as <c>run.logicalDate</c>.
+    /// </summary>
+    [JsonIgnore]
+    public DateTime? LogicalDate { get; set; }
+
+    /// <summary>
+    /// The backfill that starts the run. Its runs never skip one another: one that cannot start yet waits.
+    /// </summary>
+    [JsonIgnore]
+    public Guid? BackfillId { get; set; }
+
+    /// <summary>
     /// The event trigger that starts the run.
     /// </summary>
     [JsonIgnore]

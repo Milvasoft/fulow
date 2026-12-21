@@ -20,8 +20,10 @@ public sealed record WorkflowStepData(WorkflowStepStatus? Status, string Result 
 /// <param name="startedAt">When the run started.</param>
 /// <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
 /// <param name="input">Input of the run as JSON; null when it has none.</param>
-public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, Func<string, WorkflowStepData> steps, string input = null)
+/// <param name="logicalDate">The time the run is for (schedule or backfill slot); null reads the start time.</param>
+public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, Func<string, WorkflowStepData> steps, string input = null, DateTime? logicalDate = null)
 {
+    private readonly DateTime? _logicalDate = logicalDate;
     private readonly Guid _runId = runId;
     private readonly DateTime? _startedAt = startedAt;
     private readonly Func<string, WorkflowStepData> _steps = steps;
@@ -34,7 +36,7 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
     /// </summary>
     /// <param name="item">The item as JSON.</param>
     /// <param name="index">Its position in the list, from 0.</param>
-    public WorkflowExpressionContext WithItem(string item, int index) => new(_runId, _startedAt, _steps, _input) { _item = item, _index = index };
+    public WorkflowExpressionContext WithItem(string item, int index) => new(_runId, _startedAt, _steps, _input, _logicalDate) { _item = item, _index = index };
 
     /// <summary>
     /// The context for a template, with the steps it refers to.
@@ -72,6 +74,9 @@ public sealed class WorkflowExpressionContext(Guid runId, DateTime? startedAt, F
 
             if (_startedAt is DateTime startedAt)
                 writer.WriteString("startedAt", startedAt.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
+
+            if ((_logicalDate ?? _startedAt) is DateTime logical)
+                writer.WriteString("logicalDate", logical.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
 
             writer.WriteEndObject();
             writer.WriteStartObject("steps");

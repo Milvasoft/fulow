@@ -147,7 +147,8 @@
       "scheduledTitle": "Zamanlanmış çalıştırma, henüz başlamadı",
       "reschedule": "Çalıştırmayı yeniden zamanla",
       "view": "Çalıştırmayı görüntüle",
-      "pageInfo": "Sayfa {{page}} / {{pages}} (toplam {{total}} çalıştırma)"
+      "pageInfo": "Sayfa {{page}} / {{pages}} (toplam {{total}} çalıştırma)",
+      "logicalDateTitle": "Bu backfill çalışmasının ait olduğu zaman (run.logicalDate)"
     },
     "compare": {
       "title": "Sürüm {{from}} → sürüm {{to}}",
@@ -1092,5 +1093,61 @@
     "newerRun": "Sonraki çalıştırma",
     "pickRun": "Çalıştırma seç",
     "runOf": "{{index}} / {{count}}"
+  },
+  "backfill": {
+    "button": "Backfill",
+    "buttonTitle": "Akışı geçmiş bir dönemde zamanlamasının her slotu için çalıştır",
+    "title": "Backfill",
+    "intro": "Akış, dönem içinde zamanlamasının tetiklendiği her an için bir kez çalışır, birkaçı aynı anda. Her çalışma kendi slotunu run.logicalDate olarak okur: sorgularda, dosya yollarında ve API parametrelerinde now() yerine bunu kullan.",
+    "from": "Başlangıç",
+    "to": "Bitiş",
+    "localTime": "Yerel saatin ({{zone}}).",
+    "schedule": "Zamanlama",
+    "timeZone": "Saat dilimi",
+    "maxParallel": "Aynı anda çalışma",
+    "newestFirst": "En yeni slot önce",
+    "stopOnFailure": "İlk başarısız çalışmada dur",
+    "preview": "Önizle",
+    "start": "Backfill'i başlat",
+    "previewCount_one": "{{formatted}} slot",
+    "previewCount_other": "{{formatted}} slot",
+    "previewMore": "…ve {{count}} tane daha",
+    "failed": "Backfill başlatılamadı.",
+    "changeFailed": "Backfill değiştirilemedi.",
+    "listTitle": "Backfill'ler",
+    "progress": "İlerleme",
+    "counts": "{{total}} slotun {{percent}} kadarı · {{succeeded}} başarılı · {{failed}} başarısız · {{active}} çalışıyor",
+    "hints": {
+      "from": "İlk slotun zamanı, dahil.",
+      "to": "Son slotun zamanı, dahil.",
+      "schedule": "Slotlar bu zamanlamadan çıkar. Akışın kendi zamanlamasıyla başlar; başka bir ritimle doldurmak için değiştir.",
+      "scheduleRequired": "Akışın zamanlaması yok: backfill'in slotlarını alacağı zamanlamayı ver, örneğin her gün 02:00.",
+      "timeZone": "Zamanlama bu saat diliminde okunur.",
+      "maxParallel": "Backfill'in aynı anda en çok kaç çalışması olabilir, 1 ile {{max}} arası. Henüz başlayamayan çalışmalar bekler, hiçbiri atlanmaz."
+    },
+    "errors": {
+      "period": "Dönemin başlangıcını ve bitişini seç.",
+      "order": "Dönemin bitişi başlangıcından önce olamaz.",
+      "schedule": "Backfill'in slotlarını alacağı zamanlamayı ver.",
+      "parallel": "Aynı anda çalışma 1 ile {{max}} arasında olmalı."
+    },
+    "status": {
+      "running": "Çalışıyor",
+      "paused": "Duraklatıldı",
+      "completed": "Tamamlandı",
+      "cancelled": "İptal edildi",
+      "failed": "Durdu"
+    },
+    "actions": {
+      "pause": "Duraklat",
+      "resume": "Sürdür",
+      "cancel": "Backfill'i iptal et",
+      "retryFailed": "Başarısız slotları yeniden çalıştır"
+    },
+    "confirm": {
+      "cancel": "Backfill durur ve etkin çalışmaları iptal edilir. Biten çalışmalar kalır.",
+      "retryFailed_one": "Başarısız slot yeniden çalışır.",
+      "retryFailed_other": "Başarısız {{count}} slot yeniden çalışır."
+    }
   }
 }

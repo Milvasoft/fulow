@@ -62,9 +62,22 @@ public class PreviewTransformQueryHandler : IInterceptable, IQueryHandler<Previe
 
         try
         {
+            var document = request.Sample.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? "{}" : request.Sample.GetRawText();
+
+            if (WorkflowTransform.IsQuality(request.Config))
+            {
+                var quality = WorkflowDataQuality.Run(request.Config, document, DateTime.UtcNow);
+
+                // The report is the answer whether or not the checks pass; the error says the step would fail.
+                preview.Result = JsonNode.Parse(quality.Result);
+                preview.Error = quality.Error;
+                preview.DurationMs = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+
+                return Task.FromResult(Response<TransformPreviewDto>.Success(preview));
+            }
+
             preview.Expression = WorkflowTransform.BuildExpression(request.Config);
 
-            var document = request.Sample.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null ? "{}" : request.Sample.GetRawText();
             var result = WorkflowTransform.Evaluate(preview.Expression, document);
 
             preview.Result = result == null ? null : JsonNode.Parse(result);

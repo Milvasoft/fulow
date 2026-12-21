@@ -7,13 +7,15 @@
     "jsonata": "JSONata 式",
     "filter": "フィルター",
     "map": "マップ",
-    "aggregate": "集計"
+    "aggregate": "集計",
+    "quality": "データ品質チェック"
   },
   "modeHints": {
     "jsonata": "input、run、steps.<key>.result に対する任意の JSONata 式。",
     "filter": "リストのうち条件を満たす項目を残します。",
     "map": "リストの各項目を、指定したフィールドを持つオブジェクトにします。",
-    "aggregate": "リストの項目を数え、合計し、または一覧にします。グループごとにもできます。"
+    "aggregate": "リストの項目を数え、合計し、または一覧にします。グループごとにもできます。",
+    "quality": "行のリスト (クエリ結果やファイル) をチェックし、エラーのチェックが失敗するとステップを失敗させます。不正なデータはロード前に止まります。レポートがステップの結果になります。"
   },
   "editor": {
     "mode": "モード",
@@ -86,9 +88,54 @@
     "aggregateFunction": "「{{name}}」: 集計 {{n}} の関数が不明です。",
     "aggregateField": "「{{name}}」: 集計 {{n}}（{{fn}}）にはフィールドのパスが必要です。",
     "groupBy": "「{{name}}」: グループ化がパスではありません。",
-    "groupByTaken": "「{{name}}」: {{field}} はグループ化の列名です。集計に別の名前を付けてください。"
+    "groupByTaken": "「{{name}}」: {{field}} はグループ化の列名です。集計に別の名前を付けてください。",
+    "qualityEmpty": "「{{name}}」にチェックがありません。",
+    "qualityKind": "「{{name}}」: チェック {{n}} の種類が不明です。",
+    "qualityField": "「{{name}}」: チェック {{n}} にフィールドのパスがありません。",
+    "qualityNumber": "「{{name}}」: チェック {{n}}: 最小と最大は数値にしてください。",
+    "qualityBounds": "「{{name}}」: チェック {{n}} には最小、最大、または両方が必要です (最小は最大以下)。",
+    "qualityValues": "「{{name}}」: チェック {{n}} に許可する値がありません。",
+    "qualityPattern": "「{{name}}」: チェック {{n}} にパターンがありません。",
+    "qualityAge": "「{{name}}」: チェック {{n}} には最大経過時間 (分) が必要です。"
   },
   "flowNode": {
     "incomplete": "未設定"
+  },
+  "quality": {
+    "checks": "チェック",
+    "checksHint": "各チェックはリストの行を読みます。失敗したエラーチェックはステップを失敗させ、エラーポートに進みます。警告は報告のみです。",
+    "addCheck": "チェックを追加",
+    "kindOf": "チェック {{n}}",
+    "fieldOf": "フィールド {{n}}",
+    "minOf": "最小 {{n}}",
+    "maxOf": "最大 {{n}}",
+    "valuesOf": "許可する値 {{n}}",
+    "patternOf": "パターン {{n}}",
+    "maxAgeOf": "最大経過分 {{n}}",
+    "severityOf": "重要度 {{n}}",
+    "min": "最小",
+    "max": "最大",
+    "kinds": {
+      "rowCount": "行数",
+      "notNull": "空でない",
+      "unique": "一意",
+      "range": "数値の範囲",
+      "accepted": "許可する値",
+      "pattern": "パターンに一致",
+      "freshness": "鮮度"
+    },
+    "severity": {
+      "error": "ステップを失敗させる",
+      "warn": "警告のみ"
+    },
+    "report": {
+      "passed": "すべてのチェックに合格",
+      "failed_one": "{{count}} 件のチェックが失敗",
+      "failed_other": "{{count}} 件のチェックが失敗",
+      "rows_one": "{{count}} 行",
+      "rows_other": "{{count}} 行",
+      "warnings_one": "警告 {{count}} 件",
+      "warnings_other": "警告 {{count}} 件"
+    }
   }
 }

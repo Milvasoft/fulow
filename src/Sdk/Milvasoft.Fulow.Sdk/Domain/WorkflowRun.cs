@@ -83,6 +83,17 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
     public Guid? RerunOfRunId { get; set; }
 
     /// <summary>
+    /// The time the run is for (UTC): the schedule slot of a cron run, the slot of a backfill run. Expressions read it as
+    /// <c>run.logicalDate</c>; a run without one reads its start time there.
+    /// </summary>
+    public DateTime? LogicalDate { get; set; }
+
+    /// <summary>
+    /// The backfill that started the run. Null for runs started otherwise.
+    /// </summary>
+    public Guid? BackfillId { get; set; }
+
+    /// <summary>
     /// When the alert about the missed deadline was raised. See <see cref="Workflow.DeadlineSeconds"/>.
     /// </summary>
     public DateTime? DeadlineAlertedAt { get; set; }
@@ -218,6 +229,8 @@ public class WorkflowRun : CreationAuditableEntity<Guid>, IProjectScoped
             DurationMs = r.DurationMs,
             TriggerReason = r.TriggerReason,
             RerunOfRunId = r.RerunOfRunId,
+            LogicalDate = r.LogicalDate,
+            BackfillId = r.BackfillId,
             ParentRunId = r.ParentRunId,
             IsTest = r.IsTest,
             CreatedAt = r.CreatedAt,

@@ -15,7 +15,7 @@
 | ForEach | Runs the steps in its box (or a workflow) per list item, some at a time | no |
 | TryCatch | Runs its box as one block; on failure goes on through `error` | no |
 | Agent | A model that uses jobs, workflows and MCP tools until it answers | no |
-| Transform | Reshapes earlier results (JSONata, Filter, Map, Aggregate) | no |
+| Transform | Reshapes earlier results (JSONata, Filter, Map, Aggregate), or checks rows with `mode: "quality"` (`checks`: rowCount, notNull, unique, range, accepted, pattern, freshness; `severity` error fails the step, warn reports) | no |
 | File | Reads CSV/Excel/JSON into rows or writes rows to a file | no |
 | KvStore | Reads, sets, calculates or deletes a key/value entry | no |
 | Knowledge | Adds to, searches or deletes from a knowledge base | no |
@@ -57,7 +57,7 @@ By hand: `trigger_workflow`. Pages: `event-triggers`, `workflow-endpoints`, `for
 
 Inside `{{ ... }}` in step input and configuration:
 
-- Roots: `input`, `steps.<key>.result`, `steps.<key>.status`, `steps.<key>.error`, `run.id`, `run.startedAt`, `item`, `index`.
+- Roots: `input`, `steps.<key>.result`, `steps.<key>.status`, `steps.<key>.error`, `run.id`, `run.startedAt`, `run.logicalDate` (the slot a scheduled or backfill run is for; otherwise the start time: use it instead of `now()` for period loads), `item`, `index`.
 - Paths: `.name`, `["name"]`, `[0]`, `[-1]`, `[*]`, `[?(expr)]`.
 - Operators: `== != > >= < <=`, `&& || !`, `+ - * / %`, `??`, `a ? b : c`.
 - Functions: text (`lower`, `upper`, `trim`, `replace`, `split`, `join`, `contains`, `substring`), lists (`length`, `first`, `last`, `map`, `filter`, `sum`, `min`, `max`, `avg`, `sort`, `unique`, `keys`, `values`), conversion (`toJson`, `fromJson`, `toNumber`, `toString`, `default`, `base64`, `sha256`), time (`now`, `formatDate`, `addSeconds`), `uuid`.

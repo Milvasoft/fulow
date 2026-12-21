@@ -4,6 +4,7 @@ using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Fulow.Application.Dtos.WorkflowDtos;
+using Fulow.Application.Features.Workflows.Backfills;
 using Fulow.Application.Features.Workflows.CancelWorkflow;
 using Fulow.Application.Features.Workflows.RescheduleWorkflowRun;
 using Fulow.Application.Features.Workflows.CreateWorkflow;
@@ -154,6 +155,28 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
     [HttpPost("runs/rerun")]
     public Task<Response<TriggerWorkflowResponse>> RerunWorkflowAsync(RerunWorkflowCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Starts a backfill: runs the workflow once for every slot of its schedule in a period. With dryRun only the slots are
+    /// worked out.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("workflow/backfills")]
+    public Task<Response<WorkflowBackfillDto>> CreateBackfillAsync(CreateWorkflowBackfillCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Gets the backfills of a workflow, newest first, with where their runs stand.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpGet("workflow/backfills")]
+    public Task<Response<List<WorkflowBackfillDto>>> GetBackfillsAsync([FromQuery] GetWorkflowBackfillListQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Pauses, resumes or cancels a backfill, or runs its failed slots again.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
+    [HttpPost("workflow/backfills/change")]
+    public Task<Response<WorkflowBackfillDto>> ChangeBackfillAsync(ChangeWorkflowBackfillCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Gets workflow runs with optional workflow filter.

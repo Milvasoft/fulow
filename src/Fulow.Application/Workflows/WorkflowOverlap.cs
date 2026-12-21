@@ -50,6 +50,13 @@ public static class WorkflowOverlap
                     continue;
                 }
 
+                // A backfill sets how many of its runs are active itself; one that has to wait for a slot is never dropped.
+                if (run.BackfillId != null)
+                {
+                    waiting.Add(run.Id);
+                    continue;
+                }
+
                 switch (workflow.OverlapPolicy)
                 {
                     case WorkflowOverlapPolicy.Queue:

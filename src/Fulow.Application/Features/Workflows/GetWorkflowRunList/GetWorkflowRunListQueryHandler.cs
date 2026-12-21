@@ -2,6 +2,7 @@ using Fulow.Application.Dtos.WorkflowDtos;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
+using Milvasoft.Core.Helpers;
 using System.Linq.Expressions;
 
 namespace Fulow.Application.Features.Workflows.GetWorkflowRunList;
@@ -22,6 +23,9 @@ public class GetWorkflowRunListQueryHandler(IFulowRepositoryBase<WorkflowRun> ru
         // (a child run with its own definition) belongs to the run of that step and is opened from it.
         if (request.WorkflowId.HasValue)
             predicate = r => r.WorkflowId == request.WorkflowId.Value && !(r.ParentRunId != null && r.TestDefinition != null);
+
+        if (request.BackfillId is Guid backfillId)
+            predicate = predicate == null ? r => r.BackfillId == backfillId : predicate.Append(r => r.BackfillId == backfillId, ExpressionType.AndAlso);
 
         var response = await _runRepository.GetAllAsync(request, condition: predicate, projection: WorkflowRunListDto.Projection, cancellationToken: cancellationToken);
 

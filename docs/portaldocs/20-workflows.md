@@ -507,6 +507,42 @@ Aggregate puts the group in a column named after the last part of `groupBy` (`ci
 - Limits: the expression up to 16 KB, the document it reads up to 4 MB, the result up to 1 MB, 2 seconds and a nesting depth of 200.
 - The configuration and the expression are checked when the workflow is saved. **Test with sample input** in the builder runs it on the server against the data of the last run: `POST /api/v1/workflows/transforms/preview` `{ config, sample }` answers `{ expression, result, error, durationMs }`.
 
+### Data Quality Checks
+
+The `quality` mode checks the rows an earlier step returned (a query result, a parsed file, an API list) and stops the run before bad data goes further. It does not change the rows; its result is a report.
+
+```json
+{
+  "mode": "quality",
+  "source": "steps.load.result.rows",
+  "checks": [
+    { "kind": "rowCount", "min": 1 },
+    { "kind": "notNull", "field": "customer_id" },
+    { "kind": "unique", "field": "order_id" },
+    { "kind": "range", "field": "amount", "min": 0 },
+    { "kind": "accepted", "field": "status", "values": ["paid", "refunded"] },
+    { "kind": "pattern", "field": "email", "pattern": "^[^@]+@[^@]+$", "severity": "warn" },
+    { "kind": "freshness", "field": "created_at", "maxAgeMinutes": 1440 }
+  ]
+}
+```
+
+| Kind | Passes when |
+|------|-------------|
+| `rowCount` | the number of rows is between `min` and `max` (either may be left out) |
+| `notNull` | every row has a value in `field`; an empty text counts as missing |
+| `unique` | no two rows share a value in `field` |
+| `range` | the value is a number (or numeric text) between `min` and `max` |
+| `accepted` | the value is one of `values` |
+| `pattern` | the value matches the regular expression `pattern` |
+| `freshness` | the newest date in `field` is at most `maxAgeMinutes` old, measured when the step runs |
+
+A missing value fails only `notNull`; the other field checks skip it. A check of `severity` `error` (the default) that fails fails the step, which takes its `error` port with a message naming the checks; `warn` only reports. Either way the step's result is the report: `{ passed, rows, failed, warnings, checks: [{ name, kind, field, severity, passed, failing, samples: [{ row, value }], message }] }`, with up to five failing rows per check. A check's `name` defaults to its kind and field. **Test with sample input** shows the report; on the run page the report is shown above the step's output.
+
+### Output as a Table
+
+On the run page, a step whose output holds a list of rows (a query result, a parsed file, `rows` of an API answer) shows it as a table, up to 200 rows, with **CSV** to download all of them. **JSON** switches back to the raw output; when an output holds several lists, the bar picks one.
+
 ---
 
 ## File Nodes
@@ -642,7 +678,7 @@ The answer has `value`, `type` (`string`, `number`, `boolean`, `object`, `array`
 
 | Part | Available |
 |------|-----------|
-| Roots | `input`, `steps.<key>.result`, `steps.<key>.status`, `steps.<key>.error`, `run.id`, `run.startedAt`, `item`, `index` |
+| Roots | `input`, `steps.<key>.result`, `steps.<key>.status`, `steps.<key>.error`, `run.id`, `run.startedAt`, `run.logicalDate`, `item`, `index` |
 | Paths | `.name`, `["name"]`, `[0]`, `[-1]`, `[*]`, `[?(expression)]` |
 | Operators | `== != > >= < <=`, `&&`, `\|\|`, `!`, `+ - * / %`, `??`, `condition ? a : b` |
 | Text | `length`, `lower`, `upper`, `trim`, `replace`, `split`, `join`, `contains`, `startsWith`, `endsWith`, `substring` |
@@ -900,6 +936,34 @@ Set a **Cron Expression** on the workflow. The engine automatically triggers the
 ```
 
 > Uses the 6-field cron format (seconds included). See [Core Concepts — Cron Expressions](03-core-concepts.md#cron-expressions) for full reference.
+
+### Backfill
+
+A backfill runs the workflow once for every time its schedule fires in a past (or future) period: every day of last month, every hour of a week that has to be loaded again. Each run reads the time it is for as `run.logicalDate`, so a query or path written with it loads that slot, not today:
+
+```sql
+SELECT * FROM orders
+WHERE created_at >= '{{ run.logicalDate }}'::timestamptz - interval '1 day'
+  AND created_at <  '{{ run.logicalDate }}'::timestamptz
+```
+
+Use `run.logicalDate` instead of `now()` in every step that reads or writes data for a period; a scheduled run gets its slot as its logical date too, and any other run its start time, so the same workflow serves the schedule, a backfill and a manual run.
+
+On the workflow page, **Backfill** asks for:
+
+| Field | Meaning |
+|-------|---------|
+| From, To | The period. A slot on either end is included. |
+| Schedule, Time zone | Where the slots come from: the workflow's own schedule by default; give another to backfill at a different rhythm, or one at all when the workflow has none. |
+| Runs at once | How many runs of the backfill may be active at the same time, 1 to 20. |
+| Newest slot first | Starts from the end of the period. |
+| Stop at the first failed run | Stops starting slots when a run fails. |
+
+**Preview** counts the slots and lists the first ones; a backfill has at most 1,000. The input is the workflow's schedule input. Backfill runs never skip and never cancel each other or a running run: whatever the overlap policy, a slot that cannot start yet waits.
+
+The Runs tab lists the backfills of the workflow with their progress. **Pause** stops starting new slots (running ones finish), **Resume** goes on, **Cancel** stops it and cancels its active runs, and **Run the failed slots again** reruns every slot whose last run failed. A slot counts by its latest run, so a slot that failed and then succeeded on a rerun counts as succeeded. A backfill pauses itself, with the reason, when its workflow is turned off or a run cannot be started.
+
+API (Trigger permission to start and change, Detail to list): `POST /api/v1/workflows/workflow/backfills` with `workflowId`, `from`, `to` and optionally `cronExpression`, `timeZoneId`, `maxParallel`, `newestFirst`, `stopOnFailure`, `input` and `dryRun` (only counts); `GET /api/v1/workflows/workflow/backfills?workflowId=…`; `POST /api/v1/workflows/workflow/backfills/change` with `id` and `action` (`0` pause, `1` resume, `2` cancel, `3` run the failed slots again). The runs list takes a `backfillId` filter. MCP tools: `backfill_workflow` (with `dryRun`), `list_backfills`, `change_backfill`.
 
 ---
 

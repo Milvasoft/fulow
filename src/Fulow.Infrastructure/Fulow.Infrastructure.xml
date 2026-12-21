@@ -1072,6 +1072,9 @@
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService">
             <content>
+            Starting the runs of backfills.
+            </content>
+            <content>
             Child runs: sub-workflows and the items of loops.
             </content>
             <content>
@@ -1105,6 +1108,12 @@
             <content>
             The step rows of a run, their payloads and the key-value steps.
             </content>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CheckBackfillsAsync(System.Threading.CancellationToken)">
+            <summary>
+            Starts runs for the next slots of every running backfill, up to its limit of active runs, and ends backfills whose
+            runs are all done.
+            </summary>
         </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ChildLaunches">
             <summary>

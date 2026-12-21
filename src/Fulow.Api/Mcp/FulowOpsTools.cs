@@ -3,6 +3,7 @@ using Fulow.Application.Features.Dashboard.GetDashboard;
 using Fulow.Application.Features.Workers.DeleteWorker;
 using Fulow.Application.Features.Workers.GetWorkerDetail;
 using Fulow.Application.Features.Workers.GetWorkerList;
+using Fulow.Application.Features.Workflows.Backfills;
 using Fulow.Application.Features.Workflows.CancelWorkflow;
 using Fulow.Application.Features.Workflows.RerunWorkflow;
 using Fulow.Application.Features.Workflows.WorkflowEvents;
@@ -252,6 +253,86 @@ public class FulowOpsTools(IMediator mediator, McpPermissionGuard guard)
             throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to run the workflow again.");
 
         return new { run = response.Data, message = "Workflow triggered. Use list_workflow_runs to follow its progress." };
+    }
+
+    /// <summary>
+    /// Starts a backfill of a workflow.
+    /// </summary>
+    [McpServerTool(Name = "backfill_workflow")]
+    [Description("Runs a workflow once for every slot of its schedule between two times, for example every day of last month, a few runs at a time. Each run reads its slot as run.logicalDate (use it in SQL filters, file paths and API parameters instead of now()). Call it first with dryRun true to see how many slots there are and the first ones; starting it has real side effects - confirm with the user before calling it without dryRun. Requires the workflow trigger permission.")]
+    public async Task<object> BackfillWorkflowAsync(
+        [Description("The workflow's GUID id.")] Guid workflowId,
+        [Description("First time of the period, ISO 8601 UTC, included.")] DateTime from,
+        [Description("Last time of the period, ISO 8601 UTC, included.")] DateTime to,
+        [Description("Cron expression with seconds (6 fields) whose slots are run, e.g. '0 0 2 * * *' for every day at 02:00. Omit to use the workflow's own schedule.")] string cronExpression = null,
+        [Description("IANA time zone of the schedule. Omit to use the workflow's.")] string timeZoneId = null,
+        [Description("Most runs active at once, 1 to 20. Default 1.")] int maxParallel = 1,
+        [Description("true runs the newest slot first.")] bool newestFirst = false,
+        [Description("true stops the backfill at the first failed run.")] bool stopOnFailure = false,
+        [Description("Input of every run, as a JSON object. Omit to use the workflow's schedule input.")] JsonNode input = null,
+        [Description("true only works out the slots; nothing is started.")] bool dryRun = false,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
+
+        var response = await _mediator.Send(new CreateWorkflowBackfillCommand
+        {
+            WorkflowId = workflowId,
+            From = from,
+            To = to,
+            CronExpression = cronExpression,
+            TimeZoneId = timeZoneId,
+            MaxParallel = maxParallel,
+            NewestFirst = newestFirst,
+            StopOnFailure = stopOnFailure,
+            Input = input,
+            DryRun = dryRun,
+        }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to start the backfill.");
+
+        return new { backfill = response.Data, message = response.Messages?.FirstOrDefault()?.Message };
+    }
+
+    /// <summary>
+    /// Lists the backfills of a workflow.
+    /// </summary>
+    [McpServerTool(Name = "list_backfills", ReadOnly = true)]
+    [Description("Lists the backfills of a workflow (or of the whole project), newest first, with how many slots succeeded, failed, were cancelled or are still running. To see the runs of one backfill, call list_workflow_runs and look for its backfillId.")]
+    public async Task<object> ListBackfillsAsync(
+        [Description("The workflow's GUID id. Omit for every workflow of the project.")] Guid? workflowId = null,
+        [Description("Most backfills to return, 1 to 100. Default 20.")] int take = 20,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Detail);
+
+        var response = await _mediator.Send(new GetWorkflowBackfillListQuery { WorkflowId = workflowId, Take = take }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to list the backfills.");
+
+        return response.Data;
+    }
+
+    /// <summary>
+    /// Pauses, resumes or cancels a backfill, or runs its failed slots again.
+    /// </summary>
+    [McpServerTool(Name = "change_backfill")]
+    [Description("Changes a backfill: Pause (no more runs start; started runs go on), Resume, Cancel (stops it and cancels its active runs) or RetryFailed (runs again every slot whose latest run failed). Cancel and RetryFailed have real side effects - confirm with the user first. Requires the workflow trigger permission.")]
+    public async Task<object> ChangeBackfillAsync(
+        [Description("The backfill's GUID id.")] Guid backfillId,
+        [Description("Pause, Resume, Cancel or RetryFailed.")] WorkflowBackfillAction action,
+        CancellationToken cancellationToken = default)
+    {
+        _guard.Require(PermissionCatalog.WorkflowManagement.Trigger);
+
+        var response = await _mediator.Send(new ChangeWorkflowBackfillCommand { Id = backfillId, Action = action }, cancellationToken);
+
+        if (!response.IsSuccess)
+            throw new McpException(response.Messages?.FirstOrDefault()?.Message ?? "Failed to change the backfill.");
+
+        return response.Data;
     }
 
     /// <summary>

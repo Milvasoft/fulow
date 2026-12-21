@@ -7,13 +7,15 @@
     "jsonata": "JSONata ifadesi",
     "filter": "Filtre",
     "map": "Eşleme",
-    "aggregate": "Toplama"
+    "aggregate": "Toplama",
+    "quality": "Veri kalitesi kontrolleri"
   },
   "modeHints": {
     "jsonata": "input, run ve steps.<key>.result üzerinde herhangi bir JSONata ifadesi.",
     "filter": "Listenin koşulları sağlayan öğelerini tutar.",
     "map": "Listenin her öğesini belirttiğiniz alanlardan oluşan bir nesneye çevirir.",
-    "aggregate": "Listenin öğelerini sayar, toplar ya da listeler; isterseniz grup grup."
+    "aggregate": "Listenin öğelerini sayar, toplar ya da listeler; isterseniz grup grup.",
+    "quality": "Bir satır listesini (sorgu sonucu, dosya) denetler; hata düzeyindeki bir kontrol geçmezse adım başarısız olur, böylece bozuk veri yüklenmeden durur. Rapor adımın sonucudur."
   },
   "editor": {
     "mode": "Mod",
@@ -86,9 +88,54 @@
     "aggregateFunction": "\"{{name}}\": {{n}}. toplamanın fonksiyonu bilinmiyor.",
     "aggregateField": "\"{{name}}\": {{n}}. toplama ({{fn}}) bir alan yolu ister.",
     "groupBy": "\"{{name}}\": gruplama bir yol değil.",
-    "groupByTaken": "\"{{name}}\": {{field}} gruplama sütununun adı; hesaplamaya başka bir ad verin."
+    "groupByTaken": "\"{{name}}\": {{field}} gruplama sütununun adı; hesaplamaya başka bir ad verin.",
+    "qualityEmpty": "\"{{name}}\" içinde kontrol yok.",
+    "qualityKind": "\"{{name}}\": {{n}}. kontrolün türü bilinmiyor.",
+    "qualityField": "\"{{name}}\": {{n}}. kontrolün alan yolu yok.",
+    "qualityNumber": "\"{{name}}\": {{n}}. kontrol: en az ve en çok sayı olmalı.",
+    "qualityBounds": "\"{{name}}\": {{n}}. kontrol için en az, en çok ya da ikisini ver; en az en çoktan büyük olamaz.",
+    "qualityValues": "\"{{name}}\": {{n}}. kontrolde kabul edilen değer yok.",
+    "qualityPattern": "\"{{name}}\": {{n}}. kontrolde desen yok.",
+    "qualityAge": "\"{{name}}\": {{n}}. kontrol için dakika olarak en fazla yaşı ver."
   },
   "flowNode": {
     "incomplete": "Ayarlanmadı"
+  },
+  "quality": {
+    "checks": "Kontroller",
+    "checksHint": "Her kontrol listenin satırlarını okur. Geçmeyen bir hata kontrolü adımı başarısız yapar ve hata çıkışına gider; uyarı yalnızca raporlanır.",
+    "addCheck": "Kontrol ekle",
+    "kindOf": "Kontrol {{n}}",
+    "fieldOf": "Alan {{n}}",
+    "minOf": "En az {{n}}",
+    "maxOf": "En çok {{n}}",
+    "valuesOf": "Kabul edilen değerler {{n}}",
+    "patternOf": "Desen {{n}}",
+    "maxAgeOf": "Dakika olarak en fazla yaş {{n}}",
+    "severityOf": "Önem {{n}}",
+    "min": "en az",
+    "max": "en çok",
+    "kinds": {
+      "rowCount": "Satır sayısı",
+      "notNull": "Boş değil",
+      "unique": "Benzersiz",
+      "range": "Sayı aralığı",
+      "accepted": "Kabul edilen değerler",
+      "pattern": "Desene uyar",
+      "freshness": "Güncellik"
+    },
+    "severity": {
+      "error": "Adımı başarısız yap",
+      "warn": "Yalnızca uyar"
+    },
+    "report": {
+      "passed": "Tüm kontroller geçti",
+      "failed_one": "{{count}} kontrol geçmedi",
+      "failed_other": "{{count}} kontrol geçmedi",
+      "rows_one": "{{count}} satır",
+      "rows_other": "{{count}} satır",
+      "warnings_one": "{{count}} uyarı",
+      "warnings_other": "{{count}} uyarı"
+    }
   }
 }

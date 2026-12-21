@@ -182,6 +182,16 @@ export const workflowService = {
 
   deleteTrigger: async (triggerId) => api.delete('/workflows/workflow/triggers', { params: { triggerId } }),
 
+  // Backfill: the workflow once for every slot of its schedule between from and to (ISO, UTC). dryRun only counts them.
+  createBackfill: async ({ workflowId, from, to, cronExpression = null, timeZoneId = null, maxParallel = 1, newestFirst = false, stopOnFailure = false, input = null, dryRun = false }) =>
+    api.post('/workflows/workflow/backfills', { workflowId, from, to, cronExpression, timeZoneId, maxParallel, newestFirst, stopOnFailure, input, dryRun }),
+
+  // Backfills of a workflow, newest first, with how their slots stand.
+  getBackfills: async (workflowId, take = 20) => api.get('/workflows/workflow/backfills', { params: { workflowId, take } }),
+
+  // action: 'Pause', 'Resume', 'Cancel' or 'RetryFailed' (0..3).
+  changeBackfill: async (id, action) => api.post('/workflows/workflow/backfills/change', { id, action }),
+
   // Cancel workflow run
   cancelRun: async (workflowRunId, reason = 'Manual cancellation') => {
     return api.post('/workflows/workflow/cancel', { workflowRunId, reason })

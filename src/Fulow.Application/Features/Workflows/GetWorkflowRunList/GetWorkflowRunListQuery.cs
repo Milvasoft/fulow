@@ -13,4 +13,9 @@ public record GetWorkflowRunListQuery : ListRequest, IListRequestQuery<WorkflowR
     /// Workflow ID to filter runs for.
     /// </summary>
     public Guid? WorkflowId { get; set; }
+
+    /// <summary>
+    /// Only the runs of this backfill.
+    /// </summary>
+    public Guid? BackfillId { get; set; }
 }

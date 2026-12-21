@@ -85,7 +85,15 @@
     "panelTitle": "Step details",
     "port": "Port taken",
     "loopNote": "{{done}} of {{total}} items have ended; they are listed under the steps.",
-    "output": "Output"
+    "output": "Output",
+    "outputView": {
+      "label": "Show output as",
+      "table": "Table",
+      "list": "List",
+      "rows_one": "{{count}} row",
+      "rows_other": "{{count}} rows",
+      "someRows": "First {{shown}} of {{count}} rows; the CSV has them all."
+    }
   },
   "items": {
     "title": "Loop items · {{step}}",

@@ -3057,6 +3057,22 @@
             Runs a finished run again with the same input, from the start or from a step.
             </summary>
         </member>
+        <member name="M:Fulow.Api.Controllers.WorkflowsController.CreateBackfillAsync(Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand,System.Threading.CancellationToken)">
+            <summary>
+            Starts a backfill: runs the workflow once for every slot of its schedule in a period. With dryRun only the slots are
+            worked out.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.WorkflowsController.GetBackfillsAsync(Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQuery,System.Threading.CancellationToken)">
+            <summary>
+            Gets the backfills of a workflow, newest first, with where their runs stand.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Controllers.WorkflowsController.ChangeBackfillAsync(Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommand,System.Threading.CancellationToken)">
+            <summary>
+            Pauses, resumes or cancels a backfill, or runs its failed slots again.
+            </summary>
+        </member>
         <member name="M:Fulow.Api.Controllers.WorkflowsController.GetWorkflowRunsAsync(Fulow.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQuery,System.Threading.CancellationToken)">
             <summary>
             Gets workflow runs with optional workflow filter.
@@ -4235,6 +4251,21 @@
         <member name="M:Fulow.Api.Mcp.FulowOpsTools.RerunWorkflowRunAsync(System.Guid,System.Nullable{System.Guid},System.Nullable{System.Boolean},System.String,System.Threading.CancellationToken)">
             <summary>
             Runs a finished workflow run again.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowOpsTools.BackfillWorkflowAsync(System.Guid,System.DateTime,System.DateTime,System.String,System.String,System.Int32,System.Boolean,System.Boolean,System.Text.Json.Nodes.JsonNode,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Starts a backfill of a workflow.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowOpsTools.ListBackfillsAsync(System.Nullable{System.Guid},System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            Lists the backfills of a workflow.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Mcp.FulowOpsTools.ChangeBackfillAsync(System.Guid,Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillAction,System.Threading.CancellationToken)">
+            <summary>
+            Pauses, resumes or cancels a backfill, or runs its failed slots again.
             </summary>
         </member>
         <member name="M:Fulow.Api.Mcp.FulowOpsTools.RescheduleWorkflowRunAsync(System.Guid,System.DateTime,System.Threading.CancellationToken)">
@@ -5600,6 +5631,15 @@
             <inheritdoc />
         </member>
         <member name="M:Fulow.Api.Migrations._20261219030000_AiModelPrices.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="T:Fulow.Api.Migrations._20261221010000_WorkflowBackfills">
+            <summary>Backfills of workflows, and the time a run is for.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261221010000_WorkflowBackfills.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261221010000_WorkflowBackfills.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">

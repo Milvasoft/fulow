@@ -375,3 +375,15 @@
   .agt-item--tool { margin-left: 8px; }
   .agt-io { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* A step's output as a table. */
+.wfr-output { display: flex; flex-direction: column; gap: 6px; }
+.wfr-output-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wfr-output-bar > .dtl-btn { margin-left: auto; }
+.wfr-output-table { max-height: 360px; overflow: auto; border: 1px solid var(--border-color); border-radius: 8px; }
+.wfr-output-table table { border-collapse: collapse; font-size: 12px; width: max-content; min-width: 100%; }
+.wfr-output-table th, .wfr-output-table td { padding: 4px 8px; border-bottom: 1px solid var(--border-color); text-align: left; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wfr-output-table th { position: sticky; top: 0; background: var(--bg-secondary, var(--surface-2)); font-weight: 600; z-index: 1; }
+.wfr-output-table .is-index { color: var(--text-secondary); text-align: right; }
+.wfr-output-table td.is-null { color: var(--text-secondary); }
+.wfr-output-note { font-size: 11px; color: var(--text-secondary); }

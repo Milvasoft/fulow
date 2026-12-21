@@ -156,7 +156,8 @@
       "scheduledTitle": "Exécution planifiée, pas encore démarrée",
       "reschedule": "Replanifier l'exécution",
       "view": "Voir l'exécution",
-      "pageInfo": "Page {{page}} sur {{pages}} ({{total}} exécutions au total)"
+      "pageInfo": "Page {{page}} sur {{pages}} ({{total}} exécutions au total)",
+      "logicalDateTitle": "Le moment auquel cette exécution de rattrapage correspond (run.logicalDate)"
     },
     "compare": {
       "title": "Version {{from}} → version {{to}}",
@@ -1119,5 +1120,61 @@
     "newerRun": "Exécution suivante",
     "pickRun": "Choisir une exécution",
     "runOf": "{{index}} sur {{count}}"
+  },
+  "backfill": {
+    "button": "Rattrapage",
+    "buttonTitle": "Exécuter le workflow pour chaque créneau de sa planification sur une période passée",
+    "title": "Rattrapage",
+    "intro": "Le workflow s'exécute une fois pour chaque déclenchement de sa planification dans la période, quelques exécutions à la fois. Chaque exécution lit son créneau dans run.logicalDate : utilisez-le dans les requêtes, chemins de fichiers et paramètres d'API au lieu de now().",
+    "from": "Du",
+    "to": "Au",
+    "localTime": "Votre heure locale ({{zone}}).",
+    "schedule": "Planification",
+    "timeZone": "Fuseau horaire",
+    "maxParallel": "Exécutions simultanées",
+    "newestFirst": "Créneau le plus récent d'abord",
+    "stopOnFailure": "S'arrêter au premier échec",
+    "preview": "Aperçu",
+    "start": "Lancer le rattrapage",
+    "previewCount_one": "{{formatted}} créneau",
+    "previewCount_other": "{{formatted}} créneaux",
+    "previewMore": "…et {{count}} de plus",
+    "failed": "Le rattrapage n'a pas pu être lancé.",
+    "changeFailed": "Le rattrapage n'a pas pu être modifié.",
+    "listTitle": "Rattrapages",
+    "progress": "Progression",
+    "counts": "{{percent}} de {{total}} · {{succeeded}} réussis · {{failed}} en échec · {{active}} en cours",
+    "hints": {
+      "from": "Heure du premier créneau, incluse.",
+      "to": "Heure du dernier créneau, incluse.",
+      "schedule": "Les créneaux viennent de cette planification. Elle part de celle du workflow ; changez-la pour un autre rythme.",
+      "scheduleRequired": "Le workflow n'a pas de planification : indiquez celle dont le rattrapage exécute les créneaux, par exemple chaque jour à 02:00.",
+      "timeZone": "La planification est lue dans ce fuseau horaire.",
+      "maxParallel": "Nombre maximal d'exécutions actives à la fois, de 1 à {{max}}. Celles qui ne peuvent pas encore démarrer attendent ; aucune n'est sautée."
+    },
+    "errors": {
+      "period": "Choisissez le début et la fin de la période.",
+      "order": "La fin de la période ne peut pas précéder son début.",
+      "schedule": "Indiquez la planification dont le rattrapage exécute les créneaux.",
+      "parallel": "Les exécutions simultanées doivent être entre 1 et {{max}}."
+    },
+    "status": {
+      "running": "En cours",
+      "paused": "En pause",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "failed": "Arrêté"
+    },
+    "actions": {
+      "pause": "Mettre en pause",
+      "resume": "Reprendre",
+      "cancel": "Annuler le rattrapage",
+      "retryFailed": "Relancer les créneaux en échec"
+    },
+    "confirm": {
+      "cancel": "Le rattrapage s'arrête et ses exécutions actives sont annulées. Les exécutions terminées restent.",
+      "retryFailed_one": "Le créneau en échec est relancé.",
+      "retryFailed_other": "Les {{count}} créneaux en échec sont relancés."
+    }
   }
 }

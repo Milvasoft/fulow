@@ -7,13 +7,15 @@
     "jsonata": "JSONata 表达式",
     "filter": "筛选",
     "map": "映射",
-    "aggregate": "聚合"
+    "aggregate": "聚合",
+    "quality": "数据质量检查"
   },
   "modeHints": {
     "jsonata": "基于 input、run 和 steps.<key>.result 的任意 JSONata 表达式。",
     "filter": "保留列表中满足条件的项。",
     "map": "将列表中的每一项变为包含指定字段的对象。",
-    "aggregate": "对列表中的项计数、求和或列出，可按分组进行。"
+    "aggregate": "对列表中的项计数、求和或列出，可按分组进行。",
+    "quality": "检查一组行 (查询结果、文件)，当错误级检查失败时使该步骤失败，从而在加载前拦下坏数据。报告即为该步骤的结果。"
   },
   "editor": {
     "mode": "模式",
@@ -86,9 +88,54 @@
     "aggregateFunction": "“{{name}}”：聚合 {{n}} 的函数未知。",
     "aggregateField": "“{{name}}”：聚合 {{n}}（{{fn}}）需要字段路径。",
     "groupBy": "“{{name}}”：分组依据不是路径。",
-    "groupByTaken": "“{{name}}”：{{field}} 是分组列的名称，请为聚合换一个名称。"
+    "groupByTaken": "“{{name}}”：{{field}} 是分组列的名称，请为聚合换一个名称。",
+    "qualityEmpty": "“{{name}}”没有检查。",
+    "qualityKind": "“{{name}}”：检查 {{n}} 的类型未知。",
+    "qualityField": "“{{name}}”：检查 {{n}} 没有字段路径。",
+    "qualityNumber": "“{{name}}”：检查 {{n}}：最小值和最大值必须是数字。",
+    "qualityBounds": "“{{name}}”：检查 {{n}} 需要最小值、最大值或两者，且最小值不大于最大值。",
+    "qualityValues": "“{{name}}”：检查 {{n}} 没有允许的值。",
+    "qualityPattern": "“{{name}}”：检查 {{n}} 没有模式。",
+    "qualityAge": "“{{name}}”：检查 {{n}} 需要以分钟为单位的最大时长。"
   },
   "flowNode": {
     "incomplete": "未设置"
+  },
+  "quality": {
+    "checks": "检查",
+    "checksHint": "每项检查读取列表中的行。失败的错误级检查会使步骤失败并走错误端口；警告只会被报告。",
+    "addCheck": "添加检查",
+    "kindOf": "检查 {{n}}",
+    "fieldOf": "字段 {{n}}",
+    "minOf": "最小值 {{n}}",
+    "maxOf": "最大值 {{n}}",
+    "valuesOf": "允许的值 {{n}}",
+    "patternOf": "模式 {{n}}",
+    "maxAgeOf": "最大时长 (分钟) {{n}}",
+    "severityOf": "级别 {{n}}",
+    "min": "最小",
+    "max": "最大",
+    "kinds": {
+      "rowCount": "行数",
+      "notNull": "非空",
+      "unique": "唯一",
+      "range": "数值范围",
+      "accepted": "允许的值",
+      "pattern": "匹配模式",
+      "freshness": "新鲜度"
+    },
+    "severity": {
+      "error": "使步骤失败",
+      "warn": "仅警告"
+    },
+    "report": {
+      "passed": "所有检查均通过",
+      "failed_one": "{{count}} 项检查失败",
+      "failed_other": "{{count}} 项检查失败",
+      "rows_one": "{{count}} 行",
+      "rows_other": "{{count}} 行",
+      "warnings_one": "{{count}} 个警告",
+      "warnings_other": "{{count}} 个警告"
+    }
   }
 }

@@ -138,7 +138,8 @@
       "scheduledTitle": "スケジュール済みの実行（未開始）",
       "reschedule": "実行を再スケジュール",
       "view": "実行を表示",
-      "pageInfo": "{{page}} / {{pages}} ページ（全 {{total}} 件の実行）"
+      "pageInfo": "{{page}} / {{pages}} ページ（全 {{total}} 件の実行）",
+      "logicalDateTitle": "このバックフィル実行が対象とする時刻 (run.logicalDate)"
     },
     "compare": {
       "title": "バージョン {{from}} → バージョン {{to}}",
@@ -1065,5 +1066,61 @@
     "newerRun": "次の実行",
     "pickRun": "実行を選択",
     "runOf": "{{index}} / {{count}}"
+  },
+  "backfill": {
+    "button": "バックフィル",
+    "buttonTitle": "過去の期間について、スケジュールの各スロットでワークフローを実行します",
+    "title": "バックフィル",
+    "intro": "期間内でスケジュールが発火する各時刻ごとにワークフローを1回ずつ、少数ずつ並行して実行します。各実行は自分のスロットを run.logicalDate として読みます。クエリ、ファイルパス、API パラメーターでは now() の代わりにこれを使ってください。",
+    "from": "開始",
+    "to": "終了",
+    "localTime": "ローカル時刻 ({{zone}})。",
+    "schedule": "スケジュール",
+    "timeZone": "タイムゾーン",
+    "maxParallel": "同時実行数",
+    "newestFirst": "新しいスロットから",
+    "stopOnFailure": "最初の失敗で停止",
+    "preview": "プレビュー",
+    "start": "バックフィルを開始",
+    "previewCount_one": "{{formatted}} スロット",
+    "previewCount_other": "{{formatted}} スロット",
+    "previewMore": "…ほか {{count}} 件",
+    "failed": "バックフィルを開始できませんでした。",
+    "changeFailed": "バックフィルを変更できませんでした。",
+    "listTitle": "バックフィル",
+    "progress": "進捗",
+    "counts": "{{total}} 件中 {{percent}} · 成功 {{succeeded}} · 失敗 {{failed}} · 実行中 {{active}}",
+    "hints": {
+      "from": "最初のスロットの時刻 (含む)。",
+      "to": "最後のスロットの時刻 (含む)。",
+      "schedule": "スロットはこのスケジュールから決まります。初期値はワークフローのスケジュールです。別の間隔で埋めるには変更してください。",
+      "scheduleRequired": "ワークフローにスケジュールがありません。バックフィルで使うスケジュールを指定してください (例: 毎日 02:00)。",
+      "timeZone": "スケジュールはこのタイムゾーンで解釈されます。",
+      "maxParallel": "同時に実行できるバックフィルの実行数 (1〜{{max}})。まだ開始できない実行は待機し、スキップされません。"
+    },
+    "errors": {
+      "period": "期間の開始と終了を選んでください。",
+      "order": "期間の終了は開始より前にできません。",
+      "schedule": "バックフィルで使うスケジュールを指定してください。",
+      "parallel": "同時実行数は 1〜{{max}} にしてください。"
+    },
+    "status": {
+      "running": "実行中",
+      "paused": "一時停止",
+      "completed": "完了",
+      "cancelled": "キャンセル",
+      "failed": "停止"
+    },
+    "actions": {
+      "pause": "一時停止",
+      "resume": "再開",
+      "cancel": "バックフィルをキャンセル",
+      "retryFailed": "失敗したスロットを再実行"
+    },
+    "confirm": {
+      "cancel": "バックフィルを停止し、実行中の実行をキャンセルします。終了した実行は残ります。",
+      "retryFailed_one": "失敗したスロットを再実行します。",
+      "retryFailed_other": "失敗した {{count}} 件のスロットを再実行します。"
+    }
   }
 }

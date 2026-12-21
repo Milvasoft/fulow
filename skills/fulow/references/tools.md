@@ -41,6 +41,8 @@ Read-only tools run freely. Tools marked **changes** create, change, run or dele
 | `trigger_workflow` | **changes.** Starts a run with input. |
 | `rerun_workflow_run`, `reschedule_workflow_run`, `cancel_workflow_run` | **changes.** |
 | `send_workflow_event` | **changes.** Wakes WaitForEvent steps. |
+| `list_backfills` | Backfills of a workflow with slot counts. |
+| `backfill_workflow`, `change_backfill` | **changes** (`dryRun: true` only counts). Runs a workflow for every schedule slot in a period, at most 1,000, up to 20 at once; pause, resume, cancel, retry failed. |
 
 ## Workers
 | Tool | Use |

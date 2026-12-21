@@ -84,7 +84,8 @@ public static class WorkflowTransform
             FilterMode => BuildFilter(config),
             MapMode => BuildMap(config),
             AggregateMode => BuildAggregate(config),
-            _ => throw new FormatException("Config.mode: Use jsonata, filter, map or aggregate."),
+            WorkflowDataQuality.Mode => throw new FormatException("Config.mode: Quality checks have no expression."),
+            _ => throw new FormatException("Config.mode: Use jsonata, filter, map, aggregate or quality."),
         };
 
         if (expression.Length > limits.MaxExpressionLength)
@@ -97,7 +98,18 @@ public static class WorkflowTransform
     /// Checks a configuration: it must make an expression that parses.
     /// </summary>
     /// <exception cref="FormatException">It does not.</exception>
-    public static void Validate(JsonObject config, WorkflowTransformLimits limits = null) => Compile(BuildExpression(config, limits));
+    public static void Validate(JsonObject config, WorkflowTransformLimits limits = null)
+    {
+        if (IsQuality(config))
+            WorkflowDataQuality.Validate(config);
+        else
+            Compile(BuildExpression(config, limits));
+    }
+
+    /// <summary>
+    /// Whether a configuration is in quality mode, which checks rows instead of mapping them: see <see cref="WorkflowDataQuality"/>.
+    /// </summary>
+    public static bool IsQuality(JsonObject config) => ReadText(config?["mode"]) == WorkflowDataQuality.Mode;
 
     /// <summary>
     /// Evaluates a configuration against a document.

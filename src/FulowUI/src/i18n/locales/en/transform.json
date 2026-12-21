@@ -7,13 +7,15 @@
     "jsonata": "JSONata expression",
     "filter": "Filter",
     "map": "Map",
-    "aggregate": "Aggregate"
+    "aggregate": "Aggregate",
+    "quality": "Data quality checks"
   },
   "modeHints": {
     "jsonata": "Any JSONata expression over input, run and steps.<key>.result.",
     "filter": "Keeps the items of a list that meet the conditions.",
     "map": "Makes every item of a list into an object with the fields you name.",
-    "aggregate": "Counts, sums or lists the items of a list, optionally per group."
+    "aggregate": "Counts, sums or lists the items of a list, optionally per group.",
+    "quality": "Checks a list of rows (a query result, a file) and fails the step when an error check fails, so bad data stops before it is loaded. The report is the step's result."
   },
   "editor": {
     "mode": "Mode",
@@ -86,9 +88,54 @@
     "aggregateFunction": "\"{{name}}\": aggregation {{n}} has an unknown function.",
     "aggregateField": "\"{{name}}\": aggregation {{n}} ({{fn}}) needs a field path.",
     "groupBy": "\"{{name}}\": group by is not a path.",
-    "groupByTaken": "\"{{name}}\": {{field}} is the group by column; give the aggregation another name."
+    "groupByTaken": "\"{{name}}\": {{field}} is the group by column; give the aggregation another name.",
+    "qualityEmpty": "\"{{name}}\" has no check.",
+    "qualityKind": "\"{{name}}\": check {{n}} has an unknown kind.",
+    "qualityField": "\"{{name}}\": check {{n}} has no field path.",
+    "qualityNumber": "\"{{name}}\": check {{n}}: min and max must be numbers.",
+    "qualityBounds": "\"{{name}}\": check {{n}} needs a minimum, a maximum or both, the minimum not above the maximum.",
+    "qualityValues": "\"{{name}}\": check {{n}} has no accepted values.",
+    "qualityPattern": "\"{{name}}\": check {{n}} has no pattern.",
+    "qualityAge": "\"{{name}}\": check {{n}} needs a maximum age in minutes."
   },
   "flowNode": {
     "incomplete": "Not set up"
+  },
+  "quality": {
+    "checks": "Checks",
+    "checksHint": "Each check reads the rows of the list. An error check that fails fails the step and takes its error port; a warning is only reported.",
+    "addCheck": "Add check",
+    "kindOf": "Check {{n}}",
+    "fieldOf": "Field {{n}}",
+    "minOf": "Minimum {{n}}",
+    "maxOf": "Maximum {{n}}",
+    "valuesOf": "Accepted values {{n}}",
+    "patternOf": "Pattern {{n}}",
+    "maxAgeOf": "Max age in minutes {{n}}",
+    "severityOf": "Severity {{n}}",
+    "min": "min",
+    "max": "max",
+    "kinds": {
+      "rowCount": "Row count",
+      "notNull": "Not empty",
+      "unique": "Unique",
+      "range": "Number range",
+      "accepted": "Accepted values",
+      "pattern": "Matches pattern",
+      "freshness": "Freshness"
+    },
+    "severity": {
+      "error": "Fail the step",
+      "warn": "Warn only"
+    },
+    "report": {
+      "passed": "All checks passed",
+      "failed_one": "{{count}} check failed",
+      "failed_other": "{{count}} checks failed",
+      "rows_one": "{{count}} row",
+      "rows_other": "{{count}} rows",
+      "warnings_one": "{{count}} warning",
+      "warnings_other": "{{count}} warnings"
+    }
   }
 }

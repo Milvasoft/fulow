@@ -138,7 +138,8 @@
       "scheduledTitle": "已调度的运行，尚未开始",
       "reschedule": "重新调度运行",
       "view": "查看运行",
-      "pageInfo": "第 {{page}} / {{pages}} 页（共 {{total}} 次运行）"
+      "pageInfo": "第 {{page}} / {{pages}} 页（共 {{total}} 次运行）",
+      "logicalDateTitle": "此回填运行对应的时间 (run.logicalDate)"
     },
     "compare": {
       "title": "版本 {{from}} → 版本 {{to}}",
@@ -1065,5 +1066,61 @@
     "newerRun": "下一次运行",
     "pickRun": "选择运行",
     "runOf": "第 {{index}} / {{count}} 次"
+  },
+  "backfill": {
+    "button": "回填",
+    "buttonTitle": "针对过去的时间段，按计划的每个时间点运行工作流",
+    "title": "回填",
+    "intro": "在该时间段内，计划每触发一次，工作流就运行一次，每次并行少量运行。每次运行通过 run.logicalDate 读取自己的时间点：在查询、文件路径和 API 参数中用它代替 now()。",
+    "from": "开始",
+    "to": "结束",
+    "localTime": "你的本地时间 ({{zone}})。",
+    "schedule": "计划",
+    "timeZone": "时区",
+    "maxParallel": "同时运行数",
+    "newestFirst": "最新时间点优先",
+    "stopOnFailure": "首次失败即停止",
+    "preview": "预览",
+    "start": "开始回填",
+    "previewCount_one": "{{formatted}} 个时间点",
+    "previewCount_other": "{{formatted}} 个时间点",
+    "previewMore": "…还有 {{count}} 个",
+    "failed": "无法开始回填。",
+    "changeFailed": "无法更改回填。",
+    "listTitle": "回填",
+    "progress": "进度",
+    "counts": "{{total}} 个中的 {{percent}} · 成功 {{succeeded}} · 失败 {{failed}} · 运行中 {{active}}",
+    "hints": {
+      "from": "第一个时间点，包含在内。",
+      "to": "最后一个时间点，包含在内。",
+      "schedule": "时间点来自此计划。默认为工作流自身的计划；可修改为其他频率。",
+      "scheduleRequired": "工作流没有计划：请提供回填使用的计划，例如每天 02:00。",
+      "timeZone": "按此时区解析计划。",
+      "maxParallel": "回填同时可活动的运行数，1 到 {{max}}。暂时无法开始的运行会等待，不会被跳过。"
+    },
+    "errors": {
+      "period": "请选择时间段的开始和结束。",
+      "order": "时间段的结束不能早于开始。",
+      "schedule": "请提供回填使用的计划。",
+      "parallel": "同时运行数必须在 1 到 {{max}} 之间。"
+    },
+    "status": {
+      "running": "运行中",
+      "paused": "已暂停",
+      "completed": "已完成",
+      "cancelled": "已取消",
+      "failed": "已停止"
+    },
+    "actions": {
+      "pause": "暂停",
+      "resume": "继续",
+      "cancel": "取消回填",
+      "retryFailed": "重新运行失败的时间点"
+    },
+    "confirm": {
+      "cancel": "回填将停止，其活动运行将被取消。已结束的运行保留。",
+      "retryFailed_one": "失败的时间点将重新运行。",
+      "retryFailed_other": "{{count}} 个失败的时间点将重新运行。"
+    }
   }
 }

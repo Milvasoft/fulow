@@ -9348,6 +9348,16 @@
             The run this one repeats.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.LogicalDate">
+            <summary>
+            The time the run is for: its schedule or backfill slot.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.BackfillId">
+            <summary>
+            The backfill that started the run.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowRunDetailDto.IsTest">
             <summary>
             A test run from the editor, of the draft.
@@ -9759,6 +9769,16 @@
         <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowRunListDto.RerunOfRunId">
             <summary>
             The run this one repeats.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowRunListDto.LogicalDate">
+            <summary>
+            The time the run is for: its schedule or backfill slot.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowRunListDto.BackfillId">
+            <summary>
+            The backfill that started the run.
             </summary>
         </member>
         <member name="P:Fulow.Application.Dtos.WorkflowDtos.WorkflowRunListDto.IsTest">
@@ -21846,6 +21866,221 @@
         <member name="M:Fulow.Application.Features.Workflows.Approvals.WorkflowApprovalCaller.UserIdOf(Microsoft.AspNetCore.Http.IHttpContextAccessor)">
             <summary>Id of the signed-in user. Null for an api key, which is not a person.</summary>
         </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto">
+            <summary>
+            A backfill with where its runs stand.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.Id">
+            <summary>Id of the backfill.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.WorkflowId">
+            <summary>The workflow it runs.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.From">
+            <summary>First time of the period (UTC).</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.To">
+            <summary>Last time of the period (UTC).</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.CronExpression">
+            <summary>The schedule whose slots are run.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.TimeZoneId">
+            <summary>Time zone the schedule is read in.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.MaxParallel">
+            <summary>Most runs active at once.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.NewestFirst">
+            <summary>Whether the newest slot runs first.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.StopOnFailure">
+            <summary>Whether the first failed run stops it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.Status">
+            <summary>Where it stands.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.Error">
+            <summary>Why it stopped.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.TotalSlots">
+            <summary>Slots of the period.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.StartedSlots">
+            <summary>Slots that got a run.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.Succeeded">
+            <summary>Slots whose latest run completed.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.Failed">
+            <summary>Slots whose latest run failed.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.Cancelled">
+            <summary>Slots whose latest run was cancelled or skipped.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.Active">
+            <summary>Slots whose latest run is pending or running.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.CreatedBy">
+            <summary>Who started it.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.CreatedAt">
+            <summary>When it was started.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.FinishedAt">
+            <summary>When it completed or stopped.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto.PreviewSlots">
+            <summary>The first slots, for a preview (<see cref="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.DryRun"/>).</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillSlots">
+            <summary>
+            The slots of a backfill.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillSlots.Get(System.String,System.String,System.DateTime,System.DateTime,System.Int32)">
+            <summary>
+            The times <paramref name="cronExpression"/> fires between <paramref name="fromUtc"/> and <paramref name="toUtc"/>, both
+            included, at most <paramref name="max"/> + 1 of them (one more tells that there are too many).
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillSlots.Next(Fulow.Domain.WorkflowBackfill,System.Int32)">
+            <summary>
+            The next slots to start after <paramref name="cursor"/> (null: none started yet), in the order of the backfill.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillSlots.Count(Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillDto,System.Collections.Generic.IEnumerable{System.ValueTuple{System.Nullable{System.DateTime},Milvasoft.Fulow.Sdk.Domain.Enums.WorkflowStatus,System.DateTime}})">
+            <summary>
+            Fills the counts of <paramref name="dto"/> from the runs of the backfill: for each slot its latest run counts.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillSlots.ToDto(Fulow.Domain.WorkflowBackfill)">
+            <summary>
+            The DTO of a backfill, without counts.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand">
+            <summary>
+            Starts a backfill: runs the workflow once for every slot of its schedule in a period.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.WorkflowId">
+            <summary>The workflow to run.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.From">
+            <summary>First time of the period (UTC), included.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.To">
+            <summary>Last time of the period (UTC), included.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.CronExpression">
+            <summary>The schedule whose slots are run, with seconds (6 fields). Null uses the workflow's schedule.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.TimeZoneId">
+            <summary>Time zone of the schedule. Null uses the workflow's.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.MaxParallel">
+            <summary>Most runs active at once, 1 to 20.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.NewestFirst">
+            <summary>Whether the newest slot runs first.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.StopOnFailure">
+            <summary>Whether the first failed run stops the backfill.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.Input">
+            <summary>Input of every run. Null uses the workflow's schedule input.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand.DryRun">
+            <summary>Only work out the slots: nothing is started.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommandValidator">
+            <summary>
+            Validator for <see cref="T:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommandValidator.#ctor">
+            <inheritdoc cref="T:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommandValidator"/>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommandHandler">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.Workflow},Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.AspNetCore.Http.IHttpContextAccessor)">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommandHandler.Handle(Fulow.Application.Features.Workflows.Backfills.CreateWorkflowBackfillCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQuery">
+            <summary>
+            The backfills of a workflow, newest first.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQuery.WorkflowId">
+            <summary>The workflow. Null lists those of every workflow of the project.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQuery.Take">
+            <summary>Most backfills to list, 1 to 100.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQueryHandler">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor)">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQuery"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQueryHandler.Handle(Fulow.Application.Features.Workflows.Backfills.GetWorkflowBackfillListQuery,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillAction">
+            <summary>
+            What to do with a backfill.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillAction.Pause">
+            <summary>Start no more runs; started runs go on.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillAction.Resume">
+            <summary>Go on starting runs.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillAction.Cancel">
+            <summary>Stop it and cancel its active runs.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Workflows.Backfills.WorkflowBackfillAction.RetryFailed">
+            <summary>Run again every slot whose latest run failed, then finish as before.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommand">
+            <summary>
+            Pauses, resumes or cancels a backfill, or runs its failed slots again.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommand.Id">
+            <summary>Id of the backfill.</summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommand.Action">
+            <summary>What to do.</summary>
+        </member>
+        <member name="T:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommandHandler">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommandHandler.#ctor(Fulow.Application.Interfaces.IFulowDbContextAccessor,MediatR.IMediator)">
+            <summary>
+            Handles <see cref="T:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommand"/>.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommandHandler.Handle(Fulow.Application.Features.Workflows.Backfills.ChangeWorkflowBackfillCommand,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="T:Fulow.Application.Features.Workflows.CancelWorkflow.CancelWorkflowCommand">
             <summary>
             Command to cancel a running workflow.
@@ -22398,6 +22633,11 @@
             Workflow ID to filter runs for.
             </summary>
         </member>
+        <member name="P:Fulow.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQuery.BackfillId">
+            <summary>
+            Only the runs of this backfill.
+            </summary>
+        </member>
         <member name="T:Fulow.Application.Features.Workflows.GetWorkflowRunList.GetWorkflowRunListQueryHandler">
             <summary>
             Handles workflow run list query.
@@ -22908,6 +23148,16 @@
         <member name="P:Fulow.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.FromSchedule">
             <summary>
             The cron schedule triggers the run. A run that is skipped then still appears in the history.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.LogicalDate">
+            <summary>
+            The time the run is for: the schedule slot or the backfill slot. Expressions read it as <c>run.logicalDate</c>.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.BackfillId">
+            <summary>
+            The backfill that starts the run. Its runs never skip one another: one that cannot start yet waits.
             </summary>
         </member>
         <member name="P:Fulow.Application.Features.Workflows.TriggerWorkflow.TriggerWorkflowCommand.TriggerId">
@@ -37345,6 +37595,80 @@
             <param name="status">How the run ended.</param>
             <param name="runError">The error of the run, or the reason it was cancelled.</param>
         </member>
+        <member name="T:Fulow.Application.Workflows.WorkflowDataQualityOutcome">
+            <summary>
+            What a data quality check found.
+            </summary>
+            <param name="Result">The report, as JSON: <c>{ passed, rows, failed, warnings, checks: [...] }</c>.</param>
+            <param name="Error">Why the step fails: the checks of severity error that did not pass; null when it passes.</param>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowDataQualityOutcome.#ctor(System.String,System.String)">
+            <summary>
+            What a data quality check found.
+            </summary>
+            <param name="Result">The report, as JSON: <c>{ passed, rows, failed, warnings, checks: [...] }</c>.</param>
+            <param name="Error">Why the step fails: the checks of severity error that did not pass; null when it passes.</param>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowDataQualityOutcome.Result">
+            <summary>The report, as JSON: <c>{ passed, rows, failed, warnings, checks: [...] }</c>.</summary>
+        </member>
+        <member name="P:Fulow.Application.Workflows.WorkflowDataQualityOutcome.Error">
+            <summary>Why the step fails: the checks of severity error that did not pass; null when it passes.</summary>
+        </member>
+        <member name="T:Fulow.Application.Workflows.WorkflowDataQuality">
+            <summary>
+            The quality mode of a Transform node: checks on a list of rows that an earlier step returned (a query, a file, an
+            API), so a load stops before bad data goes further. Evaluated in the engine; no worker runs it.
+            </summary>
+            <remarks>
+            <para>The configuration is <c>{ mode: "quality", source, checks: [ { kind, field, min, max, values, pattern,
+            maxAgeMinutes, severity, name } ] }</c>. <c>source</c> is a dotted path to the rows, for example
+            <c>steps.load.result.rows</c>; a field is a dotted path inside a row.</para>
+            <list type="bullet">
+            <item><c>rowCount</c>: the number of rows is between <c>min</c> and <c>max</c> (either may be left out).</item>
+            <item><c>notNull</c>: every row has a value in <c>field</c>; an empty text counts as missing.</item>
+            <item><c>unique</c>: no two rows have the same value in <c>field</c>.</item>
+            <item><c>range</c>: the value in <c>field</c> is a number between <c>min</c> and <c>max</c>.</item>
+            <item><c>accepted</c>: the value in <c>field</c> is one of <c>values</c>.</item>
+            <item><c>pattern</c>: the value in <c>field</c> matches the regular expression <c>pattern</c>.</item>
+            <item><c>freshness</c>: the newest date in <c>field</c> is at most <c>maxAgeMinutes</c> old.</item>
+            </list>
+            <para>A check of severity <c>error</c> (the default) that fails fails the step, which then takes its error port; one of
+            severity <c>warn</c> is only reported. The report is the step's result either way. A missing value counts only in
+            <c>notNull</c>; the other field checks skip it.</para>
+            </remarks>
+        </member>
+        <member name="F:Fulow.Application.Workflows.WorkflowDataQuality.Mode">
+            <summary>The mode name.</summary>
+        </member>
+        <member name="F:Fulow.Application.Workflows.WorkflowDataQuality.Kinds">
+            <summary>The kinds of check.</summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowDataQuality.Validate(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            Checks a configuration.
+            </summary>
+            <exception cref="T:System.FormatException">It is malformed.</exception>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowDataQuality.Run(System.Text.Json.Nodes.JsonObject,System.String,System.DateTime)">
+            <summary>
+            Runs the checks of a configuration on a document.
+            </summary>
+            <param name="config">Configuration of the node.</param>
+            <param name="document">The document the run's expressions read, as JSON.</param>
+            <param name="now">The time freshness is measured against.</param>
+            <exception cref="T:System.FormatException">The configuration is malformed or the source is not a list.</exception>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowDataQuality.Navigate(System.Text.Json.Nodes.JsonNode,System.String)">
+            <summary>
+            The node at a dotted path; numeric segments index lists.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowDataQuality.Key(System.Text.Json.Nodes.JsonNode)">
+            <summary>
+            A value as text for comparing: strings as they are, everything else as JSON, so 1 and "1" are different values.
+            </summary>
+        </member>
         <member name="T:Fulow.Application.Workflows.WorkflowDefinitionRules">
             <summary>
             Checks of a workflow definition that are made when it is saved.
@@ -37411,8 +37735,9 @@
             <param name="startedAt">When the run started.</param>
             <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
             <param name="input">Input of the run as JSON; null when it has none.</param>
+            <param name="logicalDate">The time the run is for (schedule or backfill slot); null reads the start time.</param>
         </member>
-        <member name="M:Fulow.Application.Workflows.WorkflowExpressionContext.#ctor(System.Guid,System.Nullable{System.DateTime},System.Func{System.String,Fulow.Application.Workflows.WorkflowStepData},System.String)">
+        <member name="M:Fulow.Application.Workflows.WorkflowExpressionContext.#ctor(System.Guid,System.Nullable{System.DateTime},System.Func{System.String,Fulow.Application.Workflows.WorkflowStepData},System.String,System.Nullable{System.DateTime})">
             <summary>
             The data expressions of a run are evaluated against.
             </summary>
@@ -37420,6 +37745,7 @@
             <param name="startedAt">When the run started.</param>
             <param name="steps">Data of a step by its key; null for a key that does not exist.</param>
             <param name="input">Input of the run as JSON; null when it has none.</param>
+            <param name="logicalDate">The time the run is for (schedule or backfill slot); null reads the start time.</param>
         </member>
         <member name="M:Fulow.Application.Workflows.WorkflowExpressionContext.WithItem(System.String,System.Int32)">
             <summary>
@@ -38226,7 +38552,7 @@
         <member name="F:Fulow.Application.Workflows.WorkflowRunPlanner.DefaultPort">
             <summary>Output port of a Switch node when no case matches.</summary>
         </member>
-        <member name="M:Fulow.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Fulow.Application.Workflows.WorkflowTaskState},System.DateTime,System.String,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Fulow.Application.Workflows.WorkflowNodeOutcome})">
+        <member name="M:Fulow.Application.Workflows.WorkflowRunPlanner.Plan(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowEdgeDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Fulow.Application.Workflows.WorkflowTaskState},System.DateTime,System.String,System.Collections.Generic.IReadOnlyDictionary{System.Guid,Fulow.Application.Workflows.WorkflowNodeOutcome},System.Nullable{System.DateTime})">
             <summary>
             Plans a run.
             </summary>
@@ -38239,8 +38565,9 @@
             <param name="input">Input of the run as JSON; null when it has none.</param>
             <param name="recorded">Outcomes of nodes without a job that were recorded before. A completed or failed one is
             kept as it is, so that an expression such as <c>now()</c> is not evaluated again with another result.</param>
+            <param name="logicalDate">The time the run is for; null reads the start time.</param>
         </member>
-        <member name="M:Fulow.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Fulow.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,Fulow.Application.Workflows.WorkflowNodeOutcome},System.String)">
+        <member name="M:Fulow.Application.Workflows.WorkflowRunPlanner.CreateContext(System.Guid,System.Nullable{System.DateTime},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Fulow.Application.Workflows.WorkflowTaskState},System.Func{System.Guid,Fulow.Application.Workflows.WorkflowNodeOutcome},System.String,System.Nullable{System.DateTime})">
             <summary>
             What expressions of a run can read.
             </summary>
@@ -38250,6 +38577,7 @@
             <param name="tasks">States of the Task steps.</param>
             <param name="node">Outcome of a node that runs no job.</param>
             <param name="input">Input of the run as JSON; null when it has none.</param>
+            <param name="logicalDate">The time the run is for; null reads the start time.</param>
         </member>
         <member name="M:Fulow.Application.Workflows.WorkflowRunPlanner.ChecksFailureOf(Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.String)">
             <summary>
@@ -38290,6 +38618,11 @@
         <member name="M:Fulow.Application.Workflows.WorkflowRunPlanner.RunTransform(Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition)">
             <summary>
             Runs a Transform node against the steps before it. Its result is recorded when it completes, so it is evaluated once.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowRunPlanner.TransformDocument(Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition)">
+            <summary>
+            The document a Transform node reads: the run input, the run and the results of the steps before it.
             </summary>
         </member>
         <member name="T:Fulow.Application.Workflows.WorkflowStepError">
@@ -38593,6 +38926,11 @@
             Checks a configuration: it must make an expression that parses.
             </summary>
             <exception cref="T:System.FormatException">It does not.</exception>
+        </member>
+        <member name="M:Fulow.Application.Workflows.WorkflowTransform.IsQuality(System.Text.Json.Nodes.JsonObject)">
+            <summary>
+            Whether a configuration is in quality mode, which checks rows instead of mapping them: see <see cref="T:Fulow.Application.Workflows.WorkflowDataQuality"/>.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Workflows.WorkflowTransform.Run(System.Text.Json.Nodes.JsonObject,System.String,Fulow.Application.Workflows.WorkflowTransformLimits)">
             <summary>

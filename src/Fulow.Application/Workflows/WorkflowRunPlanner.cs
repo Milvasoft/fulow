@@ -135,7 +135,7 @@ public sealed class WorkflowRunPlanner
     private readonly HashSet<Guid> _resolving = [];
     private readonly WorkflowRunPlan _plan = new();
 
-    private WorkflowRunPlanner(Guid runId, DateTime? startedAt, IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, IReadOnlyDictionary<Guid, WorkflowTaskState> tasks, DateTime now, string input, IReadOnlyDictionary<Guid, WorkflowNodeOutcome> recorded)
+    private WorkflowRunPlanner(Guid runId, DateTime? startedAt, IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps, List<WorkflowEdgeDefinition> edges, IReadOnlyDictionary<Guid, WorkflowTaskState> tasks, DateTime now, string input, IReadOnlyDictionary<Guid, WorkflowNodeOutcome> recorded, DateTime? logicalDate)
     {
         _recorded = recorded;
         _steps = steps;
@@ -146,7 +146,7 @@ public sealed class WorkflowRunPlanner
         _now = now;
         // A Task step is read as planned only once it is resolved (as a step before the reader it already is): resolving
         // a later one here would fix it as Pending before the reader completes.
-        _context = CreateContext(runId, startedAt, steps, tasks, id => steps.TryGetValue(id, out var step) && step.NodeType == WorkflowNodeType.Task ? _outcomes.GetValueOrDefault(id) : Resolve(id), input);
+        _context = CreateContext(runId, startedAt, steps, tasks, id => steps.TryGetValue(id, out var step) && step.NodeType == WorkflowNodeType.Task ? _outcomes.GetValueOrDefault(id) : Resolve(id), input, logicalDate);
     }
 
     /// <summary>
@@ -161,6 +161,7 @@ public sealed class WorkflowRunPlanner
     /// <param name="input">Input of the run as JSON; null when it has none.</param>
     /// <param name="recorded">Outcomes of nodes without a job that were recorded before. A completed or failed one is
     /// kept as it is, so that an expression such as <c>now()</c> is not evaluated again with another result.</param>
+    /// <param name="logicalDate">The time the run is for; null reads the start time.</param>
     public static WorkflowRunPlan Plan(Guid runId,
                                        DateTime? startedAt,
                                        IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
@@ -168,9 +169,10 @@ public sealed class WorkflowRunPlanner
                                        IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
                                        DateTime now,
                                        string input = null,
-                                       IReadOnlyDictionary<Guid, WorkflowNodeOutcome> recorded = null)
+                                       IReadOnlyDictionary<Guid, WorkflowNodeOutcome> recorded = null,
+                                       DateTime? logicalDate = null)
     {
-        var planner = new WorkflowRunPlanner(runId, startedAt, steps, edges, tasks, now, input, recorded);
+        var planner = new WorkflowRunPlanner(runId, startedAt, steps, edges, tasks, now, input, recorded, logicalDate);
 
         foreach (var step in steps.Values)
         {
@@ -198,12 +200,14 @@ public sealed class WorkflowRunPlanner
     /// <param name="tasks">States of the Task steps.</param>
     /// <param name="node">Outcome of a node that runs no job.</param>
     /// <param name="input">Input of the run as JSON; null when it has none.</param>
+    /// <param name="logicalDate">The time the run is for; null reads the start time.</param>
     public static WorkflowExpressionContext CreateContext(Guid runId,
                                                           DateTime? startedAt,
                                                           IReadOnlyDictionary<Guid, WorkflowStepDefinition> steps,
                                                           IReadOnlyDictionary<Guid, WorkflowTaskState> tasks,
                                                           Func<Guid, WorkflowNodeOutcome> node,
-                                                          string input = null)
+                                                          string input = null,
+                                                          DateTime? logicalDate = null)
     {
         var stepsByKey = steps.Values.Where(s => s.Key != null).DistinctBy(s => s.Key, StringComparer.Ordinal).ToDictionary(s => s.Key, StringComparer.Ordinal);
 
@@ -221,7 +225,7 @@ public sealed class WorkflowRunPlanner
                 return new WorkflowStepData(outcome.Status, outcome.Result, outcome.Error);
 
             return task != null ? new WorkflowStepData(task.Status, task.Result, WorkflowStepError.GetMessage(task.Error)) : new WorkflowStepData(null);
-        }, input);
+        }, input, logicalDate);
     }
 
     /// <summary>
@@ -359,6 +363,14 @@ public sealed class WorkflowRunPlanner
 
                 case WorkflowNodeType.Merge:
                     return Completed(OutPort, at);
+
+                case WorkflowNodeType.Transform when WorkflowTransform.IsQuality(step.Config):
+                    var quality = WorkflowDataQuality.Run(step.Config, TransformDocument(step), at);
+
+                    // A failed check fails the step but keeps the report as its result, so the run page shows which rows.
+                    return quality.Error == null
+                        ? new WorkflowNodeOutcome(WorkflowStepStatus.Completed, SuccessPort, at, Result: quality.Result)
+                        : new WorkflowNodeOutcome(WorkflowStepStatus.Failed, At: at, Error: $"Step '{step.StepName}' failed: {quality.Error}", Result: quality.Result);
 
                 case WorkflowNodeType.Transform:
                     return new WorkflowNodeOutcome(WorkflowStepStatus.Completed, SuccessPort, at, Result: RunTransform(step));
@@ -529,7 +541,12 @@ public sealed class WorkflowRunPlanner
     /// <summary>
     /// Runs a Transform node against the steps before it. Its result is recorded when it completes, so it is evaluated once.
     /// </summary>
-    private string RunTransform(WorkflowStepDefinition step)
+    private string RunTransform(WorkflowStepDefinition step) => WorkflowTransform.Run(step.Config, TransformDocument(step));
+
+    /// <summary>
+    /// The document a Transform node reads: the run input, the run and the results of the steps before it.
+    /// </summary>
+    private string TransformDocument(WorkflowStepDefinition step)
     {
         var ancestors = new HashSet<Guid>();
         var pending = new Stack<Guid>([step.Id]);
@@ -544,9 +561,7 @@ public sealed class WorkflowRunPlanner
         }
 
         var keys = ancestors.Select(id => _steps.GetValueOrDefault(id)?.Key).Where(k => !string.IsNullOrWhiteSpace(k));
-        var document = _context.For(keys).GetRawText();
-
-        return WorkflowTransform.Run(step.Config, document);
+        return _context.For(keys).GetRawText();
     }
 
     private DateTime EvaluateDelay(WorkflowStepDefinition step, DateTime at)

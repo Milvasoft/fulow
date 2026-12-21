@@ -48,6 +48,7 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
     public DbSet<JobOccurrenceLog> JobOccurrenceLogs { get; set; }
     public DbSet<Workflow> Workflows { get; set; }
     public DbSet<WorkflowRun> WorkflowRuns { get; set; }
+    public DbSet<WorkflowBackfill> WorkflowBackfills { get; set; }
     public DbSet<WorkflowStepRun> WorkflowStepRuns { get; set; }
     public DbSet<WorkflowApprovalToken> WorkflowApprovalTokens { get; set; }
     public DbSet<WorkflowPayload> WorkflowPayloads { get; set; }
@@ -181,6 +182,7 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
         // What the engine instances claim. Small, because only runs that wait for the engine have a value.
         modelBuilder.Entity<WorkflowRun>().HasIndex(r => r.NextEvaluationAt).HasFilter("\"NextEvaluationAt\" IS NOT NULL");
         modelBuilder.Entity<WorkflowRun>().HasIndex(r => r.ParentRunId).HasFilter("\"ParentRunId\" IS NOT NULL");
+        modelBuilder.Entity<WorkflowRun>().HasIndex(r => r.BackfillId).HasFilter("\"BackfillId\" IS NOT NULL");
         modelBuilder.Entity<MetricReport>().Property(x => x.Id).ValueGeneratedNever();
         modelBuilder.Entity<ExclusionCalendar>().Property(x => x.Id).ValueGeneratedNever();
 

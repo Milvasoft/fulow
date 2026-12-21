@@ -4,8 +4,9 @@ import Icon from '../../../components/Icon'
 import InfoTip from '../../../components/InfoTip'
 import Select from '../../../components/Select'
 import workflowService from '../../../services/workflowService'
+import QualityReport from './QualityReport'
 import {
-  AGGREGATE_FUNCTIONS, FILTER_OPERATORS, MAX_ITEMS, VALUELESS_OPERATORS,
+  AGGREGATE_FUNCTIONS, FILTER_OPERATORS, MAX_ITEMS, QUALITY_KINDS, QUALITY_KIND_FIELDS, VALUELESS_OPERATORS,
   modeOf, sampleDocument, switchMode, transformProblem,
 } from './transform'
 
@@ -66,7 +67,9 @@ function TransformEditor({ step, onChange, context }) {
       const response = await workflowService.previewTransform(config, sampleDocument(context))
       const data = response?.data ?? response
 
-      setPreview(data?.error
+      setPreview(mode === 'quality' && data?.result
+        ? { state: 'quality', report: data.result, durationMs: data?.durationMs }
+        : data?.error
         ? { state: 'error', message: data.error, expression: data.expression }
         : { state: 'value', value: data?.result ?? null, expression: data?.expression, durationMs: data?.durationMs })
     } catch (err) {
@@ -79,7 +82,7 @@ function TransformEditor({ step, onChange, context }) {
       <div className="wfb-field">
         <label><InfoTip text={t(`modeHints.${mode}`)} />{t('editor.mode')}</label>
         <Select data-tour="transform.mode" className="wfb-select" value={mode} onChange={e => { setPreview(null); onChange(switchMode(config, e.target.value)) }} aria-label={t('editor.mode')}>
-          {['jsonata', 'filter', 'map', 'aggregate'].map(m => <option key={m} value={m}>{t(`modes.${m}`)}</option>)}
+          {['jsonata', 'filter', 'map', 'aggregate', 'quality'].map(m => <option key={m} value={m}>{t(`modes.${m}`)}</option>)}
         </Select>
       </div>
 
@@ -186,6 +189,59 @@ function TransformEditor({ step, onChange, context }) {
         </div>
       )}
 
+      {mode === 'quality' && (
+        <div className="wfb-field">
+          <label><InfoTip text={t('quality.checksHint')} />{t('quality.checks')}</label>
+          <Rows
+            items={config.checks}
+            onChange={checks => set({ checks })}
+            blank={() => ({ kind: 'notNull', field: '', severity: 'error' })}
+            addLabel={t('quality.addCheck')}
+            addTour="transform.add-check"
+            render={(item, change, index) => {
+              const kind = QUALITY_KINDS.includes(item.kind) ? item.kind : 'notNull'
+              const extra = QUALITY_KIND_FIELDS[kind]
+              const n = index + 1
+
+              return (
+                <div className="wfb-quality-row">
+                  <Select data-tour="transform.check-kind" className="wfb-select" value={kind} onChange={e => change({ kind: e.target.value })} aria-label={t('quality.kindOf', { n })}>
+                    {QUALITY_KINDS.map(k => <option key={k} value={k}>{t(`quality.kinds.${k}`)}</option>)}
+                  </Select>
+                  {kind !== 'rowCount' && (
+                    <TextInput tour="transform.check-field" value={item.field} onChange={field => change({ field })} placeholder="customer_id" label={t('quality.fieldOf', { n })} />
+                  )}
+                  {extra.includes('min') && (
+                    <TextInput value={item.min ?? ''} onChange={v => change({ min: v === '' ? null : typedValue(v) })} placeholder={t('quality.min')} label={t('quality.minOf', { n })} />
+                  )}
+                  {extra.includes('max') && (
+                    <TextInput value={item.max ?? ''} onChange={v => change({ max: v === '' ? null : typedValue(v) })} placeholder={t('quality.max')} label={t('quality.maxOf', { n })} />
+                  )}
+                  {extra.includes('values') && (
+                    <TextInput
+                      value={Array.isArray(item.values) ? item.values.join(', ') : ''}
+                      onChange={v => change({ values: v.split(',').map(s => s.trim()).filter(Boolean) })}
+                      placeholder="paid, refunded"
+                      label={t('quality.valuesOf', { n })}
+                    />
+                  )}
+                  {extra.includes('pattern') && (
+                    <TextInput value={item.pattern} onChange={pattern => change({ pattern })} placeholder="^[A-Z]{2}[0-9]+$" label={t('quality.patternOf', { n })} />
+                  )}
+                  {extra.includes('maxAgeMinutes') && (
+                    <TextInput value={item.maxAgeMinutes ?? ''} onChange={v => change({ maxAgeMinutes: v === '' ? null : typedValue(v) })} placeholder="1440" label={t('quality.maxAgeOf', { n })} />
+                  )}
+                  <Select data-tour="transform.check-severity" className="wfb-select" value={item.severity === 'warn' ? 'warn' : 'error'} onChange={e => change({ severity: e.target.value })} aria-label={t('quality.severityOf', { n })}>
+                    <option value="error">{t('quality.severity.error')}</option>
+                    <option value="warn">{t('quality.severity.warn')}</option>
+                  </Select>
+                </div>
+              )
+            }}
+          />
+        </div>
+      )}
+
       <div className="wfb-field">
         <div className="wfb-input-add">
           <button data-tour="transform.test" type="button" className="wfb-btn-xs" disabled={!!problem || preview?.state === 'loading'} onClick={test}>
@@ -202,6 +258,7 @@ function TransformEditor({ step, onChange, context }) {
             <pre className="wfb-code-preview">{preview.value === null ? 'undefined' : JSON.stringify(preview.value, null, 2)}</pre>
           </>
         )}
+        {preview?.state === 'quality' && <QualityReport report={preview.report} durationMs={preview.durationMs} />}
         {mode !== 'jsonata' && preview?.expression && (
           <details>
             <summary>{t('editor.generated')}</summary>

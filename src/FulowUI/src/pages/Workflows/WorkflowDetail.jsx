@@ -18,6 +18,8 @@ import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import AuditInfoCard from '../../components/AuditInfoCard'
 import { nodeTypeOf } from './WorkflowBuilder/nodeCatalog'
 import RescheduleRunModal from './RescheduleRunModal'
+import BackfillModal from './BackfillModal'
+import BackfillPanel from './BackfillPanel'
 import { isScheduledForLater } from './runSchedule'
 import { runPath } from './subWorkflows'
 import TriggerWorkflowModal from '../../components/TriggerWorkflowModal'
@@ -72,7 +74,12 @@ function RunCell({ run }) {
           </Link>
         )}
       </span>
-      <span className="wv-cell-sub">{run.triggerReason || t('detail.runs.noReason')}</span>
+      <span className="wv-cell-sub">
+        {run.triggerReason || t('detail.runs.noReason')}
+        {run.backfillId && run.logicalDate && (
+          <span className="wfd-logical" title={t('detail.runs.logicalDateTitle')}><Icon name="history" size={12} /> {formatDate(run.logicalDate)}</span>
+        )}
+      </span>
     </>
   )
 }
@@ -112,6 +119,8 @@ function WorkflowDetail() {
 
   const [showTriggerModal, setShowTriggerModal] = useState(false)
   const [rescheduleTarget, setRescheduleTarget] = useState(null)
+  const [showBackfill, setShowBackfill] = useState(false)
+  const [backfillKey, setBackfillKey] = useState(0)
 
   // The newest run with its steps: colours the flow and names the slowest step.
   const [latestRun, setLatestRun] = useState(null)
@@ -428,6 +437,9 @@ function WorkflowDetail() {
           <button className="dtl-btn dtl-btn--primary" data-tour="workflow.run" onClick={handleTrigger} disabled={!workflow.isActive}>
             <Icon name="play_arrow" size={18} /> {t('detail.runWorkflow')}
           </button>
+          <button className="dtl-btn dtl-btn--secondary" data-tour="workflow.backfill" aria-haspopup="dialog" onClick={() => setShowBackfill(true)} disabled={!workflow.isActive} title={t('backfill.buttonTitle')}>
+            <Icon name="history" size={18} /> {t('backfill.button')}
+          </button>
           <button className="dtl-btn dtl-btn--danger wv-icon-btn dh-icon-btn" data-tour="workflow.delete" onClick={handleDelete} title={t('common:actions.delete')} aria-label={t('common:actions.delete')}>
             <Icon name="delete" size={18} />
           </button>
@@ -612,6 +624,8 @@ function WorkflowDetail() {
       )}
 
       {tab === 'runs' && (
+        <>
+        <BackfillPanel workflowId={id} refreshKey={`${backfillKey}-${lastRefreshTime}`} onChanged={() => loadRuns()} confirm={showConfirm} showError={showError} />
         <div className="wv-card">
           {runsLoading && runs.length === 0 ? (
             <div className="wv-empty">{t('detail.runs.loading')}</div>
@@ -649,6 +663,7 @@ function WorkflowDetail() {
             </>
           )}
         </div>
+        </>
       )}
 
       {tab === 'triggers' && (
@@ -772,6 +787,19 @@ function WorkflowDetail() {
             )}
           </div>
         </div>
+      )}
+
+      {showBackfill && (
+        <BackfillModal
+          workflow={workflow}
+          onClose={() => setShowBackfill(false)}
+          onStarted={() => {
+            setShowBackfill(false)
+            setBackfillKey(k => k + 1)
+            setTab('runs')
+            loadRuns()
+          }}
+        />
       )}
 
       {rescheduleTarget && (

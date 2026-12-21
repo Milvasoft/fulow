@@ -3265,6 +3265,79 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("UserSessionHistories");
             });
 
+        modelBuilder.Entity("Fulow.Domain.WorkflowBackfill", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("CreatedBy")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("CronExpression")
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTime?>("Cursor")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Error")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<DateTime?>("FinishedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("From")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Input")
+                    .HasColumnType("jsonb");
+
+                b.Property<int>("MaxParallel")
+                    .HasColumnType("integer");
+
+                b.Property<bool>("NewestFirst")
+                    .HasColumnType("boolean");
+
+                b.Property<int>("ProjectId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("StartedSlots")
+                    .HasColumnType("integer");
+
+                b.Property<byte>("Status")
+                    .HasColumnType("smallint");
+
+                b.Property<bool>("StopOnFailure")
+                    .HasColumnType("boolean");
+
+                b.Property<string>("TimeZoneId")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime>("To")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("TotalSlots")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("WorkflowId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Status");
+
+                b.HasIndex("ProjectId", "WorkflowId", "CreatedAt");
+
+                b.ToTable("WorkflowBackfills");
+            });
+
         modelBuilder.Entity("Fulow.Domain.WorkflowTrigger", b =>
             {
                 b.Property<Guid>("Id")
@@ -4117,6 +4190,12 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("ProjectId")
                     .HasColumnType("integer");
 
+                b.Property<Guid?>("BackfillId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTime?>("LogicalDate")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<Guid?>("RerunOfRunId")
                     .HasColumnType("uuid");
 
@@ -4155,6 +4234,9 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("NextEvaluationAt")
                     .HasFilter("\"NextEvaluationAt\" IS NOT NULL");
+
+                b.HasIndex("BackfillId")
+                    .HasFilter("\"BackfillId\" IS NOT NULL");
 
                 b.HasIndex("ParentRunId")
                     .HasFilter("\"ParentRunId\" IS NOT NULL");
@@ -4785,6 +4867,15 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("Fulow.Domain.WorkflowBackfill", b =>
+            {
+                b.HasOne("Fulow.Domain.Project", null)
+                    .WithMany()
+                    .HasForeignKey("ProjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("Fulow.Domain.WorkflowTrigger", b =>

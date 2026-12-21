@@ -23,7 +23,7 @@ public static class WorkflowRunNodes
                                .GroupBy(o => o.WorkflowStepId.Value)
                                .ToDictionary(g => g.Key, g => WorkflowTaskState.From(g.OrderBy(o => o.CreatedAt).Last()));
 
-        var nodes = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps.DistinctBy(s => s.Id).ToDictionary(s => s.Id), definition.Edges, tasks, run.EndTime ?? DateTime.UtcNow, run.Input, GetRecorded(stepRuns)).Nodes;
+        var nodes = WorkflowRunPlanner.Plan(run.Id, run.StartTime, definition.Steps.DistinctBy(s => s.Id).ToDictionary(s => s.Id), definition.Edges, tasks, run.EndTime ?? DateTime.UtcNow, run.Input, GetRecorded(stepRuns), run.LogicalDate).Nodes;
 
         if (run.EndTime == null)
             return nodes;

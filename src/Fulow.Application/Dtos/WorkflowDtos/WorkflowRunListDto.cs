@@ -66,6 +66,16 @@ public class WorkflowRunListDto : FulowBaseDto<Guid>
     public Guid? RerunOfRunId { get; set; }
 
     /// <summary>
+    /// The time the run is for: its schedule or backfill slot.
+    /// </summary>
+    public DateTime? LogicalDate { get; set; }
+
+    /// <summary>
+    /// The backfill that started the run.
+    /// </summary>
+    public Guid? BackfillId { get; set; }
+
+    /// <summary>
     /// A test run from the editor, of the draft.
     /// </summary>
     public bool IsTest { get; set; }
@@ -94,6 +104,8 @@ public class WorkflowRunListDto : FulowBaseDto<Guid>
         ScheduledAt = r.ScheduledAt,
         CreatedAt = r.CreatedAt,
         RerunOfRunId = r.RerunOfRunId,
+        LogicalDate = r.LogicalDate,
+        BackfillId = r.BackfillId,
         IsTest = r.IsTest,
         ParentRunId = r.ParentRunId,
     };

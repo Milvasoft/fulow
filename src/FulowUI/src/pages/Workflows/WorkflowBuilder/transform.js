@@ -7,7 +7,7 @@
 
 export const TRANSFORM_NODE_TYPE = 20
 
-export const TRANSFORM_MODES = ['jsonata', 'filter', 'map', 'aggregate']
+export const TRANSFORM_MODES = ['jsonata', 'filter', 'map', 'aggregate', 'quality']
 
 export const FILTER_OPERATORS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'startsWith', 'exists', 'notExists']
 
@@ -17,6 +17,20 @@ export const VALUELESS_OPERATORS = ['exists', 'notExists']
 export const AGGREGATE_FUNCTIONS = ['count', 'sum', 'avg', 'min', 'max', 'first', 'last', 'list', 'distinct']
 
 /** Longest expression, as the API allows. */
+/** Kinds of data quality check; the server's WorkflowDataQuality.Kinds. */
+export const QUALITY_KINDS = ['rowCount', 'notNull', 'unique', 'range', 'accepted', 'pattern', 'freshness']
+
+/** What each kind of check asks for besides a field. */
+export const QUALITY_KIND_FIELDS = {
+  rowCount: ['min', 'max'],
+  notNull: [],
+  unique: [],
+  range: ['min', 'max'],
+  accepted: ['values'],
+  pattern: ['pattern'],
+  freshness: ['maxAgeMinutes'],
+}
+
 export const MAX_EXPRESSION_LENGTH = 16 * 1024
 
 /** Most conditions, fields or aggregations of a simple mode. */
@@ -36,6 +50,7 @@ export function switchMode(config, mode) {
     case 'filter': return { mode, source, match: 'all', conditions: [{ field: '', operator: 'eq', value: '' }] }
     case 'map': return { mode, source, fields: [{ name: '', path: '' }] }
     case 'aggregate': return { mode, source, groupBy: '', aggregations: [{ name: 'count', function: 'count', field: '' }] }
+    case 'quality': return { mode, source, checks: [{ kind: 'rowCount', min: 1, severity: 'error' }] }
     default: return { mode: 'jsonata', expression: typeof config?.expression === 'string' ? config.expression : '' }
   }
 }
@@ -69,6 +84,8 @@ export function transformProblem(config) {
   }
 
   if (config.source != null && text(config.source) !== '' && text(config.source) !== '$' && !isPath(config.source)) return problem('source')
+
+  if (mode === 'quality') return qualityProblem(config, problem)
 
   const list = mode === 'filter' ? config.conditions : mode === 'map' ? config.fields : config.aggregations
 
@@ -114,6 +131,36 @@ export function transformProblem(config) {
   return null
 }
 
+const isNumber = (value) => value !== '' && value != null && Number.isFinite(Number(value))
+
+/** The checks of a quality configuration; the server makes the same checks. */
+function qualityProblem(config, problem) {
+  const checks = config.checks
+
+  if (!Array.isArray(checks) || checks.length === 0) return problem('qualityEmpty')
+  if (checks.length > MAX_ITEMS) return problem('tooMany', { max: MAX_ITEMS })
+
+  for (const [i, check] of checks.entries()) {
+    const n = i + 1
+    const kind = check?.kind
+
+    if (!QUALITY_KINDS.includes(kind)) return problem('qualityKind', { n })
+    if (kind !== 'rowCount' && !isPath(check.field)) return problem('qualityField', { n })
+
+    for (const bound of ['min', 'max']) {
+      if (check[bound] != null && check[bound] !== '' && !isNumber(check[bound])) return problem('qualityNumber', { n })
+    }
+
+    if (isNumber(check.min) && isNumber(check.max) && Number(check.min) > Number(check.max)) return problem('qualityBounds', { n })
+    if ((kind === 'rowCount' || kind === 'range') && !isNumber(check.min) && !isNumber(check.max)) return problem('qualityBounds', { n })
+    if (kind === 'accepted' && (!Array.isArray(check.values) || check.values.length === 0)) return problem('qualityValues', { n })
+    if (kind === 'pattern' && !text(check.pattern)) return problem('qualityPattern', { n })
+    if (kind === 'freshness' && !(Number(check.maxAgeMinutes) > 0)) return problem('qualityAge', { n })
+  }
+
+  return null
+}
+
 /**
  * The document a Transform reads, made from the preview context of the step panel (the last run):
  * the run input, the run, and the results of the steps before it.
@@ -136,7 +183,7 @@ export function transformSummary(config) {
   if (mode === 'jsonata') return text(config?.expression).split('\n')[0]
 
   const source = text(config?.source) || '$'
-  const count = (mode === 'filter' ? config.conditions : mode === 'map' ? config.fields : config.aggregations)?.length ?? 0
+  const count = (mode === 'filter' ? config.conditions : mode === 'map' ? config.fields : mode === 'quality' ? config.checks : config.aggregations)?.length ?? 0
 
   return `${mode} · ${source} · ${count}`
 }

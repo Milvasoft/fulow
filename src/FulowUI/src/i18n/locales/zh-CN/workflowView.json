@@ -77,7 +77,15 @@
     "panelTitle": "步骤详情",
     "port": "选择的输出",
     "loopNote": "{{total}} 个项目中已结束 {{done}} 个，项目列在步骤下方。",
-    "output": "输出"
+    "output": "输出",
+    "outputView": {
+      "label": "输出显示方式",
+      "table": "表格",
+      "list": "列表",
+      "rows_one": "{{count}} 行",
+      "rows_other": "{{count}} 行",
+      "someRows": "共 {{count}} 行，显示前 {{shown}} 行；CSV 包含全部。"
+    }
   },
   "items": {
     "title": "循环项目 · {{step}}",

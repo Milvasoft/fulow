@@ -77,7 +77,15 @@
     "panelTitle": "ステップの詳細",
     "port": "選ばれた出力",
     "loopNote": "{{total}} 件中 {{done}} 件が終了しました。各項目はステップの下に表示されます。",
-    "output": "出力"
+    "output": "出力",
+    "outputView": {
+      "label": "出力の表示形式",
+      "table": "表",
+      "list": "リスト",
+      "rows_one": "{{count}} 行",
+      "rows_other": "{{count}} 行",
+      "someRows": "{{count}} 行中の最初の {{shown}} 行。CSV にはすべて含まれます。"
+    }
   },
   "items": {
     "title": "ループ項目 · {{step}}",

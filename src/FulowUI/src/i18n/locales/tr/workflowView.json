@@ -85,7 +85,15 @@
     "panelTitle": "Adım ayrıntısı",
     "port": "İzlenen çıkış",
     "loopNote": "{{total}} öğeden {{done}} tanesi bitti; öğeler adımların altında listeleniyor.",
-    "output": "Çıktı"
+    "output": "Çıktı",
+    "outputView": {
+      "label": "Çıktıyı göster",
+      "table": "Tablo",
+      "list": "Liste",
+      "rows_one": "{{count}} satır",
+      "rows_other": "{{count}} satır",
+      "someRows": "{{count}} satırın ilk {{shown}} tanesi; CSV hepsini içerir."
+    }
   },
   "items": {
     "title": "Döngü öğeleri · {{step}}",
