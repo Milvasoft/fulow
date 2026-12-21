@@ -86,7 +86,28 @@
     "providers": {
       "PostgreSql": "PostgreSQL",
       "SqlServer": "SQL Server",
-      "MySql": "MySQL"
+      "MySql": "MySQL",
+      "AzureSynapse": "Azure Synapse",
+      "MicrosoftFabric": "Microsoft Fabric",
+      "Snowflake": "Snowflake",
+      "BigQuery": "BigQuery",
+      "ClickHouse": "ClickHouse",
+      "DuckDb": "DuckDB",
+      "Databricks": "Databricks SQL"
+    },
+    "pickProvider": "Choisir une base",
+    "providerHints": {
+      "none": "Choisissez la base pour voir la forme de sa chaîne de connexion.",
+      "PostgreSql": "Chaîne de connexion : Host=db;Port=5432;Database=shop;Username=app;Password=…",
+      "SqlServer": "Chaîne de connexion : Server=db;Database=shop;User Id=app;Password=…;TrustServerCertificate=true",
+      "MySql": "Chaîne de connexion : Server=db;Database=shop;User=app;Password=…",
+      "AzureSynapse": "Chaîne de connexion : Server=tcp:<workspace>.sql.azuresynapse.net,1433;Database=<pool>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Connexion Entra ID : Active Directory Service Principal, Active Directory Managed Identity ou Active Directory Default ; ou un login SQL avec User ID et Password.",
+      "MicrosoftFabric": "Chaîne de connexion : Server=<id>.datawarehouse.fabric.microsoft.com;Database=<warehouse>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Connexion Entra ID : Active Directory Service Principal, Active Directory Managed Identity ou Active Directory Default.",
+      "Snowflake": "Chaîne de connexion : account=<org>-<account>;user=<user>;password=…;db=<db>;schema=<schema>;warehouse=<wh>;role=<role>",
+      "BigQuery": "Chaîne de connexion : ProjectId=<project>;Location=EU;DefaultDataset=<dataset>;CredentialsBase64=<key file in base64>",
+      "ClickHouse": "Chaîne de connexion : Host=<host>;Port=8443;Protocol=https;Username=<user>;Password=…;Database=<db>",
+      "DuckDb": "Chaîne de connexion : Data Source=/data/warehouse.duckdb Le worker doit l'autoriser (AllowDuckDbConnectionStrings).",
+      "Databricks": "Chaîne de connexion : Host=https://adb-<id>.azuredatabricks.net;WarehouseId=<id>;Token=<token>;Catalog=<catalog>;Schema=<schema> Ou Authentication=ServicePrincipal avec TenantId, ClientId et ClientSecret (Entra ID), OAuth avec ClientId et ClientSecret, ou ManagedIdentity."
     }
   },
   "cmd": {

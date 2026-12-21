@@ -49,7 +49,8 @@ Everything Fulow can do, what it is for, and the page that explains it. Find the
 | `local-job-testing` | Unit test jobs without infrastructure |
 | `other-language-workers` | Node.js, Python, Go, Java, PHP, Rust, Ruby |
 | `http-worker` | HTTP calls, web scraping |
-| `sql-worker` | Queries and stored procedures |
+| `sql-worker` | Queries and stored procedures; Synapse, Fabric, Snowflake, BigQuery, ClickHouse, DuckDB, Databricks SQL |
+| `dbt` | dbt build/run/test as jobs, per-model results |
 | `email-worker` | SMTP mail with attachments |
 | `command-worker` | Allow-listed programs and scripts |
 | `python-and-notebooks` | Python packages with uv (list, requirements.txt, PEP 723), Jupyter notebooks with papermill |

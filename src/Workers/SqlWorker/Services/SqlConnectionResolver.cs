@@ -37,7 +37,13 @@ public static class SqlConnectionResolver
             throw new PermanentJobException("The connection string's secret was not resolved. Check that the secret exists in the job's project.");
 
         if (jobData.Provider is not { } provider)
-            throw new PermanentJobException("Provider is required with a connection string: PostgreSql, SqlServer or MySql.");
+            throw new PermanentJobException($"Provider is required with a connection string: {string.Join(", ", Enum.GetNames<SqlProviderType>())}.");
+
+        if (!Enum.IsDefined(provider))
+            throw new PermanentJobException($"Provider '{provider}' is not known.");
+
+        if (provider == SqlProviderType.DuckDb && !options.AllowDuckDbConnectionStrings)
+            throw new PermanentJobException("DuckDB runs inside the worker, so a job may bring its own DuckDB connection string only when SqlExecutorConfig:AllowDuckDbConnectionStrings is on. Use a configured connection instead.");
 
         var defaults = options.ConnectionStringDefaults ?? new SqlConnectionConfig();
 
@@ -50,6 +56,7 @@ public static class SqlConnectionResolver
             AllowStoredProcedures = defaults.AllowStoredProcedures,
             MaxRowsHardLimit = defaults.MaxRowsHardLimit,
             MaxResultBytes = defaults.MaxResultBytes,
+            DuckDbExternalAccess = defaults.DuckDbExternalAccess,
         };
     }
 }

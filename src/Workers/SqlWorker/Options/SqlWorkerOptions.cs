@@ -26,7 +26,15 @@ public class SqlWorkerOptions
     /// The guardrails of jobs that bring their own connection string. The connection string and provider of this entry are
     /// not used. Default: a connection that can write, with stored procedures, 30 s timeout and no row limit.
     /// </summary>
-    public SqlConnectionConfig ConnectionStringDefaults { get; set; } = new();
+    public SqlConnectionConfig ConnectionStringDefaults { get; set; } = new() { DuckDbExternalAccess = false };
+
+    /// <summary>
+    /// Whether a job may bring its own DuckDB connection string. DuckDB runs inside the worker, so such a job opens database
+    /// files on the worker's disk and, unless <see cref="SqlConnectionConfig.DuckDbExternalAccess"/> of
+    /// <see cref="ConnectionStringDefaults"/> is on, cannot read or write other files or URLs. Default: false; configured
+    /// DuckDB connections are not affected.
+    /// </summary>
+    public bool AllowDuckDbConnectionStrings { get; set; }
 
     /// <summary>
     /// Gets the list of available connection names (aliases).
@@ -76,6 +84,13 @@ public class SqlConnectionConfig
     /// as truncated. 0 = no limit. Default: 0.
     /// </summary>
     public long MaxResultBytes { get; set; }
+
+    /// <summary>
+    /// DuckDB only: whether queries may read and write files and URLs outside the database (read_parquet, COPY, ATTACH,
+    /// httpfs). Default: true for configured connections; a job's own connection string uses the value of
+    /// <see cref="SqlWorkerOptions.ConnectionStringDefaults"/>, set to false there unless changed.
+    /// </summary>
+    public bool DuckDbExternalAccess { get; set; } = true;
 }
 
 /// <summary>
@@ -97,5 +112,40 @@ public enum SqlProviderType
     /// <summary>
     /// MySQL/MariaDB (MySqlConnector)
     /// </summary>
-    MySql
+    MySql,
+
+    /// <summary>
+    /// Azure Synapse Analytics, dedicated or serverless SQL pool (Microsoft.Data.SqlClient; SQL login or Microsoft Entra ID).
+    /// </summary>
+    AzureSynapse,
+
+    /// <summary>
+    /// Microsoft Fabric Warehouse or a lakehouse's SQL analytics endpoint (Microsoft.Data.SqlClient; Microsoft Entra ID).
+    /// </summary>
+    MicrosoftFabric,
+
+    /// <summary>
+    /// Snowflake (Snowflake.Data).
+    /// </summary>
+    Snowflake,
+
+    /// <summary>
+    /// Google BigQuery (Google.Cloud.BigQuery.V2; not ADO.NET, run by the worker's BigQuery runner).
+    /// </summary>
+    BigQuery,
+
+    /// <summary>
+    /// ClickHouse over HTTP(S) (ClickHouse.Driver, the official client).
+    /// </summary>
+    ClickHouse,
+
+    /// <summary>
+    /// DuckDB, in memory or a database file on the worker (DuckDB.NET).
+    /// </summary>
+    DuckDb,
+
+    /// <summary>
+    /// Databricks SQL warehouse (Databricks SQL Statement Execution API; personal access token or Microsoft Entra ID).
+    /// </summary>
+    Databricks
 }

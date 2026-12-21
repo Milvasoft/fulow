@@ -49,6 +49,12 @@
     <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SqlJobData.cs" Link="WorkerTests\Linked\SqlJobData.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlStatementGuard.cs" Link="WorkerTests\Linked\SqlStatementGuard.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlConnectionResolver.cs" Link="WorkerTests\Linked\SqlConnectionResolver.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlProviders.cs" Link="WorkerTests\Linked\SqlProviders.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlParameterRewriter.cs" Link="WorkerTests\Linked\SqlParameterRewriter.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlValueNormalizer.cs" Link="WorkerTests\Linked\SqlValueNormalizer.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlResults.cs" Link="WorkerTests\Linked\SqlResults.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Services\WarehouseConnectionInfo.cs" Link="WorkerTests\Linked\WarehouseConnectionInfo.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Services\DatabricksSqlRunner.cs" Link="WorkerTests\Linked\DatabricksSqlRunner.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Options\CommandWorkerOptions.cs" Link="WorkerTests\Linked\CommandWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Jobs\CommandJobData.cs" Link="WorkerTests\Linked\CommandJobData.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Services\CommandLineBuilder.cs" Link="WorkerTests\Linked\CommandLineBuilder.cs" />
@@ -146,6 +152,9 @@
     <Compile Include="..\..\src\Workers\ContainerWorker\Services\KubernetesManifests.cs" Link="ContainerWorkerTests\Linked\KubernetesManifests.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Services\RolloutStatus.cs" Link="ContainerWorkerTests\Linked\RolloutStatus.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Services\ContainerOptionsValidator.cs" Link="ContainerWorkerTests\Linked\ContainerOptionsValidator.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\DbtRunJobData.cs" Link="ContainerWorkerTests\Linked\DbtRunJobData.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\DbtRunPlanner.cs" Link="ContainerWorkerTests\Linked\DbtRunPlanner.cs" />
+    <Compile Include="..\..\src\Workers\ContainerWorker\Services\DbtRunResults.cs" Link="ContainerWorkerTests\Linked\DbtRunResults.cs" />
   </ItemGroup>
 
   <ItemGroup>

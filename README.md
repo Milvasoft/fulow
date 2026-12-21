@@ -84,7 +84,7 @@ Fulow keeps **deciding what runs** (the API and its workflow engine) apart from 
 
 **Apps and built-in workers**
 - Gmail, Google Calendar, Google Sheets, Google Drive, Google Chat, Slack, Teams, Discord, Telegram, WhatsApp, Instagram, Notion, Stripe, GitHub, GitLab, Azure DevOps, Jira, Todoist, YouTube, Supabase, Cloud Firestore and any HTTP API
-- Ready-made workers: HTTP and web scraping, SQL and NoSQL, email, messaging, command, script and SSH, containers and Kubernetes jobs, storage and SFTP with PGP, cloud jobs (AWS, Azure, Azure Data Factory, Google Cloud, Databricks), AI and reports
+- Ready-made workers: HTTP and web scraping, SQL (PostgreSQL, SQL Server, MySQL and the warehouses Azure Synapse, Microsoft Fabric, Snowflake, BigQuery, ClickHouse, DuckDB, Databricks SQL), dbt, NoSQL, email, messaging, command, script and SSH, containers and Kubernetes jobs, storage and SFTP with PGP, cloud jobs (AWS, Azure, Azure Data Factory, Google Cloud, Databricks), AI and reports
 
 **AI**
 - Agent steps with Claude, OpenAI or Gemini, using your own API keys

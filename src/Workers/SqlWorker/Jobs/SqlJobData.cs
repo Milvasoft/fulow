@@ -36,7 +36,7 @@ public class SqlJobData
     /// <summary>
     /// The database of <see cref="ConnectionString"/>.
     /// </summary>
-    [Description("Database of the connection string: PostgreSql, SqlServer or MySql")]
+    [Description("Database of the connection string: PostgreSql, SqlServer, MySql, AzureSynapse, MicrosoftFabric, Snowflake, BigQuery, ClickHouse, DuckDb or Databricks")]
     public SqlProviderType? Provider { get; set; }
 
     /// <summary>

@@ -16,7 +16,7 @@ const QUERY_TYPES = ['NonQuery', 'Scalar', 'Reader']
 const ISOLATION_LEVELS = ['ReadUncommitted', 'ReadCommitted', 'RepeatableRead', 'Serializable', 'Snapshot']
 const QUERY_ICONS = { NonQuery: 'edit_note', Scalar: 'looks_one', Reader: 'table_rows' }
 
-const PROVIDERS = ['PostgreSql', 'SqlServer', 'MySql']
+const PROVIDERS = ['PostgreSql', 'SqlServer', 'MySql', 'AzureSynapse', 'MicrosoftFabric', 'Snowflake', 'BigQuery', 'ClickHouse', 'DuckDb', 'Databricks']
 const SECRET_REFERENCE = /^\{\{\s*secret:([^}]+?)\s*\}\}$/
 
 const DRAWN = ['connectionName', 'connectionString', 'provider', 'query', 'parameters', 'commandType', 'queryType', 'timeoutSeconds', 'useTransaction', 'isolationLevel', 'maxRows']
@@ -27,7 +27,7 @@ const DRAWN = ['connectionName', 'connectionString', 'provider', 'query', 'param
  */
 function SqlQueryForm({ schema, data, onChange, disabled = false }) {
   const { t } = useTranslation('workerForms')
-  const ids = { connection: useId(), secret: useId(), query: useId(), timeout: useId(), maxRows: useId(), isolation: useId() }
+  const ids = { connection: useId(), secret: useId(), provider: useId(), query: useId(), timeout: useId(), maxRows: useId(), isolation: useId() }
 
   const set = (name, value) => onChange(setAt(data, name, value))
 
@@ -65,6 +65,7 @@ function SqlQueryForm({ schema, data, onChange, disabled = false }) {
   const queryTypes = optionsOf('queryType', QUERY_TYPES)
   const isolationLevels = optionsOf('isolationLevel', ISOLATION_LEVELS)
   const providers = optionsOf('provider', PROVIDERS)
+  const provider = matchOption(getAt(data, 'provider'), providers, '')
 
   const commandType = matchOption(getAt(data, 'commandType'), commandTypes, schemaAt(schema, 'commandType')?.default ?? 'Text')
   const queryType = matchOption(getAt(data, 'queryType'), queryTypes, schemaAt(schema, 'queryType')?.default ?? 'NonQuery')
@@ -113,11 +114,13 @@ function SqlQueryForm({ schema, data, onChange, disabled = false }) {
               placeholder="orders-db"
             />
           </Field>
-          <Field label={t('sql.provider')} required>
-            <Segmented
-              value={matchOption(getAt(data, 'provider'), providers, '')}
+          <Field label={<><InfoTip text={t(`sql.providerHints.${provider || 'none'}`, { defaultValue: t('sql.providerHints.none') })} />{t('sql.provider')}</>} required htmlFor={ids.provider}>
+            <ChoiceSelect
+              id={ids.provider}
+              value={provider || undefined}
               onChange={(v) => set('provider', v)}
               options={providers.map(v => ({ value: v, label: label('providers', v) }))}
+              placeholder={t('sql.pickProvider')}
               disabled={disabled}
               ariaLabel={t('sql.provider')}
             />

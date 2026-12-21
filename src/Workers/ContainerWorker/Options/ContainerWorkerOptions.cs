@@ -39,6 +39,11 @@ public class ContainerWorkerOptions
     /// Settings of the Kubernetes jobs (RunKubernetesJob, KubectlApplyJob, RolloutRestartJob).
     /// </summary>
     public KubernetesOptions Kubernetes { get; set; } = new();
+
+    /// <summary>
+    /// Settings of the dbt job (DbtRunJob), which runs dbt in a container on this Docker host.
+    /// </summary>
+    public DbtOptions Dbt { get; set; } = new();
 }
 
 /// <summary>
@@ -145,6 +150,52 @@ public class DockerOptions
     /// Settings of the service container jobs (StartServiceContainerJob, StopServiceContainerJob).
     /// </summary>
     public ServiceContainerOptions Services { get; set; } = new();
+}
+
+/// <summary>
+/// Settings of DbtRunJob.
+/// </summary>
+public class DbtOptions
+{
+    /// <summary>
+    /// Whether DbtRunJob runs (it also needs <see cref="DockerOptions.Enabled"/>). Default: true.
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
+    /// <summary>
+    /// Image per adapter (postgres, redshift, snowflake, bigquery, databricks, sqlserver, synapse, fabric, clickhouse, duckdb),
+    /// overriding <see cref="DefaultImages"/>. dbt Labs publishes images for postgres, redshift, snowflake and bigquery; build the
+    /// others (SQL Server, Synapse and Fabric need the Microsoft ODBC driver) from build/dbt/Dockerfile and name them here.
+    /// </summary>
+    public Dictionary<string, string> Images { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Images used when <see cref="Images"/> names none: the official dbt Labs images.
+    /// </summary>
+    public static readonly IReadOnlyDictionary<string, string> DefaultImages = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["postgres"] = "ghcr.io/dbt-labs/dbt-postgres:1.9.latest",
+        ["redshift"] = "ghcr.io/dbt-labs/dbt-redshift:1.9.latest",
+        ["snowflake"] = "ghcr.io/dbt-labs/dbt-snowflake:1.9.latest",
+        ["bigquery"] = "ghcr.io/dbt-labs/dbt-bigquery:1.9.latest",
+    };
+
+    /// <summary>
+    /// Whether job data may name its own image instead of the adapter's. The image still has to match
+    /// <see cref="DockerOptions.AllowedImagePrefixes"/>. Default: true.
+    /// </summary>
+    public bool AllowCustomImage { get; set; } = true;
+
+    /// <summary>
+    /// Most bytes of <c>target/run_results.json</c> read after a run. Default: 32 MiB.
+    /// </summary>
+    public int MaxRunResultsBytes { get; set; } = 32 * 1024 * 1024;
+
+    /// <summary>
+    /// Most models, tests and other nodes listed in the job result; failures and warnings are listed first, the counts always
+    /// cover every node. Default: 500.
+    /// </summary>
+    public int MaxResultNodes { get; set; } = 500;
 }
 
 /// <summary>

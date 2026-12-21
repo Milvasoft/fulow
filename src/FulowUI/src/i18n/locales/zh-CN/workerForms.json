@@ -84,7 +84,28 @@
     "providers": {
       "PostgreSql": "PostgreSQL",
       "SqlServer": "SQL Server",
-      "MySql": "MySQL"
+      "MySql": "MySQL",
+      "AzureSynapse": "Azure Synapse",
+      "MicrosoftFabric": "Microsoft Fabric",
+      "Snowflake": "Snowflake",
+      "BigQuery": "BigQuery",
+      "ClickHouse": "ClickHouse",
+      "DuckDb": "DuckDB",
+      "Databricks": "Databricks SQL"
+    },
+    "pickProvider": "选择数据库",
+    "providerHints": {
+      "none": "选择数据库即可查看其连接字符串的格式。",
+      "PostgreSql": "连接字符串：Host=db;Port=5432;Database=shop;Username=app;Password=…",
+      "SqlServer": "连接字符串：Server=db;Database=shop;User Id=app;Password=…;TrustServerCertificate=true",
+      "MySql": "连接字符串：Server=db;Database=shop;User=app;Password=…",
+      "AzureSynapse": "连接字符串：Server=tcp:<workspace>.sql.azuresynapse.net,1433;Database=<pool>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID 登录：Active Directory Service Principal、Active Directory Managed Identity 或 Active Directory Default；或使用 User ID 和 Password 的 SQL 登录。",
+      "MicrosoftFabric": "连接字符串：Server=<id>.datawarehouse.fabric.microsoft.com;Database=<warehouse>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID 登录：Active Directory Service Principal、Active Directory Managed Identity 或 Active Directory Default。",
+      "Snowflake": "连接字符串：account=<org>-<account>;user=<user>;password=…;db=<db>;schema=<schema>;warehouse=<wh>;role=<role>",
+      "BigQuery": "连接字符串：ProjectId=<project>;Location=EU;DefaultDataset=<dataset>;CredentialsBase64=<key file in base64>",
+      "ClickHouse": "连接字符串：Host=<host>;Port=8443;Protocol=https;Username=<user>;Password=…;Database=<db>",
+      "DuckDb": "连接字符串：Data Source=/data/warehouse.duckdb 需要 worker 允许（AllowDuckDbConnectionStrings）。",
+      "Databricks": "连接字符串：Host=https://adb-<id>.azuredatabricks.net;WarehouseId=<id>;Token=<token>;Catalog=<catalog>;Schema=<schema> 或使用 TenantId、ClientId 和 ClientSecret 的 Authentication=ServicePrincipal（Entra ID）、使用 ClientId 和 ClientSecret 的 OAuth，或 ManagedIdentity。"
     }
   },
   "cmd": {

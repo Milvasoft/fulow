@@ -85,7 +85,28 @@
     "providers": {
       "PostgreSql": "PostgreSQL",
       "SqlServer": "SQL Server",
-      "MySql": "MySQL"
+      "MySql": "MySQL",
+      "AzureSynapse": "Azure Synapse",
+      "MicrosoftFabric": "Microsoft Fabric",
+      "Snowflake": "Snowflake",
+      "BigQuery": "BigQuery",
+      "ClickHouse": "ClickHouse",
+      "DuckDb": "DuckDB",
+      "Databricks": "Databricks SQL"
+    },
+    "pickProvider": "Veritabanı seçin",
+    "providerHints": {
+      "none": "Bağlantı dizesinin biçimini görmek için veritabanını seçin.",
+      "PostgreSql": "Bağlantı dizesi: Host=db;Port=5432;Database=shop;Username=app;Password=…",
+      "SqlServer": "Bağlantı dizesi: Server=db;Database=shop;User Id=app;Password=…;TrustServerCertificate=true",
+      "MySql": "Bağlantı dizesi: Server=db;Database=shop;User=app;Password=…",
+      "AzureSynapse": "Bağlantı dizesi: Server=tcp:<workspace>.sql.azuresynapse.net,1433;Database=<pool>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID girişi: Active Directory Service Principal, Active Directory Managed Identity veya Active Directory Default; ya da User ID ve Password ile SQL girişi.",
+      "MicrosoftFabric": "Bağlantı dizesi: Server=<id>.datawarehouse.fabric.microsoft.com;Database=<warehouse>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID girişi: Active Directory Service Principal, Active Directory Managed Identity veya Active Directory Default.",
+      "Snowflake": "Bağlantı dizesi: account=<org>-<account>;user=<user>;password=…;db=<db>;schema=<schema>;warehouse=<wh>;role=<role>",
+      "BigQuery": "Bağlantı dizesi: ProjectId=<project>;Location=EU;DefaultDataset=<dataset>;CredentialsBase64=<key file in base64>",
+      "ClickHouse": "Bağlantı dizesi: Host=<host>;Port=8443;Protocol=https;Username=<user>;Password=…;Database=<db>",
+      "DuckDb": "Bağlantı dizesi: Data Source=/data/warehouse.duckdb Worker'ın buna izin vermesi gerekir (AllowDuckDbConnectionStrings).",
+      "Databricks": "Bağlantı dizesi: Host=https://adb-<id>.azuredatabricks.net;WarehouseId=<id>;Token=<token>;Catalog=<catalog>;Schema=<schema> Ya da TenantId, ClientId ve ClientSecret ile Authentication=ServicePrincipal (Entra ID), ClientId ve ClientSecret ile OAuth veya ManagedIdentity."
     }
   },
   "cmd": {

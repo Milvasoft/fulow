@@ -1,9 +1,12 @@
+using ClickHouse.Driver.ADO;
+using DuckDB.NET.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Options;
 using SqlWorker.Jobs;
 using MySqlConnector;
 using Npgsql;
 using SqlWorker.Options;
+using Snowflake.Data.Client;
 using System.Data.Common;
 
 namespace SqlWorker.Services;
@@ -88,11 +91,31 @@ public class SqlConnectionFactory(IOptions<SqlWorkerOptions> options) : ISqlConn
 
         DbConnection connection = config.Provider switch
         {
-            SqlProviderType.SqlServer => new SqlConnection(connectionString),
+            // Synapse and Fabric speak the SQL Server protocol; Microsoft.Data.SqlClient.Extensions.Azure adds the Entra ID sign-ins
+            // (Authentication=Active Directory Service Principal, Managed Identity, Workload Identity, Default).
+            SqlProviderType.SqlServer or SqlProviderType.AzureSynapse or SqlProviderType.MicrosoftFabric => new SqlConnection(connectionString),
             SqlProviderType.PostgreSql => new NpgsqlConnection(connectionString),
             SqlProviderType.MySql => new MySqlConnection(connectionString),
+            SqlProviderType.Snowflake => new SnowflakeDbConnection(connectionString),
+            SqlProviderType.ClickHouse => CreateClickHouseConnection(connectionString, config.ReadOnly),
+            SqlProviderType.DuckDb => new DuckDBConnection(connectionString),
+            SqlProviderType.BigQuery or SqlProviderType.Databricks => throw new NotSupportedException($"{config.Provider} is not reached through ADO.NET; the job runs it with its own runner."),
             _ => throw new NotSupportedException($"Database provider '{config.Provider}' is not supported")
         };
+
+        return connection;
+    }
+
+    /// <summary>
+    /// ClickHouse over HTTP. A read-only connection asks the server for readonly=2: no writes and no DDL, while the query may still
+    /// carry settings (max_execution_time and the like).
+    /// </summary>
+    private static ClickHouseConnection CreateClickHouseConnection(string connectionString, bool readOnly)
+    {
+        var connection = new ClickHouseConnection(connectionString);
+
+        if (readOnly)
+            connection.CustomSettings["readonly"] = 2;
 
         return connection;
     }

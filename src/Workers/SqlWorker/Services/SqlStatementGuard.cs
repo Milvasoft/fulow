@@ -33,6 +33,17 @@ public static partial class SqlStatementGuard
     /// </summary>
     public static void EnsureAllowed(SqlJobData jobData, SqlConnectionConfig config)
     {
+        var problem = SqlProviders.FindConnectionStringProblem(config.Provider, config.ConnectionString);
+
+        if (problem != null)
+            throw new PermanentJobException($"{Capitalize(SqlJobData.LabelOf(jobData))} cannot be used: {problem}");
+
+        if (jobData.CommandType == SqlCommandType.StoredProcedure && !SqlProviders.SupportsStoredProcedureCommand(config.Provider))
+            throw new PermanentJobException($"{config.Provider} has no stored procedure command; call it with a Text query instead (for example CALL my_procedure(@id)).");
+
+        if (jobData.UseTransaction && !SqlProviders.SupportsTransactions(config.Provider))
+            throw new PermanentJobException($"{config.Provider} has no transactions the worker can open; turn UseTransaction off.");
+
         if (jobData.CommandType == SqlCommandType.StoredProcedure && !config.AllowStoredProcedures)
             throw new PermanentJobException($"Stored procedures are not allowed on {SqlJobData.LabelOf(jobData)}.");
 
@@ -70,6 +81,9 @@ public static partial class SqlStatementGuard
     /// </summary>
     public static string BuildConnectionString(SqlConnectionConfig config)
     {
+        if (config?.Provider == SqlProviderType.DuckDb && !string.IsNullOrWhiteSpace(config.ConnectionString))
+            return BuildDuckDbConnectionString(config);
+
         if (config?.ReadOnly != true || string.IsNullOrWhiteSpace(config.ConnectionString))
             return config?.ConnectionString;
 
@@ -98,18 +112,45 @@ public static partial class SqlStatementGuard
     }
 
     /// <summary>
+    /// DuckDB: a read-only connection opens its database file with <c>ACCESS_MODE=READ_ONLY</c> (an in-memory database cannot be
+    /// opened read-only, and holds nothing to protect), and <see cref="SqlConnectionConfig.DuckDbExternalAccess"/> off sets
+    /// <c>enable_external_access=false</c>, which stops reading and writing other files and URLs.
+    /// </summary>
+    private static string BuildDuckDbConnectionString(SqlConnectionConfig config)
+    {
+        var builder = new DbConnectionStringBuilder { ConnectionString = config.ConnectionString };
+
+        if (config.ReadOnly)
+        {
+            var source = (builder.TryGetValue("Data Source", out var value) || builder.TryGetValue("DataSource", out value)) ? value?.ToString()?.Trim() : null;
+            var inMemory = string.IsNullOrEmpty(source) || source.StartsWith(":memory:", StringComparison.OrdinalIgnoreCase);
+
+            if (!inMemory)
+                builder["ACCESS_MODE"] = "READ_ONLY";
+        }
+
+        if (!config.DuckDbExternalAccess)
+            builder["enable_external_access"] = "false";
+
+        return builder.ConnectionString;
+    }
+
+    /// <summary>
     /// Returns why the SQL is not a single read-only statement, or null if it is.
     /// </summary>
     public static string FindReadOnlyViolation(string sql, SqlProviderType provider)
     {
         sql ??= string.Empty;
 
-        if (provider == SqlProviderType.MySql && MySqlExecutableCommentRegex().IsMatch(sql))
+        // Synapse and Fabric speak T-SQL, Snowflake and DuckDB quote like PostgreSQL, BigQuery, ClickHouse and Databricks like MySQL.
+        var dialect = SqlProviders.GuardDialect(provider);
+
+        if (dialect == SqlProviderType.MySql && MySqlExecutableCommentRegex().IsMatch(sql))
             return "MySQL executable comments (/*! ... */) are not allowed.";
 
         // PostgreSQL (standard_conforming_strings) and MySQL (NO_BACKSLASH_ESCAPES) can be set either way, so a backslash
         // before a quote may or may not escape it. The SQL must pass under both readings.
-        bool[] readings = provider == SqlProviderType.SqlServer ? [false] : [true, false];
+        bool[] readings = dialect == SqlProviderType.SqlServer ? [false] : [true, false];
 
         foreach (var backslashEscapes in readings)
         {
@@ -141,23 +182,37 @@ public static partial class SqlStatementGuard
 
         if (!forbidden.Success)
         {
-            forbidden = provider switch
+            forbidden = SqlProviders.GuardDialect(provider) switch
             {
                 SqlProviderType.SqlServer => SqlServerForbiddenKeywordRegex().Match(code),
-                SqlProviderType.PostgreSql => PostgreSqlForbiddenFunctionRegex().Match(code),
-                SqlProviderType.MySql => MySqlForbiddenKeywordRegex().Match(code),
+                SqlProviderType.PostgreSql when provider == SqlProviderType.PostgreSql => PostgreSqlForbiddenFunctionRegex().Match(code),
+                SqlProviderType.MySql when provider == SqlProviderType.MySql => MySqlForbiddenKeywordRegex().Match(code),
                 _ => forbidden
             };
         }
 
-        return forbidden.Success ? $"'{forbidden.Value.Trim()}' is not allowed." : null;
+        if (!forbidden.Success)
+        {
+            forbidden = provider switch
+            {
+                SqlProviderType.Snowflake => SnowflakeForbiddenRegex().Match(code),
+                SqlProviderType.ClickHouse => ClickHouseForbiddenFunctionRegex().Match(code),
+                SqlProviderType.Databricks => DatabricksForbiddenFunctionRegex().Match(code),
+                _ => forbidden
+            };
+        }
+
+        return forbidden.Success ? $"'{forbidden.Value.Trim().TrimEnd('(').Trim()}' is not allowed." : null;
     }
 
     /// <summary>
     /// Blanks out strings, quoted identifiers and comments so that only SQL keywords are inspected.
     /// </summary>
-    private static string StripLiteralsAndComments(string sql, SqlProviderType provider, bool backslashEscapes)
+    private static string StripLiteralsAndComments(string sql, SqlProviderType database, bool backslashEscapes)
     {
+        var provider = SqlProviders.GuardDialect(database);
+        // # starts a comment in MySQL, BigQuery and ClickHouse; in Spark SQL (Databricks) it is not valid at all
+        var hashComments = provider == SqlProviderType.MySql && database != SqlProviderType.Databricks;
         var result = new StringBuilder(sql.Length);
         var i = 0;
 
@@ -167,14 +222,14 @@ public static partial class SqlStatementGuard
             var next = i + 1 < sql.Length ? sql[i + 1] : '\0';
             var previous = i > 0 ? sql[i - 1] : '\0';
 
-            if (c == '-' && next == '-' && IsLineComment(sql, i, provider))
+            if ((c == '-' && next == '-' && IsLineComment(sql, i, database)) || (c == '/' && next == '/' && database == SqlProviderType.Snowflake))
             {
                 while (i < sql.Length && sql[i] != '\n')
                     i++;
 
                 result.Append(' ');
             }
-            else if (c == '#' && provider == SqlProviderType.MySql)
+            else if (c == '#' && hashComments)
             {
                 while (i < sql.Length && sql[i] != '\n')
                     i++;
@@ -299,6 +354,18 @@ public static partial class SqlStatementGuard
     // LOAD_FILE reads the server's files; INTO OUTFILE/DUMPFILE, which write them, are refused by INTO above.
     [GeneratedRegex(@"\bLOAD_FILE\s*\(", RegexOptions.IgnoreCase)]
     private static partial Regex MySqlForbiddenKeywordRegex();
+
+    // SYSTEM$ functions act on the account (cancel queries, abort sessions, change clustering); a read has no need of them.
+    [GeneratedRegex(@"\bSYSTEM\$\w*", RegexOptions.IgnoreCase)]
+    private static partial Regex SnowflakeForbiddenRegex();
+
+    // Table functions that reach other servers, the server's files or its scripts. The worker also asks ClickHouse for readonly=2.
+    [GeneratedRegex(@"\b(url|urlCluster|s3|s3Cluster|gcs|hdfs|hdfsCluster|azureBlobStorage|azureBlobStorageCluster|file|remote|remoteSecure|mysql|postgresql|mongodb|redis|jdbc|odbc|executable|executablePool|sqlite)\s*\(", RegexOptions.IgnoreCase)]
+    private static partial Regex ClickHouseForbiddenFunctionRegex();
+
+    // Spark SQL functions that call Java methods.
+    [GeneratedRegex(@"\b(reflect|try_reflect|java_method)\s*\(", RegexOptions.IgnoreCase)]
+    private static partial Regex DatabricksForbiddenFunctionRegex();
 
     // /*! ... */ and MariaDB's /*M! ... */ are executed by the server, not ignored
     [GeneratedRegex(@"/\*[Mm]?!")]
