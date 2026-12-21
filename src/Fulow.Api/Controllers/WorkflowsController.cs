@@ -4,6 +4,7 @@ using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Fulow.Application.Dtos.WorkflowDtos;
+using Fulow.Application.Features.Assets;
 using Fulow.Application.Features.Workflows.Backfills;
 using Fulow.Application.Features.Workflows.CancelWorkflow;
 using Fulow.Application.Features.Workflows.RescheduleWorkflowRun;
@@ -177,6 +178,29 @@ public class WorkflowsController(IMediator mediator) : ControllerBase
     [Auth(PermissionCatalog.WorkflowManagement.Trigger)]
     [HttpPost("workflow/backfills/change")]
     public Task<Response<WorkflowBackfillDto>> ChangeBackfillAsync(ChangeWorkflowBackfillCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Gets the data assets of the project: those runs materialized and those steps declare, with their last
+    /// materialization, the steps that read and write them and whether they are stale.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.List)]
+    [HttpPatch("assets")]
+    public Task<ListResponse<DataAssetListItemDto>> GetDataAssetsAsync(GetDataAssetListQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Gets one data asset with its materializations, newest first.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpGet("assets/detail")]
+    public Task<Response<DataAssetDetailDto>> GetDataAssetAsync([FromQuery] GetDataAssetDetailQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
+
+    /// <summary>
+    /// Gets the lineage graph of the data assets: which steps read and write which assets, with the last materialization
+    /// of each and whether it is stale. With a key, only the part around that asset.
+    /// </summary>
+    [Auth(PermissionCatalog.WorkflowManagement.Detail)]
+    [HttpGet("assets/lineage")]
+    public Task<Response<DataAssetLineageDto>> GetDataAssetLineageAsync([FromQuery] GetDataAssetLineageQuery request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
     /// Gets workflow runs with optional workflow filter.

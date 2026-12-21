@@ -852,5 +852,15 @@
     "inSync": "Tuvalle eşit",
     "copy": "Kopyala",
     "line": "Satır {{line}}"
+  },
+  "assets": {
+    "title": "Veri varlıkları",
+    "hint": "Bu adımın okuduğu ve yazdığı tablolar, dosyalar ya da modeller. Adım tamamlandığında yazdığı her varlık materialize edildi olarak kaydedilir: varlık tetikleyicileri buna göre başlar ve Veri Varlıkları sayfası soy ağacını gösterir.",
+    "reads": "Okur",
+    "readsHint": "Bu adımın girdi olarak kullandığı varlıklar, örneğin raw.orders.",
+    "writes": "Yazar",
+    "writesHint": "Bu adımın oluşturduğu ya da yenilediği varlıklar, örneğin dwh.mart.daily_sales.",
+    "invalid": "'{{key}}' bir varlık anahtarı değil: küçük harf, rakam, _ ve -, parçalar noktayla ayrılır.",
+    "tooMany": "En fazla {{max}} varlık."
   }
 }

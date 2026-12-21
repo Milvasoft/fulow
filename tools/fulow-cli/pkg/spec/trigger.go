@@ -7,7 +7,7 @@ import (
 )
 
 // TriggerKinds are the kinds of workflow triggers, in the order of the API's enum.
-var TriggerKinds = []string{"Webhook", "Flow", "Polling", "Email", "Queue", "File", "Form", "Chat", "Endpoint", "Database", "WebSocket"}
+var TriggerKinds = []string{"Webhook", "Flow", "Polling", "Email", "Queue", "File", "Form", "Chat", "Endpoint", "Database", "WebSocket", "Asset"}
 
 // SecretScheme marks a reference to a project secret in a trigger's config. Files never hold secret values:
 // a field that names a secret is written `secret://name`, and apply sends the name.

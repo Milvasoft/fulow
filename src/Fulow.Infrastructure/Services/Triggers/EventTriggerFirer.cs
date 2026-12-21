@@ -62,7 +62,8 @@ public sealed class EventTriggerFirer(IServiceScopeFactory scopeFactory,
     /// repeat, such as the answer of a check.</param>
     /// <param name="depth">How many flow triggers led to the event.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    public async Task<FireResult> FireAsync(WorkflowTrigger trigger, EventTriggerConfig config, JsonNode @event, string key, int depth, CancellationToken cancellationToken)
+    /// <param name="logicalDate">The time the run is for (<c>run.logicalDate</c>): that of the run whose asset started it.</param>
+    public async Task<FireResult> FireAsync(WorkflowTrigger trigger, EventTriggerConfig config, JsonNode @event, string key, int depth, CancellationToken cancellationToken, DateTime? logicalDate = null)
     {
         var now = timeProvider.GetUtcNow();
 
@@ -113,6 +114,7 @@ public sealed class EventTriggerFirer(IServiceScopeFactory scopeFactory,
                 Input = input,
                 TriggerId = trigger.Id,
                 TriggerDepth = depth,
+                LogicalDate = logicalDate,
                 ShouldLogActivity = false,
             }, cancellationToken);
 

@@ -607,13 +607,17 @@
       "initialMessages": "最多 20 条消息。",
       "reconnect": "等待时间须为 1–300 秒和 1–3600 秒，且最长不短于首次。",
       "sqlServerTruncate": "SQL Server 变更数据捕获不记录 truncate。",
-      "pollSeconds": "读取间隔必须是 1 到 300 之间的整数秒。"
+      "pollSeconds": "读取间隔必须是 1 到 300 之间的整数秒。",
+      "assets": "至少指定一个要监视的资产。",
+      "assetsTooMany": "最多监视 20 个资产。",
+      "assetKey": "'{{key}}' 不是资产键：请使用小写、以点分隔的名称，例如 dwh.mart.daily_sales。"
     },
     "addTrigger": "添加触发器",
     "introAll": "触发器启动此工作流的运行：Webhook 在被调用时；其他类型在作业或工作流结束、检查发现内容，或邮件、消息、文件到达时。事件即运行的输入。",
     "kinds": {
       "Webhook": "Webhook",
       "Flow": "流程",
+      "Asset": "数据资产",
       "Polling": "轮询",
       "Email": "邮件",
       "Queue": "队列",
@@ -627,6 +631,7 @@
     "kindHints": {
       "Webhook": "向其地址发送 POST 即启动一次运行。",
       "Flow": "当作业或另一个工作流结束时启动运行。",
+      "Asset": "当工作流步骤刷新所选数据资产中的任意一个或全部时开始运行。",
       "Polling": "每隔几秒发送一次 HTTP 请求或运行一个作业，条件为真时启动运行。",
       "Email": "IMAP 文件夹中每封新邮件启动一次运行。",
       "Queue": "每收到一条来自 RabbitMQ、Kafka、SQS、Azure Service Bus、MQTT、NATS、Redis Streams 或 Google Pub/Sub 的消息就启动一次运行。",
@@ -1005,6 +1010,18 @@
         "rate": "每分钟最多请求数；超出的以 429 拒绝。",
         "call": "路径参数、查询字符串和 JSON 请求体（POST、PUT、PATCH）会合并到运行输入中，并按工作流的输入架构校验。响应：200 结果，202 仍在运行，401 密钥错误，422 输入无效，500 运行失败。"
       }
+    },
+    "asset": {
+      "assets": "资产",
+      "assetsHint": "要监视的数据资产的键。工作流步骤在其“数据资产”部分声明它写入的资产；每次步骤完成时，这些资产即被物化。",
+      "mode": "开始运行",
+      "modeHint": "任意：任一资产每次物化时。全部：自触发器上次触发以来所有资产都已物化时。运行会以 input.assets 获得物化记录，并使用相同的 run.logicalDate。",
+      "modes": {
+        "any": "任意一个刷新时",
+        "all": "全部刷新时"
+      },
+      "summaryAny": "任意",
+      "summaryAll": "全部"
     }
   },
   "canvas": {

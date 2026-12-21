@@ -41,6 +41,8 @@ const Profile = lazy(() => import('./pages/Profile/Profile'))
 const ReportDashboard = lazy(() => import('./pages/Reports/ReportDashboard'))
 const SettingsHub = lazy(() => import('./pages/Settings/SettingsHub'))
 const Tags = lazy(() => import('./pages/Tags'))
+const AssetList = lazy(() => import('./pages/Assets/AssetList'))
+const AssetDetail = lazy(() => import('./pages/Assets/AssetDetail'))
 const CalendarList = lazy(() => import('./pages/Calendars/CalendarList'))
 const AiUsage = lazy(() => import('./pages/AiUsage/AiUsage'))
 const AssistantPage = lazy(() => import('./pages/Assistant/AssistantPage'))
@@ -154,6 +156,8 @@ function App() {
                       <Route path="/tags" element={<Tags />} />
                       <Route path="/calendars" element={<CalendarList />} />
                       <Route path="/apps" element={<AppList />} />
+                      <Route path="/assets" element={<AssetList />} />
+                      <Route path="/assets/:key" element={<AssetDetail />} />
                       <Route path="/apps/:id" element={<AppDesigner />} />
                       <Route path="/ai-usage" element={<AiUsage />} />
                       <Route path="/assistant" element={<AssistantPage />} />

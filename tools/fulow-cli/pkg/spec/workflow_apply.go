@@ -300,6 +300,7 @@ func stepBody(ctx context.Context, st WorkflowStepSpec, order int, bodyIDs map[s
 		"input":        st.Input,
 		"policy":       st.Policy,
 		"delaySeconds": st.DelaySeconds,
+		"assets":       canonicalAssets(st.Assets),
 		"disabled":     st.Disabled,
 	}
 	if st.Job != "" {

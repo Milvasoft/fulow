@@ -16,6 +16,7 @@ import { TRANSFORM_NODE_TYPE, defaultTransformConfig, transformProblem } from '.
 import { KV_NODE_TYPE, defaultKvConfig, kvProblem } from './kvNode'
 import { FILE_DATA_NODE_TYPE, defaultFileDataConfig, fileDataProblem } from './fileDataNode'
 import { KNOWLEDGE_NODE_TYPE, defaultKnowledgeConfig, knowledgeProblem } from './knowledgeNode'
+import { normalizeStepAssets } from './stepAssets'
 
 export const NODE_TYPE = { task: 0, condition: 1, merge: 2, switch: 3, delay: 4, waitForEvent: 5, approval: 6, forEach: 7, subWorkflow: 8, agent: 9, transform: TRANSFORM_NODE_TYPE, kvStore: KV_NODE_TYPE, fileData: FILE_DATA_NODE_TYPE, knowledge: KNOWLEDGE_NODE_TYPE, tryCatch: 60 }
 
@@ -248,6 +249,7 @@ function graphFromApi(workflow) {
         inputText: s.input == null ? '' : JSON.stringify(s.input, null, 2),
         policy: s.policy ?? null,
         rateLimits: s.rateLimits?.length ? s.rateLimits : null,
+        assets: normalizeStepAssets(s.assets),
         delaySeconds: s.delaySeconds || 0,
         disabled: !!s.disabled,
         positionX: s.positionX ?? (layout ? origin.x + (layout.get(s.id)?.x ?? 0) : 0),
@@ -398,6 +400,7 @@ function stepPayload(s, steps, edges) {
     input: takesInput(s) ? parseInput(s.inputText).value ?? null : null,
     policy: isTask ? s.policy ?? null : null,
     rateLimits: isTask ? rateLimitsPayload(s.rateLimits) : null,
+    assets: normalizeStepAssets(s.assets),
     delaySeconds: Number(s.delaySeconds) || 0,
     disabled: canBeDisabled(s) && !!s.disabled,
     positionX: s.positionX,

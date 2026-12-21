@@ -872,5 +872,15 @@
     "inSync": "Synchronisé avec le canevas",
     "copy": "Copier",
     "line": "Ligne {{line}}"
+  },
+  "assets": {
+    "title": "Actifs de données",
+    "hint": "Les tables, fichiers ou modèles que cette étape lit et écrit. Quand l'étape se termine, chaque actif qu'elle écrit est enregistré comme matérialisé : les déclencheurs d'actifs démarrent et la page Actifs de données montre le lignage.",
+    "reads": "Lit",
+    "readsHint": "Actifs que cette étape utilise en entrée, comme raw.orders.",
+    "writes": "Écrit",
+    "writesHint": "Actifs que cette étape crée ou actualise, comme dwh.mart.daily_sales.",
+    "invalid": "'{{key}}' n'est pas une clé d'actif : minuscules, chiffres, _ et -, parties séparées par des points.",
+    "tooMany": "Au plus {{max}} actifs."
   }
 }

@@ -44,6 +44,7 @@ Welcome to the official Fulow documentation. This documentation will help you un
 |----------|-------------|
 | [Workflows](20-workflows.md) | Steps, branches, loops, approvals, waiting, sub-workflows, expressions, retries, tests, drafts and versions |
 | [Event Triggers](58-event-triggers.md) | Start on database changes, broker messages, WebSockets, new files; Git sync |
+| [Data Assets and Lineage](67-data-assets.md) | Tables and files steps read and write, materializations, stale assets, lineage graph, asset triggers |
 | [Forms and Chat](49-forms-and-chat.md) | Public form or chat page, chat widget for a site |
 | [Workflow Endpoints](50-workflow-endpoints.md) | Serve a workflow as an HTTP API with OpenAPI |
 | [Connectors](39-connectors.md) | Gmail, Slack, Google Sheets, GitHub, Jira, Stripe, WhatsApp and more; OAuth sign-in; own connectors from OpenAPI |

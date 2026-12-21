@@ -12,7 +12,7 @@ namespace Fulow.Api.Mcp;
 
 /// <summary>
 /// MCP tools covering workflow triggers: webhooks, flow, polling, mail, queue (RabbitMQ, Kafka, SQS, Service Bus, MQTT,
-/// NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, forms, chats and endpoints.
+/// NATS, Redis Streams, Pub/Sub), file (SFTP, S3, Azure Blob, GCS), database changes, WebSockets, data assets, forms, chats and endpoints.
 /// </summary>
 /// <remarks>
 /// Every tool sends the same MediatR request the REST API uses, so the settings are checked by the same rules, and the
@@ -21,7 +21,7 @@ namespace Fulow.Api.Mcp;
 [McpServerToolType]
 public class FulowTriggerTools(IMediator mediator, McpPermissionGuard guard)
 {
-    private const string _kinds = "webhook, flow, polling, email, queue, file, form, chat, endpoint, database or webSocket";
+    private const string _kinds = "webhook, flow, polling, email, queue, file, form, chat, endpoint, database, webSocket or asset";
 
     private const string _settingsHelp =
         "Settings by kind (JSON, camelCase; secrets are always NAMES of project secrets, never values). " +
@@ -34,6 +34,7 @@ public class FulowTriggerTools(IMediator mediator, McpPermissionGuard guard)
         "file: { protocol: sftp|s3|azureBlob|gcs, bucket (container for azureBlob), prefix, pattern, connectionSecret (azureBlob connection string, gcs key JSON), intervalSeconds, afterProcessing }. " +
         "database: { engine: postgres, connectionSecret (a PostgreSQL connection string), tables: [schema.table], operations: [insert, update, delete, truncate] } - the server needs wal_level=logical. " +
         "webSocket: { url wss://..., headers, secretHeaders, initialMessages, reconnectMinSeconds, reconnectMaxSeconds }. " +
+        "asset: { assets: [lowercase dotted asset keys such as dwh.mart.daily_sales], mode: any|all } - a run starts when a workflow step that writes one of them completes (any), or once all of them were materialized since the trigger last fired (all); the run gets the materializations as input.assets and the same run.logicalDate. " +
         "Every event trigger also takes condition ({{ ... }} expression over input) and inputTemplate. Stream kinds (queue, database, webSocket) take mode perMessage|batch, batchSize, maxConcurrentRuns.";
 
     private readonly IMediator _mediator = mediator;

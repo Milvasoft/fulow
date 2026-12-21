@@ -1,12 +1,17 @@
-/** Helpers for the event triggers of a workflow: flow, polling, mail, queue, file, database changes and WebSockets. */
+/** Helpers for the event triggers of a workflow: flow, data assets, polling, mail, queue, file, database changes and WebSockets. */
 
 import { t } from '../../i18n'
 
-export const TRIGGER_KINDS = ['Webhook', 'Endpoint', 'Form', 'Chat', 'Flow', 'Polling', 'Email', 'Queue', 'File', 'Database', 'WebSocket']
+export const TRIGGER_KINDS = ['Webhook', 'Endpoint', 'Form', 'Chat', 'Flow', 'Asset', 'Polling', 'Email', 'Queue', 'File', 'Database', 'WebSocket']
 /** Kinds that are called (a webhook, an endpoint, a form, a chat) rather than watching for events themselves. */
 export const CALLED_KINDS = ['Webhook', 'Endpoint', 'Form', 'Chat']
 /** Kinds that start runs on events they watch for. */
 export const EVENT_KINDS = TRIGGER_KINDS.filter(k => !CALLED_KINDS.includes(k))
+/** How an asset trigger fires: on any of its assets, or once all of them were refreshed. */
+export const ASSET_MODES = ['any', 'all']
+/** An asset key: lowercase dotted names such as dwh.mart.daily_sales (the API checks the same pattern). */
+export const ASSET_KEY_PATTERN = /^[a-z0-9][a-z0-9_-]*(\.[a-z0-9][a-z0-9_-]*){0,9}$/
+export const isAssetKey = (key) => typeof key === 'string' && key.length <= 200 && ASSET_KEY_PATTERN.test(key)
 export const FLOW_STATES = ['success', 'failure', 'timeout', 'cancelled', 'partial']
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD']
 export const BROKERS = ['rabbitmq', 'kafka', 'sqs', 'serviceBus', 'mqtt', 'nats', 'redisStreams', 'pubsub']
@@ -22,6 +27,7 @@ export const kindIcon = (kind) => ({
   Form: 'assignment',
   Chat: 'chat',
   Flow: 'account_tree',
+  Asset: 'dataset',
   Polling: 'sync',
   Email: 'mail',
   Queue: 'inbox',
@@ -33,6 +39,7 @@ export const kindIcon = (kind) => ({
 /** The fields of the form of each kind, with their defaults as the form keeps them (texts, booleans, lists). */
 const DEFAULTS = {
   Flow: { sourceType: 'job', sourceId: '', states: [] },
+  Asset: { assets: [], mode: 'any' },
   Polling: {
     intervalSeconds: '60', source: 'http', url: '', method: 'GET', headers: [], secretHeaders: [], body: '', timeoutSeconds: '30',
     jobId: '', dedupeKey: '',
@@ -268,6 +275,19 @@ export function eventConfigFromForm(form) {
       if (form.sourceType === 'job' && form.states.includes('partial')) return fail('partialJob')
 
       return { value: { ...common, sourceType: form.sourceType, sourceId: form.sourceId, states: [...form.states] } }
+    }
+
+    case 'Asset': {
+      const assets = [...new Set((form.assets ?? []).map(a => a.trim()).filter(Boolean))]
+
+      if (assets.length === 0) return fail('assets')
+      if (assets.length > 20) return fail('assetsTooMany')
+
+      const invalid = assets.find(a => !isAssetKey(a))
+
+      if (invalid) return fail('assetKey', { key: invalid })
+
+      return { value: { ...common, assets, mode: form.mode === 'all' ? 'all' : 'any' } }
     }
 
     case 'Polling': {
@@ -565,6 +585,8 @@ export function triggerSource(trigger) {
   switch (trigger.kind) {
     case 'Flow':
       return `${c.sourceType ?? ''}${c.states?.length ? ` · ${c.states.join(', ')}` : ''}`
+    case 'Asset':
+      return `${c.mode === 'all' ? t('workflows:triggers.asset.summaryAll') : t('workflows:triggers.asset.summaryAny')}: ${(c.assets ?? []).join(', ')}`
     case 'Polling':
       if (c.source === 'connector') return `${c.connector?.connection ?? ''} · ${c.connector?.trigger ?? c.connector?.action ?? ''}`
       return c.source === 'job' ? t('workflows:triggers.summary.job', { seconds: c.intervalSeconds }) : `${c.http?.method ?? 'GET'} ${c.http?.url ?? ''}`

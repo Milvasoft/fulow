@@ -32,6 +32,7 @@ Everything Fulow can do, what it is for, and the page that explains it. Find the
 |---|---|
 | `workflows` | Steps, branches, loops, approvals, waiting, sub-workflows, expressions, retries, tests, drafts and versions |
 | `event-triggers` | Start on database changes, broker messages, WebSockets, new files; Git sync |
+| `data-assets` | Tables and files steps read and write, materializations, stale assets, lineage, asset triggers |
 | `forms-and-chat` | Public form or chat page, chat widget for a site |
 | `workflow-endpoints` | Serve a workflow as an HTTP API with OpenAPI |
 | `connectors` | Gmail, Slack, Google Sheets, GitHub, Jira, Stripe, WhatsApp and more; OAuth sign-in; own connectors from OpenAPI |

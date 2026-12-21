@@ -1,0 +1,67 @@
+{
+  "title": "Data assets",
+  "total_one": "{{count}} asset",
+  "total_other": "{{count}} assets",
+  "staleCount_one": "{{count}} stale",
+  "staleCount_other": "{{count}} stale",
+  "empty": {
+    "title": "No data assets yet",
+    "text": "Declare the tables and files a workflow step reads and writes in the step's Data assets section. Each time a step that writes an asset completes, the asset shows up here with its lineage.",
+    "action": "Open workflows"
+  },
+  "search": "Search assets or workflows",
+  "staleOnly": "Stale only",
+  "view": {
+    "label": "View",
+    "table": "Table",
+    "lineage": "Lineage"
+  },
+  "columns": {
+    "key": "Asset",
+    "refreshed": "Last refreshed",
+    "by": "Refreshed by",
+    "status": "Run status",
+    "freshness": "Freshness"
+  },
+  "staleHint": "Stale: an asset this one is made from was refreshed after it.",
+  "noMatch": "No asset matches.",
+  "steps": "Writers: {{writers}} · Readers: {{readers}}",
+  "never": "Never materialized",
+  "logicalDate": "For {{date}}",
+  "deletedWorkflow": "Deleted workflow",
+  "run": "Run · {{step}}",
+  "stale": "Stale",
+  "fresh": "Fresh",
+  "staleBecause": "Refreshed upstream after it: {{assets}}",
+  "noun": "assets",
+  "back": "Back to assets",
+  "errors": {
+    "load": "The assets could not be loaded."
+  },
+  "runStatus": {
+    "Pending": "Pending",
+    "Running": "Running",
+    "Completed": "Completed",
+    "Failed": "Failed",
+    "Cancelled": "Cancelled",
+    "PartiallyCompleted": "Partially completed"
+  },
+  "facts": {
+    "logicalDate": "Logical date",
+    "rows": "Rows",
+    "writers": "Written by",
+    "readers": "Read by"
+  },
+  "staleBanner": "This asset is stale: {{assets}} was refreshed after it. Run the workflow that writes it to bring it up to date.",
+  "lineage": {
+    "title": "Lineage",
+    "hint": "Assets and the workflow steps between them, from the current workflow versions, upstream on the left. Dashed lines are reads. Click an asset to open it, a step to open its workflow.",
+    "empty": "No step reads or writes these assets."
+  },
+  "history": {
+    "title": "Materializations",
+    "empty": "No run has materialized this asset yet.",
+    "at": "Materialized",
+    "noun": "materializations"
+  }
+}

@@ -1,0 +1,131 @@
+/* The Assets page: the list, an asset's page and the lineage graph. */
+
+.ast-key {
+  font-family: var(--font-mono, ui-monospace, monospace);
+}
+
+.ast-meta-stale,
+.ast-stale {
+  color: var(--warning-color);
+  font-weight: 600;
+}
+
+.ast-stale {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--warning-color) 14%, transparent);
+}
+
+.ast-fresh {
+  color: var(--success-color);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ast-section {
+  margin-top: 20px;
+}
+
+.ast-section h2 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ast-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: var(--warning-color);
+  background: color-mix(in srgb, var(--warning-color) 10%, transparent);
+}
+
+.ast-step-ref {
+  display: inline-block;
+  margin-right: 12px;
+}
+
+/* ── Lineage graph ───────────────────────────────────────────────────────── */
+
+.ast-graph {
+  width: 100%;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+.ast-graph-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 40px 16px;
+  border: 1px dashed var(--border-color);
+  border-radius: 10px;
+  color: var(--text-muted);
+}
+
+.ast-node {
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ast-node--asset {
+  border-left: 3px solid var(--accent-color, #6366f1);
+}
+
+.ast-node--asset.is-stale {
+  border-left-color: var(--warning-color);
+}
+
+.ast-node--asset.is-focused {
+  box-shadow: 0 0 0 2px var(--accent-color, #6366f1);
+}
+
+.ast-node--step {
+  border-style: dashed;
+  background: var(--bg-primary);
+}
+
+.ast-node--step.is-off {
+  opacity: 0.6;
+}
+
+.ast-node-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.ast-node-key {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ast-node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ast-edge--reads .react-flow__edge-path {
+  stroke-dasharray: 4 3;
+}

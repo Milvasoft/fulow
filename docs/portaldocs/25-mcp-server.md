@@ -249,6 +249,8 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `get_workflow` | One workflow with its step graph | `WorkflowManagement.Detail` |
 | `list_workflow_runs` | Workflow runs and their status | `WorkflowManagement.List` |
 | `list_backfills` | Backfills of a workflow and how their slots stand | `WorkflowManagement.Detail` |
+| `list_assets` | Data assets with their last materialization, producers, consumers and stale flag | `WorkflowManagement.List` |
+| `get_asset_lineage` | Lineage graph of the data assets, or the part around one with its materializations | `WorkflowManagement.Detail` |
 | `get_workflow_run` | One run, steps in order with dependencies by name | `WorkflowManagement.Detail` |
 | `list_activity_logs` | Who changed what, and when | `ActivityLogManagement.List` |
 | `summarize_logs` | Execution log counts by level, category, exception, job and message | `ScheduledJobManagement.Detail` |
@@ -307,7 +309,7 @@ Every tool is gated by the permission in the right hand column. A key that lacks
 | `update_workflow` | Changes a workflow; steps and edges replace the graph as a unit | `WorkflowManagement.Update` |
 | `create_trigger` | Adds a trigger to a workflow: kind, config (secret fields take secret names), secret, rate limit. Checked like the API; answers a webhook's token once. See [Event Triggers](58-event-triggers.md#mcp-tools) | `WorkflowManagement.Update`, `WorkflowManagement.Trigger` |
 | `update_trigger` | Changes a trigger's name, on/off, config, secret, rate limit or response timeout | `WorkflowManagement.Update`, `WorkflowManagement.Trigger` |
-| `update_workflow_step` | Changes one step by its key and publishes it: name, input, config (both merged as a JSON merge patch), retry policy, delay, on/off. The other steps and edges stay as stored, so they are never sent back | `WorkflowManagement.Update` |
+| `update_workflow_step` | Changes one step by its key and publishes it: name, input, config (both merged as a JSON merge patch), retry policy, delay, on/off, assets (reads and writes). The other steps and edges stay as stored, so they are never sent back | `WorkflowManagement.Update` |
 | `create_app` | Creates an app from a page of components; answers its address once | `WorkflowManagement.Create` |
 | `update_app` | Changes an app; the page is replaced whole when given | `WorkflowManagement.Update` |
 | `rotate_app_address` | Makes a new address for an app and stops the old one | `WorkflowManagement.Update` |

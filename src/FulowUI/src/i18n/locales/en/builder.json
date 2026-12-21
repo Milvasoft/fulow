@@ -852,5 +852,15 @@
     "inSync": "In sync with the canvas",
     "copy": "Copy",
     "line": "Line {{line}}"
+  },
+  "assets": {
+    "title": "Data assets",
+    "hint": "The tables, files or models this step reads and writes. When the step completes, every asset it writes is recorded as materialized: asset triggers start on it and the Assets page shows the lineage.",
+    "reads": "Reads",
+    "readsHint": "Assets this step uses as input, such as raw.orders.",
+    "writes": "Writes",
+    "writesHint": "Assets this step creates or refreshes, such as dwh.mart.daily_sales.",
+    "invalid": "'{{key}}' is not an asset key: lowercase letters, digits, _ and -, parts separated by dots.",
+    "tooMany": "At most {{max}} assets."
   }
 }

@@ -657,13 +657,17 @@
       "initialMessages": "20 messages au plus.",
       "reconnect": "Les attentes doivent être de 1 à 300 et 1 à 3600 secondes, la plus longue pas plus courte que la première.",
       "sqlServerTruncate": "La capture des données modifiées de SQL Server n'enregistre pas truncate.",
-      "pollSeconds": "L'intervalle de lecture doit être un nombre entier de secondes entre 1 et 300."
+      "pollSeconds": "L'intervalle de lecture doit être un nombre entier de secondes entre 1 et 300.",
+      "assets": "Indiquez au moins un actif à surveiller.",
+      "assetsTooMany": "Surveillez au plus 20 actifs.",
+      "assetKey": "'{{key}}' n'est pas une clé d'actif : utilisez des noms en minuscules séparés par des points, comme dwh.mart.daily_sales."
     },
     "addTrigger": "Ajouter un déclencheur",
     "introAll": "Un déclencheur démarre des exécutions de ce workflow : un webhook quand il est appelé ; les autres types quand un job ou un workflow se termine, qu'une vérification trouve quelque chose, ou qu'un e-mail, un message ou un fichier arrive. L'événement est l'entrée de l'exécution.",
     "kinds": {
       "Webhook": "Webhook",
       "Flow": "Flux",
+      "Asset": "Actif de données",
       "Polling": "Interrogation",
       "Email": "E-mail",
       "Queue": "File de messages",
@@ -677,6 +681,7 @@
     "kindHints": {
       "Webhook": "Un POST à son adresse démarre une exécution.",
       "Flow": "Démarre une exécution quand un job ou un autre workflow se termine.",
+      "Asset": "Lance une exécution quand une étape de workflow actualise un ou tous les actifs de données choisis.",
       "Polling": "Envoie une requête HTTP, ou exécute un job, toutes les quelques secondes, et démarre une exécution quand la condition est vraie.",
       "Email": "Démarre une exécution pour chaque nouvel e-mail d'un dossier IMAP.",
       "Queue": "Lance une exécution pour chaque message de RabbitMQ, Kafka, SQS, Azure Service Bus, MQTT, NATS, Redis Streams ou Google Pub/Sub.",
@@ -1057,6 +1062,18 @@
         "rate": "Le nombre maximal de requêtes par minute ; au-delà, elles sont refusées avec 429.",
         "call": "Les paramètres du chemin, la chaîne de requête et le corps JSON (POST, PUT, PATCH) sont fusionnés dans l'entrée de l'exécution et vérifiés avec le schéma d'entrée du workflow. Réponses : 200 le résultat, 202 encore en cours, 401 mauvaise clé, 422 entrée non valide, 500 l'exécution a échoué."
       }
+    },
+    "asset": {
+      "assets": "Actifs",
+      "assetsHint": "Clés des actifs de données à surveiller. Une étape de workflow déclare les actifs qu'elle écrit dans sa section Actifs de données ; chaque fois qu'elle se termine, ils sont matérialisés.",
+      "mode": "Lancer une exécution",
+      "modeHint": "N'importe lequel : à chaque matérialisation d'un des actifs. Tous : quand chaque actif a été matérialisé depuis le dernier déclenchement. L'exécution reçoit les matérialisations dans input.assets et la même run.logicalDate.",
+      "modes": {
+        "any": "Quand l'un d'eux est actualisé",
+        "all": "Quand tous sont actualisés"
+      },
+      "summaryAny": "n'importe lequel",
+      "summaryAll": "tous"
     }
   },
   "canvas": {

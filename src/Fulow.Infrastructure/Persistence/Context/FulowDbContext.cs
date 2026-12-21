@@ -49,6 +49,12 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
     public DbSet<Workflow> Workflows { get; set; }
     public DbSet<WorkflowRun> WorkflowRuns { get; set; }
     public DbSet<WorkflowBackfill> WorkflowBackfills { get; set; }
+
+    /// <summary>Data assets that workflow steps write.</summary>
+    public DbSet<DataAsset> DataAssets { get; set; }
+
+    /// <summary>Refreshes of data assets.</summary>
+    public DbSet<DataAssetMaterialization> DataAssetMaterializations { get; set; }
     public DbSet<WorkflowStepRun> WorkflowStepRuns { get; set; }
     public DbSet<WorkflowApprovalToken> WorkflowApprovalTokens { get; set; }
     public DbSet<WorkflowPayload> WorkflowPayloads { get; set; }
@@ -245,6 +251,9 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
         modelBuilder.Entity<KnowledgeBase>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);
         // An app is only a page over the project's workflows; it goes with the project.
         modelBuilder.Entity<FulowApp>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        // Data assets and their history are only what runs recorded; they go with the project and with the asset.
+        modelBuilder.Entity<DataAsset>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Cascade);
+        modelBuilder.Entity<DataAssetMaterialization>().HasOne<DataAsset>().WithMany().HasForeignKey(e => e.AssetId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<KnowledgeDocument>().HasOne<KnowledgeBase>().WithMany().HasForeignKey(e => e.KnowledgeBaseId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<KnowledgeChunk>().HasOne<KnowledgeDocument>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<AgentMemoryMessage>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Restrict);

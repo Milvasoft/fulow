@@ -42,6 +42,8 @@ public static class WorkflowDefinitionRules
 
             Check(step, () => ValidateConfig(step, upstreamKeys, edgeList.Count(e => e.TargetTempId == step.TempId)));
 
+            Check(step, () => WorkflowAssets.Validate(step.Assets));
+
             Check(step, () =>
             {
                 if (step.Disabled && !WorkflowRunPlanner.CanBeDisabled(step.NodeType))

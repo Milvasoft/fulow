@@ -1,0 +1,67 @@
+{
+  "title": "Veri varlıkları",
+  "total_one": "{{count}} varlık",
+  "total_other": "{{count}} varlık",
+  "staleCount_one": "{{count}} eskimiş",
+  "staleCount_other": "{{count}} eskimiş",
+  "empty": {
+    "title": "Henüz veri varlığı yok",
+    "text": "Bir workflow adımının okuduğu ve yazdığı tabloları ve dosyaları adımın Veri varlıkları bölümünde belirtin. Bir varlığı yazan adım her tamamlandığında varlık soy ağacıyla birlikte burada görünür.",
+    "action": "Workflow'ları aç"
+  },
+  "search": "Varlık ya da workflow ara",
+  "staleOnly": "Yalnızca eskimiş",
+  "view": {
+    "label": "Görünüm",
+    "table": "Tablo",
+    "lineage": "Soy ağacı"
+  },
+  "columns": {
+    "key": "Varlık",
+    "refreshed": "Son yenileme",
+    "by": "Yenileyen",
+    "status": "Çalıştırma durumu",
+    "freshness": "Güncellik"
+  },
+  "staleHint": "Eskimiş: bu varlığın üretildiği bir varlık ondan sonra yenilendi.",
+  "noMatch": "Eşleşen varlık yok.",
+  "steps": "Yazan: {{writers}} · Okuyan: {{readers}}",
+  "never": "Hiç materialize edilmedi",
+  "logicalDate": "{{date}} için",
+  "deletedWorkflow": "Silinmiş workflow",
+  "run": "Çalıştırma · {{step}}",
+  "stale": "Eskimiş",
+  "fresh": "Güncel",
+  "staleBecause": "Ondan sonra yenilenen kaynaklar: {{assets}}",
+  "noun": "varlık",
+  "back": "Varlıklara dön",
+  "errors": {
+    "load": "Varlıklar yüklenemedi."
+  },
+  "runStatus": {
+    "Pending": "Bekliyor",
+    "Running": "Çalışıyor",
+    "Completed": "Tamamlandı",
+    "Failed": "Başarısız",
+    "Cancelled": "İptal edildi",
+    "PartiallyCompleted": "Kısmen tamamlandı"
+  },
+  "facts": {
+    "logicalDate": "Mantıksal tarih",
+    "rows": "Satır",
+    "writers": "Yazan",
+    "readers": "Okuyan"
+  },
+  "staleBanner": "Bu varlık eskimiş: {{assets}} ondan sonra yenilendi. Güncellemek için onu yazan workflow’u çalıştırın.",
+  "lineage": {
+    "title": "Soy ağacı",
+    "hint": "Varlıklar ve aralarındaki workflow adımları, workflow'ların güncel sürümlerinden; kaynaklar solda. Kesikli çizgiler okumadır. Bir varlığa tıklayınca o açılır, bir adıma tıklayınca workflow'u açılır.",
+    "empty": "Bu varlıkları okuyan ya da yazan adım yok."
+  },
+  "history": {
+    "title": "Materialization kayıtları",
+    "empty": "Bu varlığı henüz hiçbir çalıştırma materialize etmedi.",
+    "at": "Materialize edildi",
+    "noun": "kayıt"
+  }
+}

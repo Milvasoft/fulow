@@ -1230,7 +1230,7 @@
             Processes all active workflow runs.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessClaimedRunsAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.DateTime,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Collections.Generic.List{System.Guid},Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.ProcessClaimedRunsAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.DateTime,System.Collections.Generic.Dictionary{System.Guid,System.Nullable{System.DateTime}},System.Collections.Generic.List{System.Guid},System.Collections.Generic.List{System.Guid},System.Collections.Generic.List{Fulow.Domain.DataAssetMaterialization},Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
             <summary>
             Works on claimed runs: decides what each can do, writes it in one transaction while the claims are held, and
             publishes the steps after the commit.
@@ -1426,9 +1426,10 @@
             its reference.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.SaveStepRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.SaveStepRunsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Collections.Generic.Dictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.RunPass},Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PayloadAccess,System.Collections.Generic.List{Fulow.Domain.DataAssetMaterialization},System.Threading.CancellationToken)">
             <summary>
-            Records the state of every step and node of the runs, in the caller's transaction.
+            Records the state of every step and node of the runs, in the caller's transaction, with the materializations of
+            the data assets that the steps which completed in this pass write (into <c>materializations</c>).
             </summary>
             <returns>Step runs that were added or changed.</returns>
         </member>
@@ -1969,6 +1970,12 @@
                     and HttpMethod is POST,PUT or DELETE it will gets performer user in constructor from database.
                     This can affect performance little bit. But you want audit every record easily you must use this :( </para>
              </remarks>
+        </member>
+        <member name="P:Fulow.Infrastructure.Persistence.Context.FulowDbContext.DataAssets">
+            <summary>Data assets that workflow steps write.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Persistence.Context.FulowDbContext.DataAssetMaterializations">
+            <summary>Refreshes of data assets.</summary>
         </member>
         <member name="F:Fulow.Infrastructure.Persistence.Context.FulowDbContext.ProjectFilterName">
             <summary>
@@ -3244,6 +3251,64 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.Approvals.ApproverRoleChecker.HoldsAnyAsync(System.Int32,System.Collections.Generic.IReadOnlyCollection{System.String},System.Nullable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Infrastructure.Services.Assets.CompletedAssetStep">
+            <summary>
+            A step that completed and writes data assets.
+            </summary>
+            <param name="Run">The run.</param>
+            <param name="Step">The step of the run's definition.</param>
+            <param name="StepRunId">The step run that completed.</param>
+            <param name="Result">What the step returned, for the row count.</param>
+            <param name="At">When it completed.</param>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Assets.CompletedAssetStep.#ctor(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition,System.Nullable{System.Guid},System.String,System.DateTime)">
+            <summary>
+            A step that completed and writes data assets.
+            </summary>
+            <param name="Run">The run.</param>
+            <param name="Step">The step of the run's definition.</param>
+            <param name="StepRunId">The step run that completed.</param>
+            <param name="Result">What the step returned, for the row count.</param>
+            <param name="At">When it completed.</param>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Assets.CompletedAssetStep.Run">
+            <summary>The run.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Assets.CompletedAssetStep.Step">
+            <summary>The step of the run's definition.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Assets.CompletedAssetStep.StepRunId">
+            <summary>The step run that completed.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Assets.CompletedAssetStep.Result">
+            <summary>What the step returned, for the row count.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Assets.CompletedAssetStep.At">
+            <summary>When it completed.</summary>
+        </member>
+        <member name="T:Fulow.Infrastructure.Services.Assets.DataAssetRecorder">
+            <summary>
+            Records the materializations of the data assets that completed steps write, in the engine's transaction.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Assets.DataAssetRecorder.Records(Milvasoft.Fulow.Sdk.Domain.WorkflowRun,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepDefinition)">
+            <summary>
+            Whether a step that has just completed in a run records materializations: it writes assets, and the run is not a
+            test run from the editor.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Assets.DataAssetRecorder.RecordAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IReadOnlyCollection{Fulow.Infrastructure.Services.Assets.CompletedAssetStep},System.Threading.CancellationToken)">
+            <summary>
+            Creates the assets on first sight, moves their last materialization time forward and adds a materialization of
+            each asset the steps write. The materializations are added to the context; the caller saves them.
+            </summary>
+            <returns>The materializations added.</returns>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Assets.DataAssetRecorder.PruneAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Removes the materializations of the assets beyond the newest <see cref="F:Fulow.Domain.DataAssetMaterialization.KeptPerAsset"/>.
+            </summary>
         </member>
         <member name="T:Fulow.Infrastructure.Services.Audit.AuditChainService">
             <summary>
@@ -8400,6 +8465,43 @@
             counts too: deleting one must not open the setup again.
             </summary>
         </member>
+        <member name="T:Fulow.Infrastructure.Services.Triggers.AssetTriggerDispatcher">
+            <summary>
+            Starts the runs of asset triggers when the assets they watch are materialized. Called by the workflow engine right
+            after it committed the materializations, so it is driven by the event, not by polling. Also keeps the history of each
+            asset at <see cref="F:Fulow.Domain.DataAssetMaterialization.KeptPerAsset"/> rows.
+            </summary>
+            <remarks>
+            <para>Each materialization starts at most one run per trigger: it is recorded as an event of the trigger before the run
+            starts. In <c>all</c> mode the materializations waited on are kept in the trigger's runtime state, which is read and
+            written under a lock of the trigger's row, so two instances do not lose one another's.</para>
+            <para>A run started by an asset trigger is one deeper than the run that wrote the asset, and a chain stops at
+            <see cref="P:Fulow.Application.Utils.Models.Options.EventTriggerOptions.MaxFlowDepth"/>. A workflow is never started by an asset it writes itself.</para>
+            </remarks>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.AssetTriggerDispatcher.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Fulow.Infrastructure.Services.Triggers.EventTriggerFirer,Fulow.Infrastructure.Services.Triggers.EventTriggerStore,Microsoft.Extensions.Options.IOptions{Fulow.Application.Utils.Models.Options.EventTriggerOptions},Microsoft.Extensions.Logging.ILogger{Fulow.Infrastructure.Services.Triggers.AssetTriggerDispatcher})">
+            <summary>
+            Starts the runs of asset triggers when the assets they watch are materialized. Called by the workflow engine right
+            after it committed the materializations, so it is driven by the event, not by polling. Also keeps the history of each
+            asset at <see cref="F:Fulow.Domain.DataAssetMaterialization.KeptPerAsset"/> rows.
+            </summary>
+            <remarks>
+            <para>Each materialization starts at most one run per trigger: it is recorded as an event of the trigger before the run
+            starts. In <c>all</c> mode the materializations waited on are kept in the trigger's runtime state, which is read and
+            written under a lock of the trigger's row, so two instances do not lose one another's.</para>
+            <para>A run started by an asset trigger is one deeper than the run that wrote the asset, and a chain stops at
+            <see cref="P:Fulow.Application.Utils.Models.Options.EventTriggerOptions.MaxFlowDepth"/>. A workflow is never started by an asset it writes itself.</para>
+            </remarks>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.AssetTriggerDispatcher.MaterializedAsync(System.Collections.Generic.IReadOnlyCollection{System.Guid},System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.AssetTriggerDispatcher.DecideAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Domain.WorkflowTrigger,Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetTriggerConfig,Fulow.Application.Features.Workflows.WorkflowTriggers.Events.AssetMaterializationEvent,System.Threading.CancellationToken)">
+            <summary>
+            The materializations a run starts for, or null when it waits for more. In <c>all</c> mode the state is changed
+            under a lock of the trigger's row.
+            </summary>
+        </member>
         <member name="T:Fulow.Infrastructure.Services.Triggers.EventTriggerChecker">
             <summary>
             One check of a polling, mail or file trigger, by the instance that holds its lease.
@@ -8482,7 +8584,7 @@
             builds the input and triggers the workflow in the trigger's project.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.Triggers.EventTriggerFirer.FireAsync(Fulow.Domain.WorkflowTrigger,Fulow.Application.Features.Workflows.WorkflowTriggers.Events.EventTriggerConfig,System.Text.Json.Nodes.JsonNode,System.String,System.Int32,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.Services.Triggers.EventTriggerFirer.FireAsync(Fulow.Domain.WorkflowTrigger,Fulow.Application.Features.Workflows.WorkflowTriggers.Events.EventTriggerConfig,System.Text.Json.Nodes.JsonNode,System.String,System.Int32,System.Threading.CancellationToken,System.Nullable{System.DateTime})">
             <summary>
             Handles one event.
             </summary>
@@ -8493,6 +8595,7 @@
             repeat, such as the answer of a check.</param>
             <param name="depth">How many flow triggers led to the event.</param>
             <param name="cancellationToken">Cancellation token.</param>
+            <param name="logicalDate">The time the run is for (<c>run.logicalDate</c>): that of the run whose asset started it.</param>
         </member>
         <member name="T:Fulow.Infrastructure.Services.Triggers.EventTriggerResources">
             <summary>

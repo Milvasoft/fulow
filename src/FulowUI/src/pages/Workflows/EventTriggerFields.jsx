@@ -9,7 +9,9 @@ import JobSelect from '../../components/JobSelect'
 import JsonEditor from '../../components/JsonEditor'
 import workflowService from '../../services/workflowService'
 import connectorService from '../../services/connectorService'
-import { BROKERS, DB_OPERATIONS, FILE_PROTOCOLS, FLOW_STATES, HTTP_METHODS } from './eventTriggers'
+import { ChipInput } from '../../components/JobDataForm/fields'
+import '../../components/JobDataForm/JobDataForm.css'
+import { ASSET_MODES, BROKERS, DB_OPERATIONS, FILE_PROTOCOLS, FLOW_STATES, HTTP_METHODS, isAssetKey } from './eventTriggers'
 
 /* The fields of the form of each event trigger kind. The form is flat; eventTriggers.js turns it into settings. */
 
@@ -197,6 +199,36 @@ function FlowFields({ form, set, workflowId }) {
 }
 
 FlowFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, workflowId: PropTypes.string.isRequired }
+
+/** The data assets to watch, picked from those the project knows, and whether any or all of them start a run. */
+function AssetFields({ form, set }) {
+  const { t } = useTranslation('workflows')
+  const [known, setKnown] = useState([])
+
+  useEffect(() => {
+    let active = true
+
+    workflowService.getAssets()
+      .then(r => { if (active) setKnown((r?.data ?? []).map(a => a.key)) })
+      .catch(() => { if (active) setKnown([]) })
+
+    return () => { active = false }
+  }, [])
+
+  return (
+    <>
+      <div className="wft-field">
+        <label className="wft-label" htmlFor="wftAssets"><InfoTip text={t('triggers.asset.assetsHint')} />{t('triggers.asset.assets')}</label>
+        <ChipInput id="wftAssets" value={form.assets} onChange={v => set('assets', v ?? [])} placeholder="dwh.mart.daily_sales"
+          suggestions={known} validate={v => (isAssetKey(v) ? null : t('triggers.errors.assetKey', { key: v }))} />
+      </div>
+      <Choice id="wftAssetMode" label={t('triggers.asset.mode')} value={form.mode} onChange={v => set('mode', v)} hint={t('triggers.asset.modeHint')}
+        options={ASSET_MODES.map(m => [m, t(`triggers.asset.modes.${m}`)])} />
+    </>
+  )
+}
+
+AssetFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired }
 
 function PollingFields({ form, set, secretNames }) {
   const { t } = useTranslation('workflows')
@@ -556,7 +588,7 @@ WebSocketFields.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.
 /** The fields of an event trigger: its kind's own, then the condition, the input template and the rate limit. */
 function EventTriggerFields({ form, set, secretNames, workflowId }) {
   const { t } = useTranslation('workflows')
-  const Kind = { Flow: FlowFields, Polling: PollingFields, Email: EmailFields, Queue: QueueFields, File: FileFields, Database: DatabaseFields, WebSocket: WebSocketFields }[form.kind]
+  const Kind = { Flow: FlowFields, Asset: AssetFields, Polling: PollingFields, Email: EmailFields, Queue: QueueFields, File: FileFields, Database: DatabaseFields, WebSocket: WebSocketFields }[form.kind]
 
   return (
     <>

@@ -176,6 +176,7 @@ public static class WorkflowInlineBody
             Input = s.Input,
             Policy = s.Policy,
             RateLimits = s.RateLimits,
+            Assets = s.Assets,
             Disabled = s.Disabled,
         });
 

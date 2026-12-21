@@ -1,0 +1,65 @@
+{
+  "title": "数据资产",
+  "total_other": "{{count}} 个资产",
+  "staleCount_other": "{{count}} 个已过期",
+  "empty": {
+    "title": "还没有数据资产",
+    "text": "在工作流步骤的“数据资产”部分声明该步骤读取和写入的表和文件。每当写入资产的步骤完成时，该资产会连同其血缘显示在这里。",
+    "action": "打开工作流"
+  },
+  "search": "搜索资产或工作流",
+  "staleOnly": "仅已过期",
+  "view": {
+    "label": "视图",
+    "table": "表格",
+    "lineage": "血缘"
+  },
+  "columns": {
+    "key": "资产",
+    "refreshed": "最近刷新",
+    "by": "刷新者",
+    "status": "运行状态",
+    "freshness": "新鲜度"
+  },
+  "staleHint": "已过期：生成此资产的某个资产在它之后被刷新。",
+  "noMatch": "没有匹配的资产。",
+  "steps": "写入：{{writers}} · 读取：{{readers}}",
+  "never": "从未物化",
+  "logicalDate": "对应 {{date}}",
+  "deletedWorkflow": "已删除的工作流",
+  "run": "运行 · {{step}}",
+  "stale": "已过期",
+  "fresh": "最新",
+  "staleBecause": "在它之后刷新的上游：{{assets}}",
+  "noun": "个资产",
+  "back": "返回资产",
+  "errors": {
+    "load": "无法加载资产。"
+  },
+  "runStatus": {
+    "Pending": "等待中",
+    "Running": "运行中",
+    "Completed": "已完成",
+    "Failed": "失败",
+    "Cancelled": "已取消",
+    "PartiallyCompleted": "部分完成"
+  },
+  "facts": {
+    "logicalDate": "逻辑日期",
+    "rows": "行数",
+    "writers": "写入者",
+    "readers": "读取者"
+  },
+  "staleBanner": "此资产已过期：{{assets}} 在它之后被刷新。运行写入它的工作流以使其更新。",
+  "lineage": {
+    "title": "血缘",
+    "hint": "资产及其之间的工作流步骤，取自当前的工作流版本，上游在左。虚线表示读取。点击资产可打开它，点击步骤可打开其工作流。",
+    "empty": "没有步骤读取或写入这些资产。"
+  },
+  "history": {
+    "title": "物化记录",
+    "empty": "还没有运行物化过此资产。",
+    "at": "物化时间",
+    "noun": "条记录"
+  }
+}

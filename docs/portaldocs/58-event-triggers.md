@@ -10,7 +10,7 @@ keywords: [fulow triggers, postgres cdc, sql server cdc, change data capture, de
 
 An event trigger starts a run of a workflow when something happens outside Fulow: a row changes in a database, a message arrives on a broker, a WebSocket server sends something, or a file lands in a folder or bucket. Triggers are set on a workflow's **Triggers** tab, by the API, by the CLI, by [Git sync](#git-sync), or by the [MCP tools](#mcp-tools).
 
-This page covers the kinds that read a stream or a store. Webhooks, flow, polling, email, forms, chat and endpoints are described in [Workflows](20-workflows.md#trigger-kinds).
+This page covers the kinds that read a stream or a store. Webhooks, flow, polling, email, forms, chat and endpoints are described in [Workflows](20-workflows.md#trigger-kinds). `Asset` (11) triggers, which start a run when a workflow step refreshes a data asset, are described in [Data Assets and Lineage](67-data-assets.md#asset-triggers).
 
 | Kind | Reads |
 |------|-------|
@@ -282,6 +282,7 @@ The tools take secret names, never values.
 ## Related Topics
 
 - [Workflows](20-workflows.md#trigger-kinds)
+- [Data Assets and Lineage](67-data-assets.md)
 - [Jobs and Workflows as Code](29-jobs-as-code.md)
 - [MCP Server](25-mcp-server.md)
 - [Connectors](39-connectors.md#connector-triggers)

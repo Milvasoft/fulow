@@ -71,5 +71,7 @@ public static class TableNames
     public const string IssueTrackerSettings = nameof(IssueTrackerSettings);
     public const string FailureIssues = nameof(FailureIssues);
     public const string WorkflowBackfills = nameof(WorkflowBackfills);
+    public const string DataAssets = nameof(DataAssets);
+    public const string DataAssetMaterializations = nameof(DataAssetMaterializations);
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

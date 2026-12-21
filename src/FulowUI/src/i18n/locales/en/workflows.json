@@ -632,13 +632,17 @@
       "initialMessages": "At most 20 messages.",
       "reconnect": "Waits must be 1 to 300 and 1 to 3600 seconds, the longest not shorter than the first.",
       "sqlServerTruncate": "SQL Server change data capture does not record truncate.",
-      "pollSeconds": "Read every must be a whole number of seconds from 1 to 300."
+      "pollSeconds": "Read every must be a whole number of seconds from 1 to 300.",
+      "assets": "Name at least one asset to watch.",
+      "assetsTooMany": "Watch at most 20 assets.",
+      "assetKey": "'{{key}}' is not an asset key: use lowercase dotted names such as dwh.mart.daily_sales."
     },
     "addTrigger": "Add trigger",
     "introAll": "A trigger starts runs of this workflow: a webhook when it is called; the other kinds when a job or workflow ends, a check finds something, or a mail, a message or a file arrives. The event is the input of the run.",
     "kinds": {
       "Webhook": "Webhook",
       "Flow": "Flow",
+      "Asset": "Data asset",
       "Polling": "Polling",
       "Email": "Mail",
       "Queue": "Queue",
@@ -652,6 +656,7 @@
     "kindHints": {
       "Webhook": "A POST to its address starts a run.",
       "Flow": "Starts a run when a job or another workflow ends.",
+      "Asset": "Starts a run when a workflow step refreshes one or all of the data assets you pick.",
       "Polling": "Sends an HTTP request, or runs a job, every few seconds, and starts a run when the condition is true.",
       "Email": "Starts a run for every new mail in an IMAP folder.",
       "Queue": "Starts a run for every message from RabbitMQ, Kafka, SQS, Azure Service Bus, MQTT, NATS, Redis Streams or Google Pub/Sub.",
@@ -1031,6 +1036,18 @@
         "rate": "The most requests a minute; more are refused with 429.",
         "call": "Path parameters, the query string and the JSON body (POST, PUT, PATCH) are merged into the run input and checked against the input schema of the workflow. Answers: 200 the result, 202 still running, 401 wrong key, 422 input not valid, 500 the run failed."
       }
+    },
+    "asset": {
+      "assets": "Assets",
+      "assetsHint": "Keys of the data assets to watch. A workflow step declares the assets it writes in its Data assets section; each time the step completes, they are materialized.",
+      "mode": "Start a run",
+      "modeHint": "Any: on every materialization of one of the assets. All: once every asset has been materialized since the trigger last fired. The run gets the materializations as input.assets and the same run.logicalDate.",
+      "modes": {
+        "any": "When any of them is refreshed",
+        "all": "When all of them are refreshed"
+      },
+      "summaryAny": "any",
+      "summaryAll": "all"
     }
   },
   "canvas": {

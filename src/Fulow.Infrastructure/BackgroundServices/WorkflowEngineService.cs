@@ -1,4 +1,5 @@
 using Cronos;
+using Fulow.Domain;
 using Milvasoft.BulkExtensions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -245,11 +246,12 @@ public partial class WorkflowEngineService(IServiceProvider serviceProvider,
         var wakes = claimed.ToDictionary(id => id, _ => (DateTime?)null);
         var finishedWorkflowIds = new List<Guid>();
         var endedRunIds = new List<Guid>();
+        var materializations = new List<DataAssetMaterialization>();
         var processed = false;
 
         try
         {
-            await ProcessClaimedRunsAsync(scope, dbContext, activeRuns, now, wakes, finishedWorkflowIds, endedRunIds, new PayloadAccess(payloadStore, payloads), cancellationToken);
+            await ProcessClaimedRunsAsync(scope, dbContext, activeRuns, now, wakes, finishedWorkflowIds, endedRunIds, materializations, new PayloadAccess(payloadStore, payloads), cancellationToken);
             processed = true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -267,6 +269,10 @@ public partial class WorkflowEngineService(IServiceProvider serviceProvider,
         // Flow triggers that watch the workflows of the runs that ended start their runs.
         if (processed && endedRunIds.Count > 0 && _serviceProvider.GetService<IFlowTriggerDispatcher>() is { } flowTriggers)
             await flowTriggers.RunsEndedAsync(endedRunIds, CancellationToken.None);
+
+        // Asset triggers that watch the assets the steps of the pass wrote start their runs.
+        if (processed && materializations.Count > 0 && _serviceProvider.GetService<IAssetTriggerDispatcher>() is { } assetTriggers)
+            await assetTriggers.MaterializedAsync([.. materializations.Select(m => m.Id)], CancellationToken.None);
 
         // The background agent looks at the ones that failed.
         if (processed && endedRunIds.Count > 0)
@@ -286,6 +292,7 @@ public partial class WorkflowEngineService(IServiceProvider serviceProvider,
                                                Dictionary<Guid, DateTime?> wakes,
                                                List<Guid> finishedWorkflowIds,
                                                List<Guid> endedRunIds,
+                                               List<DataAssetMaterialization> materializations,
                                                PayloadAccess payloads,
                                                CancellationToken cancellationToken)
     {
@@ -599,7 +606,7 @@ public partial class WorkflowEngineService(IServiceProvider serviceProvider,
                 dbContext.ChangeTracker.Clear();
             }
 
-            stepRunChanges = await SaveStepRunsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id) && !gated.Contains(r.Id) && !finishedRunIds.Contains(r.Id)), passes, payloads, ct);
+            stepRunChanges = await SaveStepRunsAsync(dbContext, activeRuns.Where(r => !notOwned.Contains(r.Id) && !gated.Contains(r.Id) && !finishedRunIds.Contains(r.Id)), passes, payloads, materializations, ct);
 
             // Child runs that ended give their outcome to the step that started them.
             parentsToWake = await CompleteParentStepsAsync(dbContext, runsToUpdate, passes, payloads, now, ct);

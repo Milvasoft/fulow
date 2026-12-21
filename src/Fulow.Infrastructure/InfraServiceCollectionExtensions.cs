@@ -370,6 +370,8 @@ public static class InfraServiceCollectionExtensions
         services.AddSingleton<Services.Triggers.EventTriggerFirer>();
         services.AddSingleton<Services.Triggers.FlowTriggerDispatcher>();
         services.AddSingleton<Application.Interfaces.Workflows.IFlowTriggerDispatcher>(sp => sp.GetRequiredService<Services.Triggers.FlowTriggerDispatcher>());
+        services.AddSingleton<Services.Triggers.AssetTriggerDispatcher>();
+        services.AddSingleton<Application.Interfaces.Workflows.IAssetTriggerDispatcher>(sp => sp.GetRequiredService<Services.Triggers.AssetTriggerDispatcher>());
         services.AddSingleton<Services.Triggers.Sources.HttpPollingSource>();
         services.AddSingleton<Services.Triggers.Sources.JobPollingSource>();
         services.AddSingleton<Services.Triggers.Sources.ConnectorPollingSource>();

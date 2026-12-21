@@ -105,6 +105,12 @@ public class WorkflowStepDefinition
     public List<RateLimitUse> RateLimits { get; set; }
 
     /// <summary>
+    /// Data assets the step reads and writes. Null declares none.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WorkflowStepAssets Assets { get; set; }
+
+    /// <summary>
     /// Version 1 only: node configuration. Upgraded to <see cref="Config"/> on read.
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
