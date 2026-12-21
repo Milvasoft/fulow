@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -57,6 +57,9 @@ else
 
 // Register SQL connection factory
 builder.Services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
+
+// BigQuery and Databricks SQL warehouses are not ADO.NET databases; their jobs run through these runners
+builder.Services.AddSingleton<IWarehouseRunners, WarehouseRunners>();
 
 // Register Worker SDK with auto job discovery and consumer registration
 builder.Services.AddFulowWorkerWithJobs(builder.Configuration);

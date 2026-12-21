@@ -26,6 +26,21 @@ public static class ContainerOptionsValidator
         if (options.MaxResultOutputChars < 0)
             errors.Add("ContainerWorker:MaxResultOutputChars cannot be negative.");
 
+        if (options.Dbt != null)
+        {
+            if (options.Dbt.MaxRunResultsBytes <= 0)
+                errors.Add("ContainerWorker:Dbt:MaxRunResultsBytes must be more than 0.");
+
+            if (options.Dbt.MaxResultNodes < 0)
+                errors.Add("ContainerWorker:Dbt:MaxResultNodes cannot be negative.");
+
+            foreach (var (adapter, image) in options.Dbt.Images ?? [])
+            {
+                if (string.IsNullOrWhiteSpace(image))
+                    errors.Add($"ContainerWorker:Dbt:Images:{adapter} is empty.");
+            }
+        }
+
         var docker = options.Docker;
 
         if (docker?.Enabled == true)

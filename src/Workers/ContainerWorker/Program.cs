@@ -69,6 +69,10 @@ Console.WriteLine(kubernetes.Enabled
     ? $"ContainerWorker: Kubernetes on ({kubernetes.ConfigMode}), default namespace {kubernetes.DefaultNamespace}, run job {(kubernetes.AllowRunJob ? "on" : "off")}, raw manifests {(kubernetes.AllowRawJobManifest ? "on" : "off")}, apply {(kubernetes.AllowApply ? "on" : "off")}, rollout restart {(kubernetes.AllowRolloutRestart ? "on" : "off")}"
     : "ContainerWorker: Kubernetes jobs off");
 
+Console.WriteLine(docker.Enabled && containerOptions.Dbt?.Enabled == true
+    ? $"ContainerWorker: DbtRunJob on ({string.Join(", ", DbtOptions.DefaultImages.Keys.Concat((IEnumerable<string>)containerOptions.Dbt.Images?.Keys ?? []).Distinct(StringComparer.OrdinalIgnoreCase))} images)"
+    : "ContainerWorker: DbtRunJob off");
+
 if (docker.Enabled && docker.Services?.Enabled == true)
     Console.WriteLine($"ContainerWorker: service containers on, {(string.IsNullOrWhiteSpace(docker.Services.AdvertisedHost) ? "not published (reached on their Docker network)" : $"published on {docker.Services.PublishAddress}, advertised as {docker.Services.AdvertisedHost}")}, lifetime {docker.Services.DefaultLifetimeSeconds} s (max {docker.Services.MaxLifetimeSeconds} s), at most {docker.Services.MaxRunning} running");
 

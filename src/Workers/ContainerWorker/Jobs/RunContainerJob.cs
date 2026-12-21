@@ -25,6 +25,49 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
         var spec = ContainerRunPlanner.Plan(data, _options.Docker);
         var output = new OutputLogger(context, _options.MaxLoggedLines, _options.MaxOutputBytes, _options.MaxResultOutputChars);
 
+        using var client = clientFactory.Create();
+
+        // Arguments and environment values can carry secrets, so only the image and the shape of the run are logged.
+        context.LogInformation($"Running container {spec.Image} (network: {spec.NetworkMode}, {spec.InputFiles.Count} input file(s), {spec.Mounts.Count} mount(s))");
+
+        var outcome = await RunAsync(client, spec, data.RegistryCredentials, output, _options, context, [], 0);
+
+        if (!spec.SuccessExitCodes.Contains(outcome.ExitCode))
+        {
+            var message = $"Container {spec.Image} exited with code {outcome.ExitCode}.";
+            var stderr = output.StandardErrorTail;
+
+            if (!string.IsNullOrWhiteSpace(stderr))
+                message += $" Error output:\n{stderr}";
+
+            throw new ContainerFailedException(message, outcome.ExitCode);
+        }
+
+        return new RunContainerResult
+        {
+            ExitCode = outcome.ExitCode,
+            Outputs = output.Outputs.ToDictionary(),
+            Output = output.StandardOutputTail,
+            Image = spec.Image,
+            ContainerId = outcome.ContainerId,
+            DurationMs = outcome.DurationMs,
+        };
+    }
+
+    /// <summary>
+    /// Runs a planned container to its exit: pulls the image as the pull policy says, copies the input files in, streams the
+    /// logs into <paramref name="output"/>, reads the outputs file and <paramref name="filesToRead"/> after the exit, and removes
+    /// the container. A container that does not finish within the spec's timeout is killed and <see cref="TimeoutException"/> thrown.
+    /// </summary>
+    internal static async Task<ContainerRunOutcome> RunAsync(IDockerClient client,
+                                                             ContainerRunSpec spec,
+                                                             RegistryCredentials registryCredentials,
+                                                             OutputLogger output,
+                                                             ContainerWorkerOptions options,
+                                                             IJobContext context,
+                                                             IReadOnlyList<string> filesToRead,
+                                                             int maxFileBytes)
+    {
         using var timeout = new CancellationTokenSource();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(context.CancellationToken, timeout.Token);
 
@@ -33,14 +76,9 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
 
         var cancellationToken = linked.Token;
 
-        using var client = clientFactory.Create();
-
-        // Arguments and environment values can carry secrets, so only the image and the shape of the run are logged.
-        context.LogInformation($"Running container {spec.Image} (network: {spec.NetworkMode}, {spec.InputFiles.Count} input file(s), {spec.Mounts.Count} mount(s))");
-
         try
         {
-            await EnsureImageAsync(client, spec, data.RegistryCredentials, context, cancellationToken);
+            await EnsureImageAsync(client, spec, registryCredentials, context, cancellationToken);
 
             var parameters = new CreateContainerParameters
             {
@@ -109,39 +147,25 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
 
                 if (spec.OutputsFile != null)
                 {
-                    var content = await ReadFileAsync(client, id, spec.OutputsFile, _options.MaxOutputBytes, context, cancellationToken);
+                    var content = await ReadFileAsync(client, id, spec.OutputsFile, options.MaxOutputBytes, context, cancellationToken);
 
                     if (content != null)
                         output.CaptureFile(content);
                 }
 
+                var files = new Dictionary<string, string>(StringComparer.Ordinal);
+
+                foreach (var path in filesToRead ?? [])
+                    files[path] = await ReadFileAsync(client, id, path, maxFileBytes, context, cancellationToken);
+
                 output.LogSkipped();
                 context.LogInformation($"Container exited with code {wait.StatusCode} after {stopwatch.ElapsedMilliseconds} ms");
 
-                if (!spec.SuccessExitCodes.Contains(wait.StatusCode))
-                {
-                    var message = $"Container {spec.Image} exited with code {wait.StatusCode}.";
-                    var stderr = output.StandardErrorTail;
-
-                    if (!string.IsNullOrWhiteSpace(stderr))
-                        message += $" Error output:\n{stderr}";
-
-                    throw new ContainerFailedException(message, wait.StatusCode);
-                }
-
-                return new RunContainerResult
-                {
-                    ExitCode = wait.StatusCode,
-                    Outputs = output.Outputs.ToDictionary(),
-                    Output = output.StandardOutputTail,
-                    Image = spec.Image,
-                    ContainerId = id,
-                    DurationMs = stopwatch.ElapsedMilliseconds,
-                };
+                return new ContainerRunOutcome(wait.StatusCode, id, stopwatch.ElapsedMilliseconds, files);
             }
             finally
             {
-                await RemoveAsync(client, id, context);
+                await RemoveAsync(client, id, options, context);
             }
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested && !context.CancellationToken.IsCancellationRequested)
@@ -150,9 +174,9 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
         }
     }
 
-    private async Task RemoveAsync(IDockerClient client, string id, IJobContext context)
+    private static async Task RemoveAsync(IDockerClient client, string id, ContainerWorkerOptions options, IJobContext context)
     {
-        if (_options.Docker.KeepContainers)
+        if (options.Docker.KeepContainers)
         {
             context.LogInformation($"Container {id[..12]} was kept (ContainerWorker:Docker:KeepContainers is on).");
             return;
@@ -292,3 +316,12 @@ public class RunContainerJob(IOptions<ContainerWorkerOptions> options, DockerCli
         }
     }
 }
+
+/// <summary>
+/// How a container run ended.
+/// </summary>
+/// <param name="ExitCode">Exit code of the container.</param>
+/// <param name="ContainerId">Id of the container (removed unless the worker keeps containers).</param>
+/// <param name="DurationMs">How long it ran.</param>
+/// <param name="Files">Files read from the container after the exit, by path; null for a file that was not there or too large.</param>
+internal sealed record ContainerRunOutcome(long ExitCode, string ContainerId, long DurationMs, IReadOnlyDictionary<string, string> Files);
