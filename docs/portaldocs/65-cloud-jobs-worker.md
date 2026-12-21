@@ -2,8 +2,8 @@
 id: cloud-jobs-worker
 title: Cloud Jobs Worker
 sidebar_position: 22.1
-description: Built-in worker that starts work on cloud services (Azure Data Factory, Databricks, AWS Glue, Athena, ECS, Lambda, Cloud Run, Container Apps, Azure Functions) and waits for it.
-keywords: [fulow azure data factory, adf orchestration, databricks job, aws glue, athena, cloud run job, container apps job, kestra alternative]
+description: Built-in worker that starts work on cloud services (Azure Data Factory, Power BI, Databricks, AWS Glue, Athena, ECS, Lambda, Cloud Run, Container Apps, Azure Functions) and waits for it.
+keywords: [fulow azure data factory, adf orchestration, power bi refresh, databricks job, aws glue, athena, cloud run job, container apps job, kestra alternative]
 ---
 
 # Cloud Jobs Worker
@@ -22,6 +22,7 @@ The Cloud Jobs Worker starts work on a cloud service, waits until it ends and br
 | `GcpCloudRunJobExecuteJob` | Runs a Cloud Run job with overrides | until the execution completes |
 | `AzureContainerAppsJobStartJob` | Starts a Container Apps job execution | until it succeeds or fails |
 | `AzureFunctionInvokeJob` | Calls an HTTP-triggered function with its key | the call itself |
+| `PowerBiDatasetRefreshJob`, `PowerBiDataflowRefreshJob`, `PowerBiExecuteDaxQueryJob`, `PowerBiExportReportJob`, `PowerBiRefreshHistoryJob` | Refreshes semantic models and dataflows, runs DAX queries, exports reports: see [Power BI](69-power-bi.md) | until the refresh or export ends |
 
 ## Azure Data Factory
 
@@ -78,6 +79,6 @@ Keep `MaxWaitMinutes` below the job consumers' `ExecutionTimeoutSeconds`, so the
 
 ## Connections and secrets
 
-Connections are configured under `CloudJobsWorker` (`Aws`, `Gcp`, `Azure`, `Databricks`, `AzureFunctions`) and picked with `ConnectionName`; the names appear as a drop-down in the job form. A job may fill connection fields with [secret references](30-secret-references.md) such as `{{secret:databricks-token}}`. `AllowInlineConnections: false` limits jobs to the configured connections.
+Connections are configured under `CloudJobsWorker` (`Aws`, `Gcp`, `Azure`, `Databricks`, `AzureFunctions`, `PowerBi`) and picked with `ConnectionName`; the names appear as a drop-down in the job form. A job may fill connection fields with [secret references](30-secret-references.md) such as `{{secret:databricks-token}}`. `AllowInlineConnections: false` limits jobs to the configured connections.
 
 The worker's README (`src/Workers/CloudJobsWorker/README.md`) lists every field and setting.

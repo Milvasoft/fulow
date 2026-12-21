@@ -881,6 +881,8 @@
     "writes": "Écrit",
     "writesHint": "Actifs que cette étape crée ou actualise, comme dwh.mart.daily_sales.",
     "invalid": "'{{key}}' n'est pas une clé d'actif : minuscules, chiffres, _ et -, parties séparées par des points.",
-    "tooMany": "Au plus {{max}} actifs."
+    "tooMany": "Au plus {{max}} actifs.",
+    "suggest": "Ajouter {{key}}",
+    "suggestHint": "Le modèle ou flux de données Power BI que cette étape actualise. Ajoutez-le pour voir ses actualisations sur la page Actifs et démarrer d'autres workflows."
   }
 }

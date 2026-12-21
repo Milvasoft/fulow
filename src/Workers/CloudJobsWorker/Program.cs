@@ -52,8 +52,9 @@ JobDataTypeHelper.RegisterDynamicEnumValues(GcpCloudRunJobExecuteJobData.Connect
 JobDataTypeHelper.RegisterDynamicEnumValues(AzureContainerAppsJobStartJobData.ConnectionsKey, cloudOptions.Azure.Keys);
 JobDataTypeHelper.RegisterDynamicEnumValues(DatabricksRunJobData.ConnectionsKey, cloudOptions.Databricks.Keys);
 JobDataTypeHelper.RegisterDynamicEnumValues(AzureFunctionInvokeJobData.ConnectionsKey, cloudOptions.AzureFunctions.Keys);
+JobDataTypeHelper.RegisterDynamicEnumValues(PowerBiDatasetRefreshJobData.ConnectionsKey, cloudOptions.PowerBi.Keys);
 
-// REST calls (Databricks, Azure Resource Manager, Data Factory, Azure Functions)
+// REST calls (Databricks, Azure Resource Manager, Data Factory, Azure Functions, Power BI)
 builder.Services.AddHttpClient(CloudHttp.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
                 {
@@ -63,6 +64,9 @@ builder.Services.AddHttpClient(CloudHttp.ClientName, client => client.Timeout = 
 
 // Azure Resource Manager tokens (Data Factory)
 builder.Services.AddSingleton<IAzureTokenSource, AzureTokenSource>();
+
+// Power BI REST tokens (Entra service principal, managed or workload identity)
+builder.Services.AddSingleton<IPowerBiTokenSource, PowerBiTokenSource>();
 
 // Register Worker SDK with auto job discovery and consumer registration
 builder.Services.AddFulowWorkerWithJobs(builder.Configuration);
@@ -74,6 +78,6 @@ builder.Services.AddFileHealthCheck(builder.Configuration);
 var host = builder.Build();
 
 if (cloudOptions.AllowInlineConnections)
-    Console.WriteLine("WARNING: CloudJobsWorker:AllowInlineConnections is true. Jobs can bring their own cloud credentials, Databricks hosts and function URLs.");
+    Console.WriteLine("WARNING: CloudJobsWorker:AllowInlineConnections is true. Jobs can bring their own cloud credentials, Databricks hosts, function URLs and Power BI endpoints.");
 
 return await host.RunFulowWorkerAsync();

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
+import Icon from '../../../components/Icon'
 import InfoTip from '../../../components/InfoTip'
 import { ChipInput } from '../../../components/JobDataForm/fields'
 import '../../../components/JobDataForm/JobDataForm.css'
@@ -33,7 +34,7 @@ function useKnownAssetKeys() {
  * The data assets a step reads and writes. When a step that writes assets completes, Fulow records a materialization of
  * each; asset triggers and the lineage on the Assets page read them.
  */
-function StepAssetsEditor({ assets, onChange }) {
+function StepAssetsEditor({ assets, onChange, suggestedWrite = null }) {
   const { t } = useTranslation('builder')
   const known = useKnownAssetKeys()
 
@@ -56,6 +57,13 @@ function StepAssetsEditor({ assets, onChange }) {
         <label htmlFor="wfbAssetWrites"><InfoTip text={t('assets.writesHint')} />{t('assets.writes')}</label>
         <ChipInput id="wfbAssetWrites" value={assets?.writes ?? []} placeholder="dwh.mart.daily_sales" suggestions={known} validate={check(assets?.writes)}
           onChange={v => onChange(stepAssetsWith(assets, 'writes', v))} />
+        {suggestedWrite && !(assets?.writes ?? []).includes(suggestedWrite) && (assets?.writes ?? []).length < MAX_STEP_ASSETS && (
+          <button type="button" className="wfb-assets-suggest" data-tour="builder.step-assets-suggest"
+            title={t('assets.suggestHint')}
+            onClick={() => onChange(stepAssetsWith(assets, 'writes', [...(assets?.writes ?? []), suggestedWrite]))}>
+            <Icon name="add" size={14} />{t('assets.suggest', { key: suggestedWrite })}
+          </button>
+        )}
       </div>
     </div>
   )
@@ -64,6 +72,7 @@ function StepAssetsEditor({ assets, onChange }) {
 StepAssetsEditor.propTypes = {
   assets: PropTypes.shape({ reads: PropTypes.arrayOf(PropTypes.string), writes: PropTypes.arrayOf(PropTypes.string) }),
   onChange: PropTypes.func.isRequired,
+  suggestedWrite: PropTypes.string,
 }
 
 export default StepAssetsEditor

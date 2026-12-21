@@ -3410,3 +3410,26 @@ body.wfb-resizing .wfb-config-panel--node {
   letter-spacing: 0.04em;
   color: var(--text-secondary);
 }
+
+/* The asset a step writes by what it is (a Power BI model), added with one click. */
+.wfb-assets-suggest {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border: 1px dashed var(--border-color);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wfb-assets-suggest:hover,
+.wfb-assets-suggest:focus-visible {
+  border-color: var(--accent-color);
+  color: var(--text-primary);
+}

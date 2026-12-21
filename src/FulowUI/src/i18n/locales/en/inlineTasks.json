@@ -60,5 +60,21 @@
   "notebookCatalog": {
     "label": "Notebook",
     "description": "Runs a Jupyter notebook (.ipynb) with papermill: the step's parameters replace the defaults in the cell tagged \"parameters\", Python packages are installed with uv, and the executed notebook is kept with every output."
+  },
+  "powerBiRefreshCatalog": {
+    "label": "Power BI refresh",
+    "description": "Refreshes a Power BI semantic model and waits until it finishes: full or enhanced (tables, partitions, commit mode). A failed refresh fails the step; the model can be written as a data asset."
+  },
+  "powerBiDataflowCatalog": {
+    "label": "Power BI dataflow",
+    "description": "Refreshes a Power BI dataflow (Gen1) and waits until it finishes. A failed refresh fails the step."
+  },
+  "powerBiDaxCatalog": {
+    "label": "DAX query",
+    "description": "Runs a DAX query on a Power BI semantic model and returns its rows, for later steps, the table view and quality checks."
+  },
+  "powerBiExportCatalog": {
+    "label": "Power BI export",
+    "description": "Exports a Power BI or paginated report to PDF, PowerPoint, PNG or Excel and keeps the file with the run."
   }
 }

@@ -34,6 +34,7 @@ import { parseResult } from './useSampleRun'
 import { NODE_TYPE, isValidKey, runsWorkflow, upstreamSteps } from './workflowDoc'
 import StepConnections from './StepConnections'
 import StepAssetsEditor from './StepAssetsEditor'
+import { suggestedWriteAsset } from './stepAssets'
 
  
 
@@ -412,7 +413,7 @@ function StepConfigPanel({ step, jobs, allSteps, edges = [], schemasMap = {}, on
           </>
         )}
 
-        <StepAssetsEditor assets={step.assets} onChange={assets => update('assets', assets)} />
+        <StepAssetsEditor assets={step.assets} onChange={assets => update('assets', assets)} suggestedWrite={suggestedWriteAsset(jobTypeOfStep(step, jobs), step.inputText)} />
       </FieldDropZone>
       </div>
       </FieldsContext.Provider>

@@ -241,6 +241,31 @@ public sealed class AzureTokenSource : IAzureTokenSource
 }
 
 /// <summary>
+/// Power BI tokens through <see cref="AzureCredentials"/>: a service principal, or managed / workload identity.
+/// </summary>
+public sealed class PowerBiTokenSource : IPowerBiTokenSource
+{
+    /// <inheritdoc/>
+    public Func<CancellationToken, Task<string>> For(PowerBiConnection connection)
+    {
+        var credential = AzureCredentials.Create(connection.TenantId, connection.ClientId, connection.ClientSecret);
+        var scope = new TokenRequestContext([string.IsNullOrWhiteSpace(connection.Scope) ? PowerBiMapping.DefaultScope : connection.Scope.Trim()]);
+
+        return async ct =>
+        {
+            try
+            {
+                return (await credential.GetTokenAsync(scope, ct)).Token;
+            }
+            catch (AuthenticationFailedException ex)
+            {
+                throw new PermanentJobException($"Power BI sign-in failed: {ex.Message}", ex);
+            }
+        };
+    }
+}
+
+/// <summary>
 /// Azure credentials.
 /// </summary>
 public static class AzureCredentials

@@ -95,6 +95,27 @@ export const nodeCatalog = [
     catalogKey: 'schemaCatalog',
     preset: { jobType: 'SchemaSnapshotJob', input: { ConnectionName: '', Save: true, IncludeStatistics: false } },
   }),
+  // Ready inline Tasks of the CloudJobs worker's Power BI jobs. The worker owns the tenant connections; the step names one.
+  ownNode('inlineTasks', 'powerBiRefresh', 0, 'actions', 'step', 'bar_chart', 'power bi powerbi pbi semantic model dataset refresh fabric premium report dwh mart enhanced partition table incremental', 'Power BI refresh', {
+    inline: true,
+    catalogKey: 'powerBiRefreshCatalog',
+    preset: { jobType: 'PowerBiDatasetRefreshJob', input: { ConnectionName: '', Workspace: '', Dataset: '', Wait: true, TimeoutMinutes: 60 } },
+  }),
+  ownNode('inlineTasks', 'powerBiDataflow', 0, 'actions', 'step', 'water', 'power bi powerbi pbi dataflow gen1 refresh power query etl staging', 'Power BI dataflow', {
+    inline: true,
+    catalogKey: 'powerBiDataflowCatalog',
+    preset: { jobType: 'PowerBiDataflowRefreshJob', input: { ConnectionName: '', Workspace: '', Dataflow: '', Wait: true, TimeoutMinutes: 60 } },
+  }),
+  ownNode('inlineTasks', 'powerBiDax', 0, 'actions', 'step', 'query_stats', 'power bi powerbi pbi dax query evaluate measure semantic model dataset rows check quality executequeries', 'DAX query', {
+    inline: true,
+    catalogKey: 'powerBiDaxCatalog',
+    preset: { jobType: 'PowerBiExecuteDaxQueryJob', input: { ConnectionName: '', Workspace: '', Dataset: '', Query: "EVALUATE TOPN(10, 'Sales')", MaxRows: 1000 } },
+  }),
+  ownNode('inlineTasks', 'powerBiExport', 0, 'actions', 'step', 'picture_as_pdf', 'power bi powerbi pbi report export pdf pptx powerpoint png image paginated excel file email send snapshot', 'Power BI export', {
+    inline: true,
+    catalogKey: 'powerBiExportCatalog',
+    preset: { jobType: 'PowerBiExportReportJob', input: { ConnectionName: '', Workspace: '', Report: '', Format: 'PDF' } },
+  }),
   node('subWorkflow', 8, 'actions', 'subworkflow', 'account_tree', 'child nested call workflow reuse run another', 'Sub-workflow'),
   node('forEach', 7, 'actions', 'foreach', 'repeat', 'loop each list items map batch iterate parallel workflow', 'For each'),
   // A ForEach that runs the steps inside its box for every item, instead of another workflow.

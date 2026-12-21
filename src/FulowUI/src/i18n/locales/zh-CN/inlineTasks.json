@@ -60,5 +60,21 @@
   "notebookCatalog": {
     "label": "Notebook",
     "description": "使用 papermill 运行 Jupyter 笔记本 (.ipynb)：步骤的参数会替换标记为 \"parameters\" 的单元格中的默认值，Python 包通过 uv 安装，执行后的笔记本连同所有输出一起保存。"
+  },
+  "powerBiRefreshCatalog": {
+    "label": "Power BI 刷新",
+    "description": "刷新 Power BI 语义模型并等待完成：完整刷新或增强刷新（表、分区、提交模式）。刷新失败则步骤失败；模型可记录为数据资产。"
+  },
+  "powerBiDataflowCatalog": {
+    "label": "Power BI 数据流",
+    "description": "刷新 Power BI 数据流（Gen1）并等待完成。刷新失败则步骤失败。"
+  },
+  "powerBiDaxCatalog": {
+    "label": "DAX 查询",
+    "description": "在 Power BI 语义模型上运行 DAX 查询并返回行，供后续步骤、表格视图和质量检查使用。"
+  },
+  "powerBiExportCatalog": {
+    "label": "Power BI 导出",
+    "description": "将 Power BI 报表或分页报表导出为 PDF、PowerPoint、PNG 或 Excel，并将文件保存在运行中。"
   }
 }

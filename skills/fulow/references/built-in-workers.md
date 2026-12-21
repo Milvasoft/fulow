@@ -21,6 +21,7 @@ Ready images, `milvasoft/fulow-<name>-worker`. `list_workers` shows which are ru
 | Publish to or read from a broker | Messaging | `KafkaPublishJob`, `KafkaConsumeBatchJob`, `RabbitMqPublishJob`, `RabbitMqConsumeBatchJob`, `SqsPublishJob`, `SqsConsumeBatchJob`, `ServiceBusPublishJob`, `ServiceBusConsumeBatchJob`, `EventHubsPublishJob`, `PubSubPublishJob`, `NatsPublishJob`, `MqttPublishJob`, `RedisStreamAddJob` |
 | MongoDB, Redis, Elasticsearch, OpenSearch | NoSQL | `MongoJob`, `RedisJob`, `SearchJob` |
 | Start work on a cloud service and wait for it | Cloud jobs | `AwsLambdaInvokeJob`, `AwsGlueStartJobRunJob`, `AwsAthenaQueryJob`, `AwsEcsRunTaskJob`, `DatabricksRunJob`, `GcpCloudRunJobExecuteJob`, `AzureContainerAppsJobStartJob`, `AzureDataFactoryPipelineRunJob`, `AzureDataFactoryPipelineRunStatusJob`, `AzureFunctionInvokeJob` |
+| Refresh a Power BI semantic model or dataflow and wait, run a DAX query, export a report to PDF/PPTX/PNG/Excel | Cloud jobs | `PowerBiDatasetRefreshJob`, `PowerBiDataflowRefreshJob`, `PowerBiExecuteDaxQueryJob`, `PowerBiExportReportJob`, `PowerBiRefreshHistoryJob` |
 | Clean up Fulow's own data | Maintenance | `OccurrenceRetentionJob`, `OccurrenceArchiveJob`, `FailedOccurrenceCleanupJob`, `WorkflowRunRetentionJob`, `ActivityLogCleanupJob`, `NotificationCleanupJob`, `KvExpiryCleanupJob`, `RedisCleanupJob`, `DatabaseMaintenanceJob` |
 | Reports about Fulow's own jobs | Reporter | `FailureRateTrendReportJob`, `PercentileDurationsReportJob`, `TopSlowJobsReportJob`, `WorkerThroughputReportJob`, `WorkerUtilizationTrendReportJob`, `CronScheduleVsActualReportJob`, `JobHealthScoreReportJob`, `WorkflowSuccessRateReportJob`, `WorkflowStepBottleneckReportJob`, `WorkflowDurationTrendReportJob` |
 
@@ -105,6 +106,12 @@ Azure Data Factory (Fulow orchestrates the pipeline, ADF still runs it):
   "parameters": { "date": "{{ formatDate(now(), 'yyyy-MM-dd') }}" }, "timeoutMinutes": 180, "rerunFromFailureOnRetry": true }
 ```
 Waits until Succeeded/Failed/Cancelled; `Output` is the activity runs (name, type, status, durationMs, error, output); a failed run fails the job with the failed activities' errors; cancelling the occurrence cancels the run. `referencePipelineRunId` with `startFromFailure` or `startActivityName` reruns an earlier run; `rerunFromFailureOnRetry` makes the job's retry rerun the failed run from its failed activities. `AzureDataFactoryPipelineRunStatusJob` reads a run by `runId` once.
+
+Power BI (connection under `CloudJobsWorker:PowerBi`: Entra service principal or managed identity, which needs the tenant setting for service principals and a Contributor role in the workspace):
+```json
+{ "connectionName": "Prod", "workspace": "Sales BI", "dataset": "Sales Model", "timeoutMinutes": 120 }
+```
+`workspace`, `dataset`, `dataflow`, `report` take an id or a name. The refresh waits until Completed/Failed and fails the step with Power BI's error; `objects` (`[{ "table": "Sales", "partition": "2026" }]`), `commitMode`, `maxParallelism`, `type` switch to the enhanced API (Premium/Fabric), which can also be cancelled. Declare the model as an asset the step writes, `powerbi.<workspace>.<model>` lower-cased with `_` for spaces (also returned as `Details.assetKey`), so lineage and asset triggers see it. `PowerBiExecuteDaxQueryJob` (`query`, `maxRows`) returns rows in `Output`; `PowerBiExportReportJob` (`report`, `format`, `pages`, `filter`, `parameters` for paginated reports) stores the file and returns its `fulow://` ref in `Output.file`. Page `power-bi`.
 
 Storage, NoSQL, messaging, cloud jobs: name a connection of the worker's configuration (`Connection` or `ConnectionName`). Deletes need an explicit confirm field (`ConfirmDelete`, `ConfirmDestructive`).
 

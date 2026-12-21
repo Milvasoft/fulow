@@ -47,6 +47,11 @@ public class CloudJobsWorkerOptions
     /// </summary>
     public int MaxAthenaRows { get; set; } = 10000;
 
+    /// <summary>
+    /// Most rows a Power BI DAX query job may return, whatever its own MaxRows says. Default: 10000.
+    /// </summary>
+    public int MaxDaxRows { get; set; } = 10000;
+
     /// <summary>Named AWS connections (Lambda, Glue, Athena, ECS).</summary>
     public Dictionary<string, AwsConnection> Aws { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -61,6 +66,9 @@ public class CloudJobsWorkerOptions
 
     /// <summary>Named Azure Function apps.</summary>
     public Dictionary<string, AzureFunctionConnection> AzureFunctions { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Named Power BI (Fabric) tenants: semantic model and dataflow refreshes, DAX queries, report exports.</summary>
+    public Dictionary<string, PowerBiConnection> PowerBi { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Problems with the configuration; empty when it is usable. The worker refuses to start otherwise.
@@ -84,6 +92,9 @@ public class CloudJobsWorkerOptions
         if (MaxAthenaRows < 1)
             errors.Add($"{SectionKey}:MaxAthenaRows must be at least 1.");
 
+        if (MaxDaxRows < 1)
+            errors.Add($"{SectionKey}:MaxDaxRows must be at least 1.");
+
         Check(errors, nameof(Aws), Aws, c => string.IsNullOrWhiteSpace(c.Region) && string.IsNullOrWhiteSpace(c.ServiceUrl) ? "Region or ServiceUrl is required"
                                            : !string.IsNullOrWhiteSpace(c.AccessKeyId) && string.IsNullOrWhiteSpace(c.SecretAccessKey) ? "SecretAccessKey is required with AccessKeyId" : null);
         Check(errors, nameof(Gcp), Gcp, c => string.IsNullOrWhiteSpace(c.ProjectId) ? "ProjectId is required" : null);
@@ -91,6 +102,8 @@ public class CloudJobsWorkerOptions
                                                : !string.IsNullOrWhiteSpace(c.ClientSecret) && (string.IsNullOrWhiteSpace(c.TenantId) || string.IsNullOrWhiteSpace(c.ClientId)) ? "TenantId and ClientId are required with ClientSecret" : null);
         Check(errors, nameof(Databricks), Databricks, c => !IsHttpUrl(c.Host) ? "Host must be an absolute http(s) URL" : null);
         Check(errors, nameof(AzureFunctions), AzureFunctions, c => !IsHttpUrl(c.BaseUrl) ? "BaseUrl must be an absolute http(s) URL" : null);
+        Check(errors, nameof(PowerBi), PowerBi, c => !string.IsNullOrWhiteSpace(c.ClientSecret) && (string.IsNullOrWhiteSpace(c.TenantId) || string.IsNullOrWhiteSpace(c.ClientId)) ? "TenantId and ClientId are required with ClientSecret"
+                                                 : !string.IsNullOrWhiteSpace(c.ApiEndpoint) && !IsHttpUrl(c.ApiEndpoint) ? "ApiEndpoint must be an absolute http(s) URL" : null);
 
         return errors;
     }
@@ -205,6 +218,31 @@ public class AzureFunctionConnection
 
     /// <summary>Function or host key, sent as x-functions-key. Use a secret reference in job data.</summary>
     public string FunctionKey { get; set; }
+}
+
+/// <summary>
+/// Power BI (Fabric) tenant: an Entra service principal when there is a secret, otherwise the default Azure credential chain
+/// (managed identity, workload identity, environment), with the client id as user-assigned managed identity. The service
+/// principal must be allowed to use the Power BI APIs (tenant setting) and be a member of the workspaces it works on.
+/// </summary>
+public class PowerBiConnection
+{
+    /// <summary>Entra tenant id.</summary>
+    public string TenantId { get; set; }
+
+    /// <summary>Client id of a service principal, or of a user-assigned managed identity when there is no secret.</summary>
+    public string ClientId { get; set; }
+
+    /// <summary>Client secret. Use a secret reference in job data.</summary>
+    public string ClientSecret { get; set; }
+
+    /// <summary>Power BI REST endpoint. Default: https://api.powerbi.com (public cloud); for example https://api.powerbigov.us.</summary>
+    [ConnectionEndpoint]
+    public string ApiEndpoint { get; set; }
+
+    /// <summary>Token scope. Default: https://analysis.windows.net/powerbi/api/.default (public cloud).</summary>
+    [ConnectionEndpoint]
+    public string Scope { get; set; }
 }
 
 /// <summary>

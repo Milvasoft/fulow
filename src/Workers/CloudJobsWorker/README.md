@@ -2,7 +2,8 @@
 
 Built-in worker that starts work on cloud services and waits for it, like Kestra's `aws.lambda.Invoke`,
 `aws.glue.StartJobRun`, `aws.athena.Query`, `aws.ecs` RunTask, `databricks.job.*`, `azure.datafactory.CreateRun`, Cloud Run
-jobs, Azure Container Apps jobs and Azure Functions.
+jobs, Azure Container Apps jobs, Azure Functions and Power BI (semantic model and dataflow refreshes, DAX queries, report
+exports).
 
 ## Jobs
 
@@ -18,6 +19,11 @@ jobs, Azure Container Apps jobs and Azure Functions.
 | `AzureDataFactoryPipelineRunJob` | Data Factory `pipelines/{pipeline}/createRun` with parameters, or a rerun of an earlier run (from its failed activities or from an activity); returns the activity runs | until Succeeded / Failed / Cancelled |
 | `AzureDataFactoryPipelineRunStatusJob` | Reads a pipeline run once, with its activity runs | no |
 | `AzureFunctionInvokeJob` | HTTP call with `x-functions-key`; 4xx fails at once, 5xx/429 are retried | the call itself |
+| `PowerBiDatasetRefreshJob` | Refreshes a semantic model: plain, or enhanced with tables/partitions, commit mode, parallelism | until Completed / Failed / Cancelled |
+| `PowerBiDataflowRefreshJob` | Refreshes a dataflow (Gen1) and follows its refresh transaction | until it succeeds or fails |
+| `PowerBiExecuteDaxQueryJob` | `executeQueries` on a semantic model; returns the rows as objects | the call itself |
+| `PowerBiExportReportJob` | `ExportTo` a Power BI report (PDF/PPTX/PNG) or paginated report; stores the file with the run | until the export is ready |
+| `PowerBiRefreshHistoryJob` | Reads a semantic model's refresh history; optionally fails on a failed newest refresh | no |
 
 ### Waiting
 
@@ -70,6 +76,16 @@ The Azure connection needs the **Data Factory Contributor** role on the factory 
 `Microsoft.DataFactory/factories/pipelines/createrun/action`, `pipelineruns/read`, `pipelineruns/cancel/action` and
 `pipelineruns/queryactivityruns/action`).
 
+### Power BI
+
+Workspaces, semantic models, dataflows and reports are given by id or by name. A refresh fails the job with Power BI's
+error; an enhanced refresh (any of `Objects`, `Type`, `CommitMode`, `MaxParallelism`, `RetryCount`, `ApplyRefreshPolicy`,
+`EffectiveDate`, or `Enhanced: true`) is stopped on cancel or timeout. A refresh returns `Details.assetKey`
+(`powerbi.<workspace>.<model>`), the data asset key the builder offers for the step. Exports need Fulow Files
+(`Worker:Files`). Connections go under `PowerBi`: an Entra service principal, or managed/workload identity without a
+secret; the identity needs the tenant setting for service principals and a Contributor role in the workspace.
+User guide: `docs/portaldocs/69-power-bi.md`.
+
 ### Result
 
 ```json
@@ -100,16 +116,19 @@ connection fields in `Connection`, using project secret references that the API 
   "MaxWaitMinutes": 1440,
   "MaxResultBytes": 1048576,
   "MaxAthenaRows": 10000,
+  "MaxDaxRows": 10000,
   "Aws":            { "Prod": { "Region": "eu-west-1" } },
   "Gcp":            { "Prod": { "ProjectId": "my-project", "Region": "europe-west1", "CredentialsJson": "" } },
   "Azure":          { "Prod": { "SubscriptionId": "...", "TenantId": "...", "ClientId": "...", "ClientSecret": "..." } },
   "Databricks":     { "Prod": { "Host": "https://adb-123.4.azuredatabricks.net", "Token": "..." } },
-  "AzureFunctions": { "Orders": { "BaseUrl": "https://orders.azurewebsites.net", "FunctionKey": "..." } }
+  "AzureFunctions": { "Orders": { "BaseUrl": "https://orders.azurewebsites.net", "FunctionKey": "..." } },
+  "PowerBi":        { "Prod": { "TenantId": "...", "ClientId": "...", "ClientSecret": "" } }
 }
 ```
 
 AWS without keys uses the default credential chain (task/instance role); Google Cloud without a key uses application
-default credentials; Azure without a client secret uses `DefaultAzureCredential` (managed identity with `ClientId`).
+default credentials; Azure and Power BI without a client secret use `DefaultAzureCredential` (managed identity with `ClientId`, workload
+identity).
 
 Keep `MaxWaitMinutes` below the job consumers' `ExecutionTimeoutSeconds` in `JobConsumers`, so the worker stops the
 remote run itself before the SDK's execution timeout ends the occurrence.

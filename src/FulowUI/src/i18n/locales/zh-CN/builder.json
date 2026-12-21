@@ -841,6 +841,8 @@
     "writes": "写入",
     "writesHint": "此步骤创建或刷新的资产，例如 dwh.mart.daily_sales。",
     "invalid": "'{{key}}' 不是资产键：使用小写字母、数字、_ 和 -，各部分以点分隔。",
-    "tooMany": "最多 {{max}} 个资产。"
+    "tooMany": "最多 {{max}} 个资产。",
+    "suggest": "添加 {{key}}",
+    "suggestHint": "此步骤刷新的 Power BI 模型或数据流。添加后，其刷新会显示在资产页面上，并可启动其他工作流。"
   }
 }

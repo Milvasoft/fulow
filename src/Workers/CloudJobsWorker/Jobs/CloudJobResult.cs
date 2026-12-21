@@ -5,7 +5,7 @@ namespace CloudJobsWorker.Jobs;
 /// </summary>
 public class CloudJobResult
 {
-    /// <summary>Provider: Aws, Databricks, Gcp or Azure.</summary>
+    /// <summary>Provider: Aws, Databricks, Gcp, Azure or PowerBI.</summary>
     public string Provider { get; set; }
 
     /// <summary>Operation, for example GlueStartJobRun.</summary>

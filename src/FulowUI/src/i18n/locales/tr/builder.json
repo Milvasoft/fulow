@@ -861,6 +861,8 @@
     "writes": "Yazar",
     "writesHint": "Bu adımın oluşturduğu ya da yenilediği varlıklar, örneğin dwh.mart.daily_sales.",
     "invalid": "'{{key}}' bir varlık anahtarı değil: küçük harf, rakam, _ ve -, parçalar noktayla ayrılır.",
-    "tooMany": "En fazla {{max}} varlık."
+    "tooMany": "En fazla {{max}} varlık.",
+    "suggest": "{{key}} ekle",
+    "suggestHint": "Bu adımın yenilediği Power BI modeli ya da veri akışı. Eklersen yenilemeleri Varlıklar sayfasında görünür ve başka iş akışlarını başlatabilir."
   }
 }

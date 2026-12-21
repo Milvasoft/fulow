@@ -60,5 +60,21 @@
   "notebookCatalog": {
     "label": "ノートブック",
     "description": "Jupyter ノートブック (.ipynb) を papermill で実行します。ステップのパラメーターが \"parameters\" タグのセルの既定値を置き換え、Python パッケージは uv でインストールされ、実行済みノートブックはすべての出力とともに保存されます。"
+  },
+  "powerBiRefreshCatalog": {
+    "label": "Power BI 更新",
+    "description": "Power BI セマンティック モデルを更新し、完了まで待ちます。完全更新または拡張更新（テーブル、パーティション、コミット モード）。失敗するとステップも失敗します。モデルはデータ アセットとして記録できます。"
+  },
+  "powerBiDataflowCatalog": {
+    "label": "Power BI データフロー",
+    "description": "Power BI データフロー（Gen1）を更新し、完了まで待ちます。失敗するとステップも失敗します。"
+  },
+  "powerBiDaxCatalog": {
+    "label": "DAX クエリ",
+    "description": "Power BI セマンティック モデルで DAX クエリを実行し、行を返します。後続のステップ、テーブル表示、品質チェックで使えます。"
+  },
+  "powerBiExportCatalog": {
+    "label": "Power BI エクスポート",
+    "description": "Power BI レポートまたはページ分割レポートを PDF、PowerPoint、PNG、Excel にエクスポートし、ファイルを実行に保存します。"
   }
 }

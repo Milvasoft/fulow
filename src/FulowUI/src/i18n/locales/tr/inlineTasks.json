@@ -60,5 +60,21 @@
   "notebookCatalog": {
     "label": "Notebook",
     "description": "Bir Jupyter notebook'u (.ipynb) papermill ile çalıştırır: adımın parametreleri \"parameters\" etiketli hücredeki varsayılanların yerine geçer, Python paketleri uv ile kurulur ve çalışmış notebook tüm çıktılarıyla saklanır."
+  },
+  "powerBiRefreshCatalog": {
+    "label": "Power BI yenileme",
+    "description": "Bir Power BI anlamsal modelini yeniler ve bitmesini bekler: tam ya da gelişmiş yenileme (tablolar, bölümler, commit modu). Yenileme başarısız olursa adım da başarısız olur; model veri varlığı olarak yazılabilir."
+  },
+  "powerBiDataflowCatalog": {
+    "label": "Power BI veri akışı",
+    "description": "Bir Power BI veri akışını (Gen1) yeniler ve bitmesini bekler. Yenileme başarısız olursa adım da başarısız olur."
+  },
+  "powerBiDaxCatalog": {
+    "label": "DAX sorgusu",
+    "description": "Bir Power BI anlamsal modelinde DAX sorgusu çalıştırır ve satırlarını döndürür: sonraki adımlar, tablo görünümü ve kalite kontrolleri için."
+  },
+  "powerBiExportCatalog": {
+    "label": "Power BI dışa aktarma",
+    "description": "Bir Power BI ya da sayfalandırılmış raporu PDF, PowerPoint, PNG veya Excel olarak dışa aktarır ve dosyayı çalıştırmayla birlikte saklar."
   }
 }

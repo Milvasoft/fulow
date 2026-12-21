@@ -107,4 +107,5 @@ Asset triggers are set on the **Triggers** tab, by the API, by the CLI (`kind: A
 - [Workflows](20-workflows.md#trigger-kinds)
 - [Event Triggers](58-event-triggers.md)
 - [dbt](66-dbt.md)
+- [Power BI](69-power-bi.md#lineage-and-asset-triggers)
 - [MCP Server](25-mcp-server.md)

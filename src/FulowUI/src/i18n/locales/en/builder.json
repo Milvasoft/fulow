@@ -861,6 +861,8 @@
     "writes": "Writes",
     "writesHint": "Assets this step creates or refreshes, such as dwh.mart.daily_sales.",
     "invalid": "'{{key}}' is not an asset key: lowercase letters, digits, _ and -, parts separated by dots.",
-    "tooMany": "At most {{max}} assets."
+    "tooMany": "At most {{max}} assets.",
+    "suggest": "Add {{key}}",
+    "suggestHint": "The Power BI model or dataflow this step refreshes. Add it so its refreshes show on the Assets page and can start other workflows."
   }
 }

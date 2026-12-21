@@ -60,5 +60,21 @@
   "notebookCatalog": {
     "label": "Notebook",
     "description": "Exécute un notebook Jupyter (.ipynb) avec papermill : les paramètres de l'étape remplacent les valeurs par défaut de la cellule marquée « parameters », les paquets Python sont installés avec uv et le notebook exécuté est conservé avec toutes ses sorties."
+  },
+  "powerBiRefreshCatalog": {
+    "label": "Actualisation Power BI",
+    "description": "Actualise un modèle sémantique Power BI et attend la fin : complète ou avancée (tables, partitions, mode de validation). Un échec fait échouer l'étape ; le modèle peut être déclaré comme actif de données."
+  },
+  "powerBiDataflowCatalog": {
+    "label": "Flux de données Power BI",
+    "description": "Actualise un flux de données Power BI (Gen1) et attend la fin. Un échec fait échouer l'étape."
+  },
+  "powerBiDaxCatalog": {
+    "label": "Requête DAX",
+    "description": "Exécute une requête DAX sur un modèle sémantique Power BI et renvoie ses lignes, pour les étapes suivantes, la vue tableau et les contrôles qualité."
+  },
+  "powerBiExportCatalog": {
+    "label": "Export Power BI",
+    "description": "Exporte un rapport Power BI ou paginé en PDF, PowerPoint, PNG ou Excel et conserve le fichier avec l'exécution."
   }
 }
