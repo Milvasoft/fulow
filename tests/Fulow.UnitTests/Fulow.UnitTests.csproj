@@ -125,6 +125,12 @@
     <Compile Include="..\..\src\Workers\ScriptWorker\Services\ScriptPlanBuilder.cs" Link="ScriptWorkerTests\Linked\ScriptPlanBuilder.cs" />
     <Compile Include="..\..\src\Workers\ScriptWorker\Services\ScriptRunSettings.cs" Link="ScriptWorkerTests\Linked\ScriptRunSettings.cs" />
     <Compile Include="..\..\src\Workers\ScriptWorker\Services\WorkDirArchive.cs" Link="ScriptWorkerTests\Linked\WorkDirArchive.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Jobs\NotebookJobData.cs" Link="ScriptWorkerTests\Linked\NotebookJobData.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Runners\RunOutcome.cs" Link="ScriptWorkerTests\Linked\RunOutcome.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\PythonRequirements.cs" Link="ScriptWorkerTests\Linked\PythonRequirements.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\NotebookDocument.cs" Link="ScriptWorkerTests\Linked\NotebookDocument.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\NotebookRun.cs" Link="ScriptWorkerTests\Linked\NotebookRun.cs" />
+    <Compile Include="..\..\src\Workers\ScriptWorker\Services\ScriptExecution.cs" Link="ScriptWorkerTests\Linked\ScriptExecution.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\RunContainerJobData.cs" Link="ContainerWorkerTests\Linked\RunContainerJobData.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\KubernetesJobData.cs" Link="ContainerWorkerTests\Linked\KubernetesJobData.cs" />
     <Compile Include="..\..\src\Workers\ContainerWorker\Jobs\ServiceContainerJobData.cs" Link="ContainerWorkerTests\Linked\ServiceContainerJobData.cs" />

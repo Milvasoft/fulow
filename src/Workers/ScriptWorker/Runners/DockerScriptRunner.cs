@@ -63,6 +63,9 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
                 Privileged = false,
                 AutoRemove = false,
                 Init = true,
+                Mounts = settings.CacheVolumes is { Count: > 0 }
+                    ? [.. settings.CacheVolumes.Select(v => new Mount { Type = "volume", Source = v.Key, Target = v.Value })]
+                    : null,
             },
         };
 
@@ -77,7 +80,21 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
 
             await client.Containers.StartContainerAsync(id, new ContainerStartParameters(), cancellationToken);
 
-            var logs = StreamLogsAsync(client, id, onLine, cancellationToken);
+            string failedStep = null;
+
+            // The run script names a worker step that failed on a marker line, which is not output of the code.
+            void OnLine(string line, bool isError)
+            {
+                if (!isError && line.StartsWith(ScriptPlanBuilder.FailedStepMarker, StringComparison.Ordinal))
+                {
+                    failedStep = line[ScriptPlanBuilder.FailedStepMarker.Length..].Trim();
+                    return;
+                }
+
+                onLine(line, isError);
+            }
+
+            var logs = StreamLogsAsync(client, id, OnLine, cancellationToken);
 
             ContainerWaitResponse wait;
 
@@ -95,8 +112,15 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
             stopwatch.Stop();
 
             var outputs = await ReadFileAsync(client, id, plan.OutputsFile, maxOutputsFileBytes, log, cancellationToken);
+            var resultFiles = new Dictionary<string, string>(StringComparer.Ordinal);
 
-            return new RunOutcome((int)wait.StatusCode, outputs, stopwatch.ElapsedMilliseconds);
+            foreach (var relative in plan.ResultFiles)
+            {
+                if (await ReadFileAsync(client, id, plan.PathOf(relative), plan.ResultFileMaxBytes, log, cancellationToken) is { } content)
+                    resultFiles[relative] = content;
+            }
+
+            return new RunOutcome((int)wait.StatusCode, outputs, stopwatch.ElapsedMilliseconds) { FailedStep = failedStep, ResultFiles = resultFiles };
         }
         finally
         {
@@ -208,13 +232,13 @@ public class DockerScriptRunner(DockerClientFactory clientFactory)
         }
         catch (InvalidDataException ex)
         {
-            log($"The outputs file was not read: {ex.Message}");
+            log($"{Path.GetFileName(path)} was not read: {ex.Message}");
             return null;
         }
         catch (IOException ex)
         {
             // A broken copy stream loses the outputs, not the run: the script itself finished.
-            log($"The outputs file was not read: {ex.Message}");
+            log($"{Path.GetFileName(path)} was not read: {ex.Message}");
             return null;
         }
     }

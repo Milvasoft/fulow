@@ -42,6 +42,7 @@ builder.Services.Configure<ScriptWorkerOptions>(builder.Configuration.GetSection
 builder.Services.AddSingleton<DockerClientFactory>();
 builder.Services.AddSingleton<DockerScriptRunner>();
 builder.Services.AddSingleton<ProcessScriptRunner>();
+builder.Services.AddSingleton<ScriptExecutor>();
 
 // Register Worker SDK with auto job discovery and consumer registration
 builder.Services.AddFulowWorkerWithJobs(builder.Configuration);

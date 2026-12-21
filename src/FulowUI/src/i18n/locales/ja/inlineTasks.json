@@ -52,5 +52,9 @@
   "codeCatalog": {
     "label": "コード",
     "description": "自分のコードを実行します。JavaScript、TypeScript、Python、Go、Rust、C#、Java、PHP、Ruby、Bash などを、それぞれ専用のコンテナーで実行します。"
+  },
+  "notebookCatalog": {
+    "label": "ノートブック",
+    "description": "Jupyter ノートブック (.ipynb) を papermill で実行します。ステップのパラメーターが \"parameters\" タグのセルの既定値を置き換え、Python パッケージは uv でインストールされ、実行済みノートブックはすべての出力とともに保存されます。"
   }
 }

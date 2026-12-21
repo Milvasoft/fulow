@@ -6,7 +6,20 @@ namespace ScriptWorker.Runners;
 /// <param name="ExitCode">Exit code of the last step that ran.</param>
 /// <param name="OutputsFileContent">Content of the outputs file, or null when the code wrote none.</param>
 /// <param name="DurationMs">How long the run took.</param>
-public sealed record RunOutcome(int ExitCode, string OutputsFileContent, long DurationMs);
+public sealed record RunOutcome(int ExitCode, string OutputsFileContent, long DurationMs)
+{
+    /// <summary>
+    /// Label of the worker's step that failed, such as "Installing Python packages"; null when the job's own code failed
+    /// or nothing failed.
+    /// </summary>
+    public string FailedStep { get; init; }
+
+    /// <summary>
+    /// Content of the plan's result files that were read back, by relative path. A file the run did not write, or one
+    /// past the size limit, is missing.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> ResultFiles { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>
 /// Receives the output of a run, line by line.

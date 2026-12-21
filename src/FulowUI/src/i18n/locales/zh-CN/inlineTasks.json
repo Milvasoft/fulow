@@ -52,5 +52,9 @@
   "codeCatalog": {
     "label": "代码",
     "description": "运行您自己的代码：JavaScript、TypeScript、Python、Go、Rust、C#、Java、PHP、Ruby、Bash 等，每次都在独立的容器中运行。"
+  },
+  "notebookCatalog": {
+    "label": "Notebook",
+    "description": "使用 papermill 运行 Jupyter 笔记本 (.ipynb)：步骤的参数会替换标记为 \"parameters\" 的单元格中的默认值，Python 包通过 uv 安装，执行后的笔记本连同所有输出一起保存。"
   }
 }

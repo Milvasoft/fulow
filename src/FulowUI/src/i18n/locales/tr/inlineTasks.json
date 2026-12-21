@@ -52,5 +52,9 @@
   "codeCatalog": {
     "label": "Kod",
     "description": "Kendi kodunu çalıştırır: JavaScript, TypeScript, Python, Go, Rust, C#, Java, PHP, Ruby, Bash ve diğerleri; her biri kendi konteynerinde."
+  },
+  "notebookCatalog": {
+    "label": "Notebook",
+    "description": "Bir Jupyter notebook'u (.ipynb) papermill ile çalıştırır: adımın parametreleri \"parameters\" etiketli hücredeki varsayılanların yerine geçer, Python paketleri uv ile kurulur ve çalışmış notebook tüm çıktılarıyla saklanır."
   }
 }

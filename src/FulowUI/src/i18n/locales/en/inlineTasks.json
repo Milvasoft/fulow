@@ -52,5 +52,9 @@
   "codeCatalog": {
     "label": "Code",
     "description": "Runs your own code: JavaScript, TypeScript, Python, Go, Rust, C#, Java, PHP, Ruby, Bash and more, each in its own container."
+  },
+  "notebookCatalog": {
+    "label": "Notebook",
+    "description": "Runs a Jupyter notebook (.ipynb) with papermill: the step's parameters replace the defaults in the cell tagged \"parameters\", Python packages are installed with uv, and the executed notebook is kept with every output."
   }
 }
