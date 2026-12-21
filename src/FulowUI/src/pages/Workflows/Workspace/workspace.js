@@ -76,3 +76,54 @@ export function mergeStepLogs(perStep) {
     .flatMap(step => (step.logs ?? []).map(line => ({ ...line, stepId: step.stepId ?? line.stepId, stepName: step.stepName ?? line.stepName })))
     .sort((a, b) => String(a.timestamp ?? '').localeCompare(String(b.timestamp ?? '')))
 }
+
+// Step statuses after which a step does not change any more: completed, failed, skipped, cancelled.
+const FINAL_STEP_STATUS = new Set([2, 3, 4, 5])
+const FINAL_RUN_STATUS = new Set([2, 3, 4, 5])
+
+/** The steps of a run in the order they ran: by when they started (or ended), those that never ran last. */
+export function revealOrder(stepRuns) {
+  const at = step => String(step.startTime ?? step.endTime ?? '\uffff')
+
+  return [...(stepRuns ?? [])].sort((a, b) => at(a).localeCompare(at(b)))
+}
+
+/**
+ * One beat of a run's replay on the canvas. `shown` maps a step's id to the status the canvas shows; the next
+ * step, in the order they ran, whose shown status lags behind the real one moves one stage on. A step that
+ * finished between two reads of the run is shown running first, so even a run of one second can be followed
+ * step by step. A skipped step needs no running stage. Returns the new map, or null when the canvas is caught up.
+ */
+export function revealStep(shown, stepRuns) {
+  for (const step of revealOrder(stepRuns)) {
+    const key = String(step.workflowStepId)
+    const actual = step.status ?? 0
+    const now = shown[key] ?? 0
+
+    if (now === actual || actual === 0) continue
+
+    const next = FINAL_STEP_STATUS.has(actual) && actual !== 4 && now !== 1 ? 1 : actual
+
+    return { ...shown, [key]: next }
+  }
+
+  return null
+}
+
+/** The run as the replay shows it so far: steps not reached yet are pending, and the run goes on until they are. */
+export function applyReveal(detail, shown) {
+  if (!detail) return detail
+
+  let lagging = false
+  const stepRuns = (detail.stepRuns ?? []).map(step => {
+    const status = shown[String(step.workflowStepId)] ?? 0
+
+    if (status === (step.status ?? 0)) return step
+
+    lagging = true
+
+    return FINAL_STEP_STATUS.has(status) ? { ...step, status } : { ...step, status, endTime: null, error: null, outputData: null }
+  })
+
+  return { ...detail, stepRuns, ...(lagging && FINAL_RUN_STATUS.has(detail.status) ? { status: 1 } : {}) }
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import workflowService from '../../../services/workflowService'
 import signalRService from '../../../services/signalRService'
@@ -24,9 +24,8 @@ import BackfillModal from '../BackfillModal'
 import BackfillPanel from '../BackfillPanel'
 import { parseVersions } from '../workflowView'
 import { RunStatusBadge } from '../WorkflowViewParts'
-import { DOCK_TABS, isRunsMode, lastStartedRun, pickDockTab, workspacePaths } from './workspace'
+import { DOCK_TABS, applyReveal, isRunsMode, lastStartedRun, pickDockTab, revealStep, workspacePaths } from './workspace'
 import LastRunPanel from './LastRunPanel'
-import RunPicker from './RunPicker'
 import { ADD_TRIGGER_EVENT, RUN_STARTED_EVENT, DOCK_CLAIM_EVENT } from '../WorkflowBuilder/nodeDrag'
 import ProblemsPanel from './ProblemsPanel'
 import RunLogsPanel from './RunLogsPanel'
@@ -41,6 +40,12 @@ const REFRESH_SECONDS = 10
 const LIVE_POLL_MS = 1500
 const FINAL_RUN_STATUS = new Set([2, 3, 4, 5])   // Completed, Failed, Cancelled, PartiallyCompleted
 const RUNS_SHOWN = 30
+// How long each beat of a run's replay on the canvas lasts: a step shown running, then its outcome.
+const REVEAL_MS = 280
+// A run just started is looked for in the run list this often until it shows up there, this many times.
+const FIND_RUN_MS = 700
+const FIND_RUN_TRIES = 40
+const NOTHING_SHOWN = {}
 // The dock tabs' names for guided tours; a tab that is also on the classic detail page has the same name there.
 const DOCK_TAB_TOURS = {
   lastRun: 'workflow.last-run',
@@ -51,7 +56,29 @@ const DOCK_TAB_TOURS = {
   versions: 'workflow.versions',
 }
 
-/** A run as a row of the run list: status, when, how long. */
+/**
+ * The run the canvas shows, replayed a step at a time when `animate` is on: a run started from this page is
+ * followed live, and a step the engine finished between two reads is still seen running for a beat first.
+ * A run picked from the list is shown as it is.
+ */
+function useRunReplay(detail, animate) {
+  const [shown, setShown] = useState({ id: null, map: {} })
+  const map = shown.id === detail?.id ? shown.map : NOTHING_SHOWN
+
+  useEffect(() => {
+    if (!animate || !detail) return undefined
+
+    const next = revealStep(map, detail.stepRuns)
+    if (!next) return undefined
+
+    const timer = setTimeout(() => setShown({ id: detail.id, map: next }), REVEAL_MS)
+
+    return () => clearTimeout(timer)
+  }, [animate, detail, map])
+
+  return animate ? applyReveal(detail, map) : detail
+}
+
 /**
  * The workspace: one screen for a workflow. The canvas edits it, the same place follows its
  * runs, and the dock under the canvas holds what used to be tabs of the detail page (runs,
@@ -62,12 +89,15 @@ function WorkflowWorkspace() {
   const { t } = useTranslation('workflows')
   const { id, runId } = useParams()
   const navigate = useNavigate()
-  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const { modalProps, showConfirm, showError, showModal } = useModal()
 
-  const runsMode = isRunsMode({ runId, mode: searchParams.get('mode') })
+  // A run's own address (/workflows/:id/runs/:run, or ?mode=runs) opens the canvas with that run in the dock's
+  // Runs tab. The run picked there is ?run= on the canvas's address, so the canvas never reloads for it.
+  const runsLink = isRunsMode({ runId, mode: searchParams.get('mode') })
   const paths = useMemo(() => workspacePaths(id), [id])
+  const selectedRunId = searchParams.get('run')
+  const runInDock = useCallback(runOf => `${paths.edit}?run=${runOf}`, [paths])
 
   const [workflow, setWorkflow] = useState(null)
   // The command palette lists the workflows opened last.
@@ -75,7 +105,7 @@ function WorkflowWorkspace() {
   const [actionsSlot, setActionsSlot] = useState(null)
   const [runs, setRuns] = useState(null)
   const [dockOpen, setDockOpen] = useLocalStorageState('fulow.workspace.dock', true)
-  const [dockTab, setDockTab] = useState(() => pickDockTab(searchParams.get('tab')))
+  const [dockTab, setDockTab] = useState(() => (searchParams.get('run') || runId || searchParams.get('mode') === 'runs') ? 'runs' : pickDockTab(searchParams.get('tab')))
   // What would stop the canvas from being published, as the builder reports it.
   const [problems, setProblems] = useState([])
   // The dock's height in pixels once the user dragged it; null keeps the default.
@@ -182,6 +212,25 @@ function WorkflowWorkspace() {
     }, { replace: true })
   }, [tabParam, setDockOpen, setSearchParams])
 
+  // A run picked in the dock, or asked for by a link, opens in the Runs tab.
+  useEffect(() => {
+    if (!selectedRunId) return
+
+    setDockTab('runs')
+    setDockOpen(true)
+    window.dispatchEvent(new CustomEvent(DOCK_CLAIM_EVENT))
+  }, [selectedRunId, setDockOpen])
+
+  const openRun = useCallback((runOf) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev)
+      if (runOf) next.set('run', runOf)
+      else next.delete('run')
+
+      return next
+    })
+  }, [setSearchParams])
+
   const loadWorkflow = useCallback(async () => {
     if (!id) return
 
@@ -207,10 +256,16 @@ function WorkflowWorkspace() {
 
   useDataChanged(() => { loadWorkflow(); loadRuns() })
 
+  // The run started from this page: the canvas follows it to its end, however fast it is.
+  const [watchedRunId, setWatchedRunId] = useState(null)
+
   // A test the builder started shows up in the runs, and on the canvas while it goes on. The dock stays as it is,
   // so the step panel of a tested step stays open for its output.
   useEffect(() => {
-    const onRunStarted = () => loadRuns()
+    const onRunStarted = (event) => {
+      if (event.detail?.runId) setWatchedRunId(event.detail.runId)
+      loadRuns()
+    }
     window.addEventListener(RUN_STARTED_EVENT, onRunStarted)
 
     return () => window.removeEventListener(RUN_STARTED_EVENT, onRunStarted)
@@ -222,7 +277,20 @@ function WorkflowWorkspace() {
   const lastRunId = lastRun?.id ?? null
   const lastRunStatus = lastRun?.status
   const [liveRun, setLiveRun] = useState(null)
-  const [watchedRunId, setWatchedRunId] = useState(null)
+
+  // A run just started is in the run list only once it has started: look again until it is there.
+  useEffect(() => {
+    if (!watchedRunId || lastRunId === watchedRunId) return undefined
+
+    let tries = 0
+    const timer = setInterval(() => {
+      tries += 1
+      if (tries > FIND_RUN_TRIES) clearInterval(timer)
+      else loadRuns()
+    }, FIND_RUN_MS)
+
+    return () => clearInterval(timer)
+  }, [watchedRunId, lastRunId, loadRuns])
 
   useEffect(() => {
     if (!lastRunId) {
@@ -273,7 +341,43 @@ function WorkflowWorkspace() {
     }
   }, [id, lastRunId, lastRunStatus, loadRuns])
 
-  const runOverlay = liveRun && liveRun.id === watchedRunId ? liveRun : null
+  // The run picked in the dock, read again while it goes on.
+  const [pickedRun, setPickedRun] = useState(null)
+
+  useEffect(() => {
+    if (!selectedRunId) {
+      setPickedRun(null)
+      return undefined
+    }
+
+    let active = true
+    let timer
+
+    const load = async () => {
+      try {
+        const detail = (await workflowService.getRunDetail(selectedRunId))?.data ?? null
+        if (!active) return
+
+        setPickedRun(detail)
+        if (detail && !FINAL_RUN_STATUS.has(detail.status)) timer = setTimeout(load, LIVE_POLL_MS)
+      } catch {
+        if (active) timer = setTimeout(load, LIVE_POLL_MS * 2)
+      }
+    }
+
+    load()
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [selectedRunId])
+
+  // The canvas shows the run picked in the dock, else the run started from this page.
+  const followed = selectedRunId
+    ? (pickedRun?.id === selectedRunId ? pickedRun : null)
+    : (liveRun && liveRun.id === watchedRunId ? liveRun : null)
+  const runOverlay = useRunReplay(followed, !!followed && followed.id === watchedRunId)
 
   // The dock's content fades out as it folds, as it came in.
   const [shownDockTab, dockLeaving] = usePresence(dockOpen ? dockTab : null, 200)
@@ -292,8 +396,8 @@ function WorkflowWorkspace() {
     return () => clearInterval(timer)
   }, [loadWorkflow, loadRuns])
 
-  // Runs mode without a run: the newest one, or an empty state when there is none.
-  if (runsMode && !runId && runs?.length) return <Navigate to={paths.run(runs[0].id)} replace />
+  // A run's own address lands on the canvas, with the run (or the run list) open in the dock.
+  if (id && runsLink) return <Navigate to={runId ? runInDock(runId) : `${paths.edit}?tab=runs`} replace />
 
   const compareVersion = async (version) => {
     try {
@@ -319,7 +423,6 @@ function WorkflowWorkspace() {
       reportToTour('workflow version restored')
       await loadWorkflow()
       setBuilderKey(k => k + 1)
-      if (runsMode) navigate(paths.edit)
     } catch (err) {
       await showError(getApiErrorMessage(err, t('detail.restore.failed')))
     }
@@ -329,15 +432,45 @@ function WorkflowWorkspace() {
   const canTrigger = !!workflow && userCan('WorkflowManagement.Trigger')
 
   const dockBody = () => {
-    if (dockTab === 'lastRun') return <LastRunPanel run={lastRun} detail={liveRun?.id === lastRunId ? liveRun : null} runPath={paths.run} />
-    if (dockTab === 'logs') return <RunLogsPanel run={lastRun} detail={liveRun?.id === lastRunId ? liveRun : null} runPath={paths.run} />
+    if (dockTab === 'lastRun') return <LastRunPanel run={lastRun} detail={liveRun?.id === lastRunId ? liveRun : null} runPath={runInDock} />
+    if (dockTab === 'logs') return <RunLogsPanel run={lastRun} detail={liveRun?.id === lastRunId ? liveRun : null} runPath={runInDock} />
     if (dockTab === 'problems') return <ProblemsPanel problems={problems} />
+
+    if (dockTab === 'runs' && selectedRunId) {
+      const index = runs?.findIndex(run => run.id === selectedRunId) ?? -1
+      const newer = index > 0 ? runs[index - 1] : null
+      const older = index >= 0 && index < runs.length - 1 ? runs[index + 1] : null
+
+      return (
+        <div className="wsx-dock-run">
+          <div className="wsx-dock-run-bar">
+            <button type="button" className="wsx-dock-back" data-tour="workflow.runs-back" onClick={() => openRun(null)}>
+              <Icon name="arrow_back" size={16} /> {t('workspace.dock.allRuns')}
+            </button>
+            <span className="wsx-dock-run-nav">
+              <button type="button" className="wsx-icon-btn wsx-icon-btn--sm" disabled={!newer} onClick={() => openRun(newer.id)}
+                title={t('workspace.dock.newerRun')} aria-label={t('workspace.dock.newerRun')}>
+                <Icon name="chevron_left" size={18} />
+              </button>
+              {index >= 0 && <span className="wsx-dim">{t('workspace.dock.runPosition', { at: index + 1, of: runs.length })}</span>}
+              <button type="button" className="wsx-icon-btn wsx-icon-btn--sm" disabled={!older} onClick={() => openRun(older.id)}
+                title={t('workspace.dock.olderRun')} aria-label={t('workspace.dock.olderRun')}>
+                <Icon name="chevron_right" size={18} />
+              </button>
+            </span>
+          </div>
+          <WorkflowRunDetail key={selectedRunId} embedded runId={selectedRunId} onOpenRun={(newRunId) => { setWatchedRunId(newRunId); openRun(newRunId); loadRuns() }} />
+        </div>
+      )
+    }
 
     if (dockTab === 'runs') {
       if (runs === null) return <div className="wsx-empty">{t('detail.runs.loading')}</div>
       if (runs.length === 0) return <div className="wsx-empty">{t('detail.runs.empty')}</div>
 
       return (
+        <>
+        {id && <BackfillPanel workflowId={id} refreshKey={backfillKey} onChanged={() => loadRuns()} confirm={showConfirm} showError={showError} />}
         <table className="wv-table wsx-table">
           <thead>
             <tr>
@@ -350,9 +483,9 @@ function WorkflowWorkspace() {
           </thead>
           <tbody>
             {runs.map(run => (
-              <tr key={run.id} className="is-clickable" onClick={() => navigate(paths.run(run.id))}>
+              <tr key={run.id} className="is-clickable" onClick={() => openRun(run.id)}>
                 <td>
-                  <Link to={paths.run(run.id)} className="wsx-mono" onClick={e => e.stopPropagation()}>{run.id.substring(0, 8)}</Link>
+                  <Link to={runInDock(run.id)} className="wsx-mono" onClick={e => e.stopPropagation()}>{run.id.substring(0, 8)}</Link>
                   <span className="wsx-dim"> · {run.triggerReason || t('detail.runs.noReason')}</span>
                 </td>
                 <td><RunStatusBadge status={run.status} /></td>
@@ -363,6 +496,7 @@ function WorkflowWorkspace() {
             ))}
           </tbody>
         </table>
+        </>
       )
     }
 
@@ -377,25 +511,6 @@ function WorkflowWorkspace() {
       </>
     )
   }
-
-  // The mode tabs sit at the top of the stage: over the canvas in the editor, over the run in runs.
-  const modeTabs = (
-    <div className="wsx-seg" role="tablist" aria-label={t('workspace.modes')}>
-      <Link role="tab" data-tour="workflow.editor" aria-selected={!runsMode} className={!runsMode ? 'is-on' : ''} to={id ? paths.edit : location.pathname}>
-        <Icon name="edit" size={16} /> {t('workspace.edit')}
-      </Link>
-      {id ? (
-        <Link role="tab" data-tour="workflow.runs" aria-selected={runsMode} className={runsMode ? 'is-on' : ''} to={runs?.length ? paths.run(runs[0].id) : paths.runs}>
-          <Icon name="history" size={16} /> {t('workspace.runs')}
-          {runs?.length > 0 && <span className="wsx-count">{runs.length}</span>}
-        </Link>
-      ) : (
-        <span role="tab" aria-selected="false" aria-disabled="true" className="is-disabled" title={t('workspace.saveFirst')}>
-          <Icon name="history" size={16} /> {t('workspace.runs')}
-        </span>
-      )}
-    </div>
-  )
 
   const tabCount = { runs: runs?.length ?? null, versions: workflow ? versions.length + 1 : null, problems: problems.length || null }
 
@@ -433,27 +548,10 @@ function WorkflowWorkspace() {
 
       <main className="wsx-main">
         <div className="wsx-stage">
-          {runsMode ? (
-            runId ? (
-              <div className="wsx-run-view">
-                <div className="wsx-modes">{modeTabs}<RunPicker runs={runs} runId={runId} pathOf={paths.run} onRefresh={loadRuns} /></div>
-                {id && <BackfillPanel workflowId={id} refreshKey={backfillKey} onChanged={() => loadRuns()} confirm={showConfirm} showError={showError} />}
-                <WorkflowRunDetail key={runId} embedded />
-              </div>
-            ) : (
-              <div className="wsx-empty wsx-empty--stage">
-                <div className="wsx-modes">{modeTabs}</div>
-                {id && <BackfillPanel workflowId={id} refreshKey={backfillKey} onChanged={() => loadRuns()} confirm={showConfirm} showError={showError} />}
-                <Icon name="history" size={28} />
-                <span>{runs === null ? t('detail.runs.loading') : t('workspace.noRuns')}</span>
-              </div>
-            )
-          ) : (
-            <WorkflowBuilder key={`${id ?? 'new'}:${builderKey}`} embedded onProblemsChange={setProblems} runOverlay={runOverlay} toolbarSlot={actionsSlot} canvasTop={modeTabs} />
-          )}
+          <WorkflowBuilder key={`${id ?? 'new'}:${builderKey}`} embedded onProblemsChange={setProblems} runOverlay={runOverlay} toolbarSlot={actionsSlot} />
         </div>
 
-        {id && !runsMode && (
+        {id && (
           <section
             ref={dockRef}
             className={'wsx-dock' + (dockOpen ? ' is-open' : '') + (resizing ? ' is-resizing' : '')}
@@ -508,7 +606,10 @@ function WorkflowWorkspace() {
             setShowBackfill(false)
             setBackfillKey(k => k + 1)
             loadRuns()
-            navigate(paths.runs)
+            openRun(null)
+            setDockTab('runs')
+            setDockOpen(true)
+            claimDock()
           }}
         />
       )}
@@ -522,14 +623,24 @@ function WorkflowWorkspace() {
           }}
           onSuccess={(newRunId, executeAt) => {
             setShowTrigger(false)
-            showModal(triggerResultModal({
-              title: executeAt ? t('triggerResult.scheduled', { date: formatDate(executeAt) }) : t('triggerResult.triggered'),
-              label: t('triggerResult.runId'),
-              id: newRunId,
-              goToLabel: t('triggerResult.goToRun'),
-              to: paths.run(newRunId),
-              navigate,
-            }))
+            // A run scheduled for later is only confirmed; one that starts now is followed on the canvas at once,
+            // with the dock on the last run, instead of a dialog in front of it.
+            if (executeAt) {
+              showModal(triggerResultModal({
+                title: t('triggerResult.scheduled', { date: formatDate(executeAt) }),
+                label: t('triggerResult.runId'),
+                id: newRunId,
+                goToLabel: t('triggerResult.goToRun'),
+                to: runInDock(newRunId),
+                navigate,
+              }))
+            } else if (newRunId) {
+              setWatchedRunId(newRunId)
+              openRun(null)
+              setDockTab('lastRun')
+              setDockOpen(true)
+              claimDock()
+            }
             loadRuns()
           }}
         />

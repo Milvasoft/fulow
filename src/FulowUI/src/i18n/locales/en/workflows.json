@@ -1092,6 +1092,10 @@
         "error": "Errors"
       },
       "lastRun": "Last run",
+      "allRuns": "All runs",
+      "newerRun": "Newer run",
+      "olderRun": "Older run",
+      "runPosition": "{{at}} of {{of}}",
       "lastRunOpen": "Open run",
       "lastRunEmpty": "This workflow has not run yet. Start it with Run to see its steps here.",
       "lastRunFailed": "The last run could not be loaded.",

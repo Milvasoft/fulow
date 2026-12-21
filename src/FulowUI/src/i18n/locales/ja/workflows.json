@@ -1065,6 +1065,10 @@
         "error": "エラー"
       },
       "lastRun": "最新の実行",
+      "allRuns": "すべての実行",
+      "newerRun": "新しい実行",
+      "olderRun": "古い実行",
+      "runPosition": "{{of}} 件中 {{at}} 件目",
       "lastRunOpen": "実行を開く",
       "lastRunEmpty": "このワークフローはまだ実行されていません。実行するとここにステップが表示されます。",
       "lastRunFailed": "最新の実行を読み込めませんでした。",

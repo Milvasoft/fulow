@@ -119,12 +119,20 @@ function stepToShow(run, nodeTypeById) {
   return pick ? (run.steps ?? []).find(s => s.id === pick.workflowStepId) ?? null : null
 }
 
-/** `embedded`: shown inside the workspace, whose own bar and run list lead back. */
-function WorkflowRunDetail({ embedded = false }) {
+/**
+ * `embedded`: shown inside the workspace, whose own bar and run list lead back. There the run comes as `runId`
+ * (the dock's run list picks it), the canvas above already draws the flow, and a run started from here
+ * opens through `onOpenRun` in the same place instead of another page.
+ */
+function WorkflowRunDetail({ embedded = false, runId: runIdProp = null, onOpenRun = null }) {
   const { t } = useTranslation('workflows')
   const { t: tv } = useTranslation('workflowView')
-  const { id, runId } = useParams()
+  const params = useParams()
+  const id = params.id
+  const runId = runIdProp ?? params.runId
   const navigate = useNavigate()
+  // In the workspace the canvas above is the flow, so the steps are a time line or a table.
+  const views = embedded ? VIEWS.filter(key => key !== 'flow') : VIEWS
   const [run, setRun] = useState(null)
   const [loading, setLoading] = useState(true)
   const [signalRActive, setSignalRActive] = useState(false)
@@ -140,7 +148,7 @@ function WorkflowRunDetail({ embedded = false }) {
   const [approvals, setApprovals] = useState(new Map())
 
   // How the steps are drawn: on a time axis, as the flow, or as a table.
-  const [view, setView] = useState(() => VIEWS.includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'gantt')
+  const [view, setView] = useState(() => views.includes(localStorage.getItem(VIEW_KEY)) ? localStorage.getItem(VIEW_KEY) : 'gantt')
 
   // The selected step and its logs. Seeing the log of a step that broke used to mean going to
   // another page, a needless jump when that is what one came for.
@@ -591,7 +599,7 @@ function WorkflowRunDetail({ embedded = false }) {
             <div className="wv-card-h">
               <h3>{tv('run.steps')}</h3>
               <div className="wv-seg" role="group" aria-label={tv('run.viewLabel')}>
-                {VIEWS.map(key => (
+                {views.map(key => (
                   <button key={key} type="button" className={view === key ? 'on' : ''} aria-pressed={view === key} onClick={() => changeView(key)}>
                     {tv(`run.views.${key}`)}
                   </button>
@@ -910,7 +918,10 @@ function WorkflowRunDetail({ embedded = false }) {
           onClose={() => setRerun(null)}
           onDone={newRunId => {
             setRerun(null)
-            if (newRunId) navigate(`/workflows/${id}/runs/${newRunId}`)
+            if (newRunId) {
+              if (onOpenRun) onOpenRun(newRunId)
+              else navigate(`/workflows/${id}/runs/${newRunId}`)
+            }
           }}
         />
       )}

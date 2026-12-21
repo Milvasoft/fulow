@@ -1119,6 +1119,10 @@
         "error": "Erreurs"
       },
       "lastRun": "Dernière exécution",
+      "allRuns": "Toutes les exécutions",
+      "newerRun": "Exécution plus récente",
+      "olderRun": "Exécution plus ancienne",
+      "runPosition": "{{at}} sur {{of}}",
       "lastRunOpen": "Ouvrir l'exécution",
       "lastRunEmpty": "Ce workflow ne s'est pas encore exécuté. Lancez-le avec Exécuter pour voir ses étapes ici.",
       "lastRunFailed": "La dernière exécution n'a pas pu être chargée.",

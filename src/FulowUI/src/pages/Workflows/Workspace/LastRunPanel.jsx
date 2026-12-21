@@ -29,7 +29,7 @@ function LastRunPanel({ run, detail, runPath }) {
         <span className="wsx-dim"><RelativeTime value={run.startTime} /></span>
         {run.durationMs ? <span className="wsx-dim">{formatDurationMs(run.durationMs)}</span> : null}
         <span className="wsx-dim">v{run.workflowVersion}</span>
-        <Link to={runPath(run.id)} className="wsx-last-run-open">
+        <Link to={runPath(run.id)} className="wsx-last-run-open" data-tour="workflow.last-run-open">
           {t('workspace.dock.lastRunOpen')} <Icon name="arrow_forward" size={14} />
         </Link>
       </div>

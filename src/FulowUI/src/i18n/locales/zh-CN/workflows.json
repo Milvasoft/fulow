@@ -1065,6 +1065,10 @@
         "error": "错误"
       },
       "lastRun": "最近一次运行",
+      "allRuns": "全部运行",
+      "newerRun": "较新的运行",
+      "olderRun": "较早的运行",
+      "runPosition": "第 {{at}} / {{of}} 个",
       "lastRunOpen": "打开运行",
       "lastRunEmpty": "此工作流尚未运行。点击运行后可在此查看其步骤。",
       "lastRunFailed": "无法加载最近一次运行。",
