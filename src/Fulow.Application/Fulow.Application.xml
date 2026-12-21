@@ -37030,6 +37030,14 @@
         <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.Permission},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.RolePermissionRelation},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.UserRoleRelation},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApiKeyPermissionRelation})">
             <inheritdoc cref="T:Fulow.Application.Interfaces.IPrivilegeGuard"/>
         </member>
+        <member name="P:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.CallerInstancePermissions">
+            <summary>
+            The caller's permissions for instance-level changes (roles, users): the ones they hold in the Default project,
+            where the permissions of an instance role apply. While the request runs in another project the principal holds
+            that project's membership instead, which must not count here, or a project owner could copy the permissions
+            of their own project into an instance role.
+            </summary>
+        </member>
         <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.AllPermissionsExistAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -37101,6 +37109,13 @@
         <member name="F:Fulow.Application.Utils.Projects.ProjectResolution.ItemKey">
             <summary>
             Key of the resolution in <c>HttpContext.Items</c>.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Utils.Projects.ProjectResolution.InstancePermissionsItemKey">
+            <summary>
+            Key in <c>HttpContext.Items</c> of the permissions a user holds in the Default project, set while the request runs
+            in another project. Instance-level role and user changes are checked against these, not against the permissions
+            of the request's project, because the permissions of an instance role apply in the Default project.
             </summary>
         </member>
         <member name="F:Fulow.Application.Utils.Projects.ProjectResolution.HeaderName">

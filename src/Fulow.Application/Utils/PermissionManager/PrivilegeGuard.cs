@@ -22,6 +22,17 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
 
     private HashSet<string> CallerPermissions => [.. Request.User.FindAll(ClaimTypes.Role).Select(claim => claim.Value)];
 
+    /// <summary>
+    /// The caller's permissions for instance-level changes (roles, users): the ones they hold in the Default project,
+    /// where the permissions of an instance role apply. While the request runs in another project the principal holds
+    /// that project's membership instead, which must not count here, or a project owner could copy the permissions
+    /// of their own project into an instance role.
+    /// </summary>
+    private HashSet<string> CallerInstancePermissions
+        => Request.Items[Utils.Projects.ProjectResolution.InstancePermissionsItemKey] is IEnumerable<string> permissions
+            ? [.. permissions]
+            : CallerPermissions;
+
     /// <inheritdoc/>
     public async Task<bool> AllPermissionsExistAsync(IEnumerable<int> permissionIds, CancellationToken cancellationToken = default)
     {
@@ -120,17 +131,18 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
         if (IsExempt)
             return;
 
+        // An api key belongs to the request's project, so the permissions the caller holds there are the ones that count.
         var current = apiKeyId is null
             ? []
             : (await _apiKeyPermissionRepository.GetAllAsync(condition: rl => rl.FulowApiKeyId == apiKeyId.Value,
                                                              projection: rl => new FulowApiKeyPermissionRelation { PermissionId = rl.PermissionId },
                                                              cancellationToken: cancellationToken)).Select(rl => rl.PermissionId).ToList();
 
-        await EnsureCallerHoldsAsync(requested.Except(current), cancellationToken);
+        await EnsureHoldsAsync(requested.Except(current), CallerPermissions, cancellationToken);
     }
 
     private Task EnsureCallerHoldsAsync(IEnumerable<int> permissionIds, CancellationToken cancellationToken)
-        => EnsureHoldsAsync(permissionIds, CallerPermissions, cancellationToken);
+        => EnsureHoldsAsync(permissionIds, CallerInstancePermissions, cancellationToken);
 
     private async Task EnsureHoldsAsync(IEnumerable<int> permissionIds, HashSet<string> callerPermissions, CancellationToken cancellationToken)
     {

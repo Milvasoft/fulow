@@ -28,6 +28,17 @@ public sealed class ProjectClaimsTransformation(IHttpContextAccessor httpContext
 
         httpContext.Items[ProjectResolution.ItemKey] = outcome.Resolution;
 
+        // What the caller holds in the Default project, where instance roles apply: the permissions of their roles (all
+        // in the token) and of a Default membership. Instance-level role and user changes are checked against this.
+        if (outcome.Resolution.Succeeded && outcome.DefaultMembershipPermissions is not null)
+            httpContext.Items[ProjectResolution.InstancePermissionsItemKey] = principal.Identities
+                                                                                       .SelectMany(identity => identity.FindAll(identity.RoleClaimType))
+                                                                                       .Select(claim => claim.Value)
+                                                                                       .Concat(outcome.DefaultMembershipPermissions)
+                                                                                       .ToHashSet(StringComparer.Ordinal);
+        else
+            httpContext.Items.Remove(ProjectResolution.InstancePermissionsItemKey);
+
         // A failed resolution keeps instance permissions only, so even an endpoint that is reached anyway grants nothing in a project.
         if (!outcome.Resolution.Succeeded)
             return Rebuild(principal, keepProjectPermissions: false, []);

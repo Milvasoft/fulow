@@ -15,7 +15,11 @@ namespace Fulow.Api.Services.Projects;
 /// and super admins, and for users in the Default project, where the project permissions of their roles apply.
 /// </param>
 /// <param name="AddedPermissions">Permissions granted by the caller's membership in the project.</param>
-public sealed record ProjectRequestOutcome(ProjectResolution Resolution, bool KeepTokenProjectPermissions, IReadOnlyList<string> AddedPermissions);
+/// <param name="DefaultMembershipPermissions">
+/// For a user in a project other than Default: the permissions of their Default membership (empty without one). With
+/// the permissions of their roles these are what they hold in the Default project. Null otherwise.
+/// </param>
+public sealed record ProjectRequestOutcome(ProjectResolution Resolution, bool KeepTokenProjectPermissions, IReadOnlyList<string> AddedPermissions, IReadOnlyList<string> DefaultMembershipPermissions = null);
 
 /// <summary>
 /// Decides which project a request runs in and what the caller may do there. See docs/githubdocs/PROJECTS-DESIGN.md.
@@ -85,7 +89,12 @@ public sealed class ProjectRequestResolver(IProjectDirectory directory, IOptions
         if (membershipPermissions is null && !isDefault)
             return Failed(ProjectResolutionError.NotMember);
 
-        return new ProjectRequestOutcome(resolution, isDefault, membershipPermissions ?? []);
+        if (isDefault)
+            return new ProjectRequestOutcome(resolution, true, membershipPermissions ?? []);
+
+        var defaultMembershipPermissions = await _directory.GetMembershipPermissionsAsync(userId!.Value, ProjectDefaults.DefaultProjectId, cancellationToken);
+
+        return new ProjectRequestOutcome(resolution, false, membershipPermissions, defaultMembershipPermissions ?? []);
     }
 
     private async Task<ProjectRequestOutcome> ResolveApiKeyAsync(string apiKeyProjectClaim, string requestedSlug, CancellationToken cancellationToken)

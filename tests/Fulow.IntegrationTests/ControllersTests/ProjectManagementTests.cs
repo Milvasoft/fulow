@@ -324,6 +324,54 @@ public class ProjectManagementTests(ProjectsWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task InstanceRoleAndUserChanges_DoNotCountThePermissionsOfTheRequestsProject()
+    {
+        var root = await LoginAsync(GlobalConstant.RootUsername);
+        var mine = await CreateProjectAsync(root, "Mine", "mine");
+
+        var owner = await SeedProjectRoleAsync("Owner", PermissionCatalog.SecretManagement.List, PermissionCatalog.ScheduledJobManagement.List);
+
+        var ids = await SeedPermissionsAsync(PermissionCatalog.RoleManagement.List, PermissionCatalog.RoleManagement.Detail, PermissionCatalog.RoleManagement.Update,
+                                             PermissionCatalog.UserManagement.List, PermissionCatalog.UserManagement.Detail, PermissionCatalog.UserManagement.Delete,
+                                             PermissionCatalog.SecretManagement.List);
+
+        var db = GetDbContext();
+        var admin = new Role
+        {
+            Name = "Identity Admin",
+            Scope = RoleScope.Instance,
+            CreationDate = DateTime.UtcNow,
+            RolePermissionRelations = [.. new[] { PermissionCatalog.RoleManagement.List, PermissionCatalog.RoleManagement.Detail, PermissionCatalog.RoleManagement.Update,
+                                                 PermissionCatalog.UserManagement.List, PermissionCatalog.UserManagement.Detail, PermissionCatalog.UserManagement.Delete }
+                                        .Select(p => new RolePermissionRelation { PermissionId = ids[p] })]
+        };
+        var secrets = new Role { Name = "Secret Reader", Scope = RoleScope.Instance, CreationDate = DateTime.UtcNow, RolePermissionRelations = [new() { PermissionId = ids[PermissionCatalog.SecretManagement.List] }] };
+        db.Roles.AddRange(admin, secrets);
+        await db.SaveChangesAsync();
+
+        var mallory = await SeedUserAsync("mallory");
+        var victim = await SeedUserAsync("victim");
+
+        db.UserRoleRelations.AddRange(new UserRoleRelation { UserId = mallory.Id, RoleId = admin.Id }, new UserRoleRelation { UserId = victim.Id, RoleId = secrets.Id });
+        await db.SaveChangesAsync();
+
+        // Owner of "mine", where she holds SecretManagement.List through the membership.
+        await AddMembershipAsync(mine, mallory.Id, owner);
+
+        var malloryInMine = await LoginAsync("mallory", "mine");
+        var addSecrets = new { id = admin.Id, permissionIdList = new { value = ids.Values.ToList(), isUpdated = true } };
+
+        (await SendRawAsync(await LoginAsync("mallory"), HttpMethod.Put, "roles/role", addSecrets)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "mallory holds no SecretManagement.List in the Default project");
+        (await SendRawAsync(malloryInMine, HttpMethod.Put, "roles/role", addSecrets)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "the permissions of her project do not apply to an instance role");
+
+        (await SendRawAsync(malloryInMine, HttpMethod.Delete, $"users/user?UserId={victim.Id}")).StatusCode.Should().Be(HttpStatusCode.Forbidden, "victim holds an instance role with a permission mallory lacks in the Default project");
+
+        var permissionIds = await GetDbContext().RolePermissionRelations.Where(r => r.RoleId == admin.Id).Select(r => r.PermissionId).ToListAsync();
+        permissionIds.Should().NotContain(ids[PermissionCatalog.SecretManagement.List]);
+        (await GetDbContext().Users.AnyAsync(u => u.Id == victim.Id && !u.IsDeleted)).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task MembershipsFromSingleSignOn_CannotBeChangedInThePanel()
     {
         var root = await LoginAsync(GlobalConstant.RootUsername);

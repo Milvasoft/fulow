@@ -15,6 +15,13 @@ public sealed record ProjectResolution(int ProjectId, string ProjectSlug, bool I
     public const string ItemKey = "Fulow.ProjectResolution";
 
     /// <summary>
+    /// Key in <c>HttpContext.Items</c> of the permissions a user holds in the Default project, set while the request runs
+    /// in another project. Instance-level role and user changes are checked against these, not against the permissions
+    /// of the request's project, because the permissions of an instance role apply in the Default project.
+    /// </summary>
+    public const string InstancePermissionsItemKey = "Fulow.InstancePermissions";
+
+    /// <summary>
     /// Header that names the project of a request.
     /// </summary>
     public const string HeaderName = "X-Fulow-Project";

@@ -6052,8 +6052,12 @@
             and super admins, and for users in the Default project, where the project permissions of their roles apply.
             </param>
             <param name="AddedPermissions">Permissions granted by the caller's membership in the project.</param>
+            <param name="DefaultMembershipPermissions">
+            For a user in a project other than Default: the permissions of their Default membership (empty without one). With
+            the permissions of their roles these are what they hold in the Default project. Null otherwise.
+            </param>
         </member>
-        <member name="M:Fulow.Api.Services.Projects.ProjectRequestOutcome.#ctor(Fulow.Application.Utils.Projects.ProjectResolution,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String})">
+        <member name="M:Fulow.Api.Services.Projects.ProjectRequestOutcome.#ctor(Fulow.Application.Utils.Projects.ProjectResolution,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String})">
             <summary>
             The project of a request and the project permissions its caller holds there.
             </summary>
@@ -6063,6 +6067,10 @@
             and super admins, and for users in the Default project, where the project permissions of their roles apply.
             </param>
             <param name="AddedPermissions">Permissions granted by the caller's membership in the project.</param>
+            <param name="DefaultMembershipPermissions">
+            For a user in a project other than Default: the permissions of their Default membership (empty without one). With
+            the permissions of their roles these are what they hold in the Default project. Null otherwise.
+            </param>
         </member>
         <member name="P:Fulow.Api.Services.Projects.ProjectRequestOutcome.Resolution">
             <summary>Which project the request runs in, or why it cannot run.</summary>
@@ -6075,6 +6083,12 @@
         </member>
         <member name="P:Fulow.Api.Services.Projects.ProjectRequestOutcome.AddedPermissions">
             <summary>Permissions granted by the caller's membership in the project.</summary>
+        </member>
+        <member name="P:Fulow.Api.Services.Projects.ProjectRequestOutcome.DefaultMembershipPermissions">
+            <summary>
+            For a user in a project other than Default: the permissions of their Default membership (empty without one). With
+            the permissions of their roles these are what they hold in the Default project. Null otherwise.
+            </summary>
         </member>
         <member name="T:Fulow.Api.Services.Projects.ProjectRequestResolver">
             <summary>
