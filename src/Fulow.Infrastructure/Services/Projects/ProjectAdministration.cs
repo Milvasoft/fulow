@@ -372,6 +372,7 @@ public sealed class ProjectAdministration(FulowDbContext dbContext,
         await Set<WorkflowStepRun>().Where(s => runIds.Contains(s.RunId)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
         await Set<WorkflowRun>().Where(r => workflowIds.Contains(r.WorkflowId)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
         await Set<WorkflowTrigger>().Where(t => workflowIds.Contains(t.WorkflowId)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
+        await Set<WorkflowBackfill>().Where(b => workflowIds.Contains(b.WorkflowId)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
         await Set<AiBudget>().Where(b => b.WorkflowId != null && workflowIds.Contains(b.WorkflowId.Value)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
         await Set<Workflow>().Where(w => workflowIds.Contains(w.Id)).ExecuteUpdateAsync(s => s.SetProperty(e => e.ProjectId, target), cancellationToken);
 
@@ -429,6 +430,7 @@ public sealed class ProjectAdministration(FulowDbContext dbContext,
             await Set<WorkflowStepRun>().Where(s => runIds.Contains(s.RunId)).ExecuteDeleteAsync(cancellationToken);
             await Set<WorkflowRun>().Where(r => workflowIds.Contains(r.WorkflowId)).ExecuteDeleteAsync(cancellationToken);
             await Set<WorkflowTrigger>().Where(t => t.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
+            await Set<WorkflowBackfill>().Where(b => b.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<AiBudget>().Where(b => b.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<ImportedItem>().Where(i => i.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
             await Set<KvEntry>().Where(e => e.ProjectId == projectId).ExecuteDeleteAsync(cancellationToken);
