@@ -17,6 +17,11 @@ import { ASSET_MODES, BROKERS, DB_OPERATIONS, FILE_PROTOCOLS, FLOW_STATES, HTTP_
 
 const CONDITION_EXAMPLE = '{{ input.response.status == 200 }}'
 
+/** Examples that fit the event of each kind; the others show the polling and webhook ones. */
+const EXAMPLES = {
+  Asset: { condition: '{{ input.asset.rowCount > 0 }}', inputTemplate: '{ "day": "{{ input.logicalDate }}" }' },
+}
+
 function Text({ id, label, value, onChange, placeholder, type = 'text', hint, min, max }) {
   return (
     <div className="wft-field">
@@ -593,9 +598,9 @@ function EventTriggerFields({ form, set, secretNames, workflowId }) {
   return (
     <>
       {Kind && <Kind form={form} set={set} secretNames={secretNames} workflowId={workflowId} />}
-      <Text id="wftCondition" label={t('triggers.fields.condition')} value={form.condition} onChange={v => set('condition', v)} placeholder={CONDITION_EXAMPLE} hint={t('triggers.fields.conditionHint')} />
+      <Text id="wftCondition" label={t('triggers.fields.condition')} value={form.condition} onChange={v => set('condition', v)} placeholder={EXAMPLES[form.kind]?.condition ?? CONDITION_EXAMPLE} hint={t('triggers.fields.conditionHint')} />
       <JsonEditor label={t('triggers.fields.inputTemplate')} name="wftInputTemplate" rows={4} value={form.inputTemplate}
-        onChange={e => set('inputTemplate', e.target.value)} placeholder={'{ "orderId": "{{ input.body.id }}" }'} hint={t('triggers.fields.inputTemplateHint')} />
+        onChange={e => set('inputTemplate', e.target.value)} placeholder={EXAMPLES[form.kind]?.inputTemplate ?? '{ "orderId": "{{ input.body.id }}" }'} hint={t('triggers.fields.inputTemplateHint')} />
       <Text id="wftRunRate" type="number" min={1} max={10000} label={t('triggers.fields.runRate')} value={form.rateLimitPerMinute} onChange={v => set('rateLimitPerMinute', v)} />
     </>
   )

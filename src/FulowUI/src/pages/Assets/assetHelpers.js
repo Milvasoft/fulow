@@ -55,8 +55,11 @@ export function assetCounts(assets) {
   }
 }
 
-/** The link of an asset's page. */
-export const assetPath = (key) => `/assets/${encodeURIComponent(key)}`
+/**
+ * The link of an asset's page. The key goes in the query: a path that ends in `dwh.orders` reads as a file to the
+ * server, which then answers a reload or a shared link with 404 instead of the page.
+ */
+export const assetPath = (key) => `/assets/detail?key=${encodeURIComponent(key)}`
 
 /**
  * The lineage graph as React Flow nodes and edges, laid out left to right: an asset flows into the steps that read it,

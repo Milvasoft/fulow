@@ -75,7 +75,6 @@ function StepOutputView({ output, name = 'output', fileName = 'output' }) {
               <tbody>
                 {table.rows.slice(0, MAX_TABLE_ROWS).map((row, i) => (
                   // Rows have no id of their own; their place is their identity here.
-                  // eslint-disable-next-line react/no-array-index-key
                   <tr key={i}>
                     <td className="is-index">{i + 1}</td>
                     {columns.map(c => {

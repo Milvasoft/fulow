@@ -638,7 +638,7 @@
       "assetKey": "'{{key}}' bir varlık anahtarı değil: dwh.mart.daily_sales gibi küçük harfli, noktalı adlar kullanın."
     },
     "addTrigger": "Tetikleyici ekle",
-    "introAll": "Tetikleyici bu iş akışının çalıştırmalarını başlatır: webhook çağrıldığında; diğer türler bir iş veya iş akışı bittiğinde, bir kontrol bir şey bulduğunda ya da bir e-posta, mesaj veya dosya geldiğinde. Olay, çalıştırmanın girdisidir.",
+    "introAll": "Tetikleyici bu iş akışının çalıştırmalarını başlatır: webhook çağrıldığında; diğer türler bir iş veya iş akışı bittiğinde, bir veri varlığı yenilendiğinde, bir kontrol bir şey bulduğunda ya da bir e-posta, mesaj veya dosya geldiğinde. Olay, çalıştırmanın girdisidir.",
     "kinds": {
       "Webhook": "Webhook",
       "Flow": "Akış",

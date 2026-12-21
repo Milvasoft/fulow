@@ -638,7 +638,7 @@
       "assetKey": "'{{key}}' is not an asset key: use lowercase dotted names such as dwh.mart.daily_sales."
     },
     "addTrigger": "Add trigger",
-    "introAll": "A trigger starts runs of this workflow: a webhook when it is called; the other kinds when a job or workflow ends, a check finds something, or a mail, a message or a file arrives. The event is the input of the run.",
+    "introAll": "A trigger starts runs of this workflow: a webhook when it is called; the other kinds when a job or workflow ends, a data asset is refreshed, a check finds something, or a mail, a message or a file arrives. The event is the input of the run.",
     "kinds": {
       "Webhook": "Webhook",
       "Flow": "Flow",

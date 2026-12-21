@@ -157,6 +157,7 @@ function App() {
                       <Route path="/calendars" element={<CalendarList />} />
                       <Route path="/apps" element={<AppList />} />
                       <Route path="/assets" element={<AssetList />} />
+                      <Route path="/assets/detail" element={<AssetDetail />} />
                       <Route path="/assets/:key" element={<AssetDetail />} />
                       <Route path="/apps/:id" element={<AppDesigner />} />
                       <Route path="/ai-usage" element={<AiUsage />} />

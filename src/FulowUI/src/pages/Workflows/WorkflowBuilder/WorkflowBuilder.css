@@ -1003,46 +1003,6 @@
   stroke-dasharray: 5 4;
 }
 
-/* ── ReactFlow Controls ───────────────────────────────────────────────────── */
-.react-flow__controls {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  overflow: hidden;
-}
-
-.react-flow__controls-button {
-  background: var(--bg-secondary);
-  border: none;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-secondary);
-  fill: var(--text-secondary);
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.15s, color 0.15s;
-}
-
-.react-flow__controls-button:last-child {
-  border-bottom: none;
-}
-
-.react-flow__controls-button:hover {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  fill: var(--text-primary);
-}
-
-.react-flow__controls-button svg {
-  fill: inherit;
-  max-width: 14px;
-  max-height: 14px;
-}
-
 /* ── ReactFlow MiniMap ────────────────────────────────────────────────────── */
 .react-flow__minimap {
   background: var(--bg-secondary) !important;

@@ -509,3 +509,33 @@ table tr:hover td {
 .react-flow__connectionline {
   max-width: none !important;
 }
+
+/* React Flow zoom controls, on every graph (builder, run flow, asset lineage). Its own stylesheet loads
+   with each graph, so these use its variables and a selector it cannot outweigh. */
+.react-flow {
+  --xy-controls-button-background-color: var(--bg-secondary);
+  --xy-controls-button-background-color-hover: var(--bg-tertiary);
+  --xy-controls-button-color: var(--text-secondary);
+  --xy-controls-button-color-hover: var(--text-primary);
+  --xy-controls-button-border-color: var(--border-color);
+  --xy-controls-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.react-flow .react-flow__controls {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.react-flow .react-flow__controls-button {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 0;
+  transition: background 0.15s, color 0.15s;
+}
+
+.react-flow .react-flow__controls-button svg {
+  max-width: 14px;
+  max-height: 14px;
+}

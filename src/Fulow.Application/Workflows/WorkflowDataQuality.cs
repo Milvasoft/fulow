@@ -292,7 +292,7 @@ public static class WorkflowDataQuality
                         Fail(i, value);
                 }
 
-                return (failing == 0, failing, samples, failing == 0 ? $"Every value is {Bounds(check)}." : $"{failing} row(s) have a {check.Field} that is not a number {Bounds(check)}.");
+                return (failing == 0, failing, samples, failing == 0 ? $"Every value is {Bounds(check)}." : $"{failing} row(s) where {check.Field} is not a number {Bounds(check)}.");
 
             case "accepted":
                 for (var i = 0; i < rows.Count; i++)
@@ -303,7 +303,7 @@ public static class WorkflowDataQuality
                         Fail(i, value);
                 }
 
-                return (failing == 0, failing, samples, failing == 0 ? "Every value is accepted." : $"{failing} row(s) have a {check.Field} that is not in the list.");
+                return (failing == 0, failing, samples, failing == 0 ? "Every value is accepted." : $"{failing} row(s) where {check.Field} is not in the list.");
 
             case "pattern":
                 for (var i = 0; i < rows.Count; i++)
@@ -328,7 +328,7 @@ public static class WorkflowDataQuality
                         Fail(i, value);
                 }
 
-                return (failing == 0, failing, samples, failing == 0 ? "Every value matches." : $"{failing} row(s) have a {check.Field} that does not match the pattern.");
+                return (failing == 0, failing, samples, failing == 0 ? "Every value matches." : $"{failing} row(s) where {check.Field} does not match the pattern.");
 
             case "freshness":
                 DateTime? newest = null;

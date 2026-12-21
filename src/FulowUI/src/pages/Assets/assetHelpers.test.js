@@ -39,8 +39,8 @@ describe('runStatusTone', () => {
 
 describe('assetPath', () => {
   it('encodes the key', () => {
-    expect(assetPath('dwh.mart.daily_sales')).toBe('/assets/dwh.mart.daily_sales')
-    expect(assetPath('a b')).toBe('/assets/a%20b')
+    expect(assetPath('dwh.mart.daily_sales')).toBe('/assets/detail?key=dwh.mart.daily_sales')
+    expect(assetPath('a b')).toBe('/assets/detail?key=a%20b')
   })
 })
 

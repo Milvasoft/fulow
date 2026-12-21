@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
@@ -18,8 +18,10 @@ import './Assets.css'
 /** One data asset: when and by which runs it was materialized, the steps that write and read it, and its lineage. */
 export default function AssetDetail() {
   const { t } = useTranslation('assets')
-  const { key: rawKey } = useParams()
-  const key = decodeURIComponent(rawKey ?? '')
+  // The key is in the query; /assets/<key> is still read for links made before.
+  const { key: pathKey } = useParams()
+  const [search] = useSearchParams()
+  const key = search.get('key') ?? decodeURIComponent(pathKey ?? '')
   const [asset, setAsset] = useState(null)
   const [lineage, setLineage] = useState(null)
   const [error, setError] = useState(null)

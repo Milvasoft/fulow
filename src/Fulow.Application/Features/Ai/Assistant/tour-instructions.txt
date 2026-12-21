@@ -176,7 +176,7 @@ assets.search | Search assets or workflows | page /assets | open Assets (nav.ass
 assets.stale-only | Stale only | page /assets | open Assets (nav.assets) | Show only stale, out-of-date assets: an upstream asset was refreshed after them | needs: a step that declares data assets
 assets.view | Table / Lineage | page /assets | open Assets (nav.assets) | Switch between the asset table and the lineage graph of all assets (upstream, downstream, dependencies) | needs: a step that declares data assets
 assets.open | Asset key | page /assets | open Assets (nav.assets) | Open an asset: its materialization history, the runs that refreshed it, rows, logical dates, writers, readers and lineage | needs: a data asset in the list
-assets.open-run | Run | page /assets/:key | open Assets (nav.assets) > Asset key (assets.open) | Open the workflow run that materialized the asset | needs: an asset that was materialized
+assets.open-run | Run | page /assets/detail | open Assets (nav.assets) > Asset key (assets.open) | Open the workflow run that materialized the asset | needs: an asset that was materialized
 apps.new | New app | page /apps | open Apps (nav.apps) | Build a page, panel, form or dashboard for others
 apps.add-component | Components | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) | Add a text, form, button, table, chart, value, run list or code
 apps.settings | Settings | page /apps/:id | open Apps (nav.apps) > Edit (apps.edit) | Publish, name, who can open the app, roles, address, embedding

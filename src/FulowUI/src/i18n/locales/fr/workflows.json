@@ -663,7 +663,7 @@
       "assetKey": "'{{key}}' n'est pas une clé d'actif : utilisez des noms en minuscules séparés par des points, comme dwh.mart.daily_sales."
     },
     "addTrigger": "Ajouter un déclencheur",
-    "introAll": "Un déclencheur démarre des exécutions de ce workflow : un webhook quand il est appelé ; les autres types quand un job ou un workflow se termine, qu'une vérification trouve quelque chose, ou qu'un e-mail, un message ou un fichier arrive. L'événement est l'entrée de l'exécution.",
+    "introAll": "Un déclencheur démarre des exécutions de ce workflow : un webhook quand il est appelé ; les autres types quand un job ou un workflow se termine, qu'un actif de données est actualisé, qu'une vérification trouve quelque chose, ou qu'un e-mail, un message ou un fichier arrive. L'événement est l'entrée de l'exécution.",
     "kinds": {
       "Webhook": "Webhook",
       "Flow": "Flux",

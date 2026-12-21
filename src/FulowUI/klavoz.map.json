@@ -171,7 +171,7 @@
     { "tour": "assets.stale-only", "label": "Stale only", "route": "/assets", "open": ["nav.assets"], "does": "Show only stale, out-of-date assets: an upstream asset was refreshed after them", "needs": "a step that declares data assets" },
     { "tour": "assets.view", "label": "Table / Lineage", "route": "/assets", "open": ["nav.assets"], "does": "Switch between the asset table and the lineage graph of all assets (upstream, downstream, dependencies)", "needs": "a step that declares data assets" },
     { "tour": "assets.open", "label": "Asset key", "route": "/assets", "open": ["nav.assets"], "does": "Open an asset: its materialization history, the runs that refreshed it, rows, logical dates, writers, readers and lineage", "needs": "a data asset in the list" },
-    { "tour": "assets.open-run", "label": "Run", "route": "/assets/:key", "open": ["nav.assets", "assets.open"], "does": "Open the workflow run that materialized the asset", "needs": "an asset that was materialized" },
+    { "tour": "assets.open-run", "label": "Run", "route": "/assets/detail", "open": ["nav.assets", "assets.open"], "does": "Open the workflow run that materialized the asset", "needs": "an asset that was materialized" },
     { "tour": "apps.new", "label": "New app", "route": "/apps", "open": ["nav.apps"], "does": "Build a page, panel, form or dashboard for others" },
     { "tour": "apps.add-component", "label": "Components", "route": "/apps/:id", "open": ["nav.apps", "apps.edit"], "does": "Add a text, form, button, table, chart, value, run list or code" },
     { "tour": "apps.settings", "label": "Settings", "route": "/apps/:id", "open": ["nav.apps", "apps.edit"], "does": "Publish, name, who can open the app, roles, address, embedding" },
