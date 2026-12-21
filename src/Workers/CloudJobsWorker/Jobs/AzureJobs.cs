@@ -216,6 +216,31 @@ public class AzureFunctionInvokeJob(IHttpClientFactory httpClientFactory, IOptio
 }
 
 /// <summary>
+/// Resource Manager tokens through <see cref="AzureCredentials"/>.
+/// </summary>
+public sealed class AzureTokenSource : IAzureTokenSource
+{
+    /// <inheritdoc/>
+    public Func<CancellationToken, Task<string>> For(AzureConnection connection, Uri managementEndpoint)
+    {
+        var credential = AzureCredentials.Create(connection.TenantId, connection.ClientId, connection.ClientSecret);
+        var scope = new TokenRequestContext([new Uri(managementEndpoint, ".default").ToString()]);
+
+        return async ct =>
+        {
+            try
+            {
+                return (await credential.GetTokenAsync(scope, ct)).Token;
+            }
+            catch (AuthenticationFailedException ex)
+            {
+                throw new PermanentJobException($"Azure sign-in failed: {ex.Message}", ex);
+            }
+        };
+    }
+}
+
+/// <summary>
 /// Azure credentials.
 /// </summary>
 public static class AzureCredentials

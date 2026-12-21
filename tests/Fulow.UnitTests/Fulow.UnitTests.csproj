@@ -74,6 +74,9 @@
     <Compile Include="..\..\src\Workers\CloudJobsWorker\Services\RunPoller.cs" Link="CloudJobsWorkerTests\Linked\RunPoller.cs" />
     <Compile Include="..\..\src\Workers\CloudJobsWorker\Services\RunStates.cs" Link="CloudJobsWorkerTests\Linked\RunStates.cs" />
     <Compile Include="..\..\src\Workers\CloudJobsWorker\Services\CloudJobMapping.cs" Link="CloudJobsWorkerTests\Linked\CloudJobMapping.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Jobs\CloudJobResult.cs" Link="CloudJobsWorkerTests\Linked\CloudJobResult.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Jobs\DatabricksRunJob.cs" Link="CloudJobsWorkerTests\Linked\DatabricksRunJob.cs" />
+    <Compile Include="..\..\src\Workers\CloudJobsWorker\Jobs\AzureDataFactoryJobs.cs" Link="CloudJobsWorkerTests\Linked\AzureDataFactoryJobs.cs" />
     <Compile Include="..\..\src\Workers\StorageWorker\Options\StorageWorkerOptions.cs" Link="StorageWorkerTests\Linked\StorageWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\StorageWorker\Jobs\StorageJobData.cs" Link="StorageWorkerTests\Linked\StorageJobData.cs" />
     <Compile Include="..\..\src\Workers\StorageWorker\Jobs\StorageJobResults.cs" Link="StorageWorkerTests\Linked\StorageJobResults.cs" />

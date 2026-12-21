@@ -248,6 +248,127 @@ public static class CloudJobMapping
         return $"/subscriptions/{Uri.EscapeDataString(subscriptionId.Trim())}/resourceGroups/{Uri.EscapeDataString(resourceGroup.Trim())}/providers/Microsoft.App/jobs/{Uri.EscapeDataString(jobName.Trim())}";
     }
 
+    /// <summary>
+    /// Resource path of an Azure Data Factory.
+    /// </summary>
+    public static string DataFactoryPath(string subscriptionId, string resourceGroup, string factoryName)
+    {
+        if (string.IsNullOrWhiteSpace(subscriptionId) || string.IsNullOrWhiteSpace(resourceGroup) || string.IsNullOrWhiteSpace(factoryName))
+            throw new PermanentJobException("SubscriptionId, ResourceGroup and FactoryName are required.");
+
+        return $"/subscriptions/{Uri.EscapeDataString(subscriptionId.Trim())}/resourceGroups/{Uri.EscapeDataString(resourceGroup.Trim())}/providers/Microsoft.DataFactory/factories/{Uri.EscapeDataString(factoryName.Trim())}";
+    }
+
+    /// <summary>
+    /// Query of a Data Factory createRun call beyond the API version: the run to recover and where to start it from. Empty
+    /// for a fresh run.
+    /// </summary>
+    /// <exception cref="PermanentJobException">A start point without the run to recover, or both start points.</exception>
+    public static string DataFactoryCreateRunQuery(string referencePipelineRunId, bool startFromFailure, string startActivityName)
+    {
+        var hasReference = !string.IsNullOrWhiteSpace(referencePipelineRunId);
+        var hasActivity = !string.IsNullOrWhiteSpace(startActivityName);
+
+        if (!hasReference)
+        {
+            if (startFromFailure || hasActivity)
+                throw new PermanentJobException("StartFromFailure and StartActivityName need ReferencePipelineRunId: the run to rerun.");
+
+            return "";
+        }
+
+        if (startFromFailure && hasActivity)
+            throw new PermanentJobException("Give either StartFromFailure or StartActivityName, not both.");
+
+        var query = new StringBuilder($"&referencePipelineRunId={Uri.EscapeDataString(referencePipelineRunId.Trim())}&isRecovery=true");
+
+        if (startFromFailure)
+            query.Append("&startFromFailure=true");
+
+        if (hasActivity)
+            query.Append("&startActivityName=").Append(Uri.EscapeDataString(startActivityName.Trim()));
+
+        return query.ToString();
+    }
+
+    /// <summary>
+    /// Data Factory Studio monitoring page of a pipeline run.
+    /// </summary>
+    public static string DataFactoryMonitorUrl(string factoryPath, string runId)
+        => $"https://adf.azure.com/en/monitoring/pipelineruns/{Uri.EscapeDataString(runId)}?factory={Uri.EscapeDataString(factoryPath)}";
+
+    /// <summary>
+    /// One Data Factory activity run as a result item: name, type, status, start, end, duration, error and its output, the
+    /// output cut to <paramref name="maxOutputBytes"/>.
+    /// </summary>
+    public static Dictionary<string, object> DataFactoryActivity(JsonNode activity, int maxOutputBytes)
+    {
+        var error = activity?["error"];
+        var errorMessage = Text(error?["message"]);
+        var errorCode = Text(error?["errorCode"]);
+        var output = activity?["output"];
+        var (outputValue, outputTruncated) = output == null ? (null, false) : ParseOutput(output.ToJsonString(), maxOutputBytes);
+
+        return new Dictionary<string, object>
+        {
+            ["name"] = Text(activity?["activityName"]),
+            ["type"] = Text(activity?["activityType"]),
+            ["status"] = Text(activity?["status"]),
+            ["activityRunId"] = Text(activity?["activityRunId"]),
+            ["start"] = Text(activity?["activityRunStart"]),
+            ["end"] = Text(activity?["activityRunEnd"]),
+            ["durationMs"] = Number(activity?["durationInMs"]),
+            ["error"] = string.IsNullOrWhiteSpace(errorMessage) && string.IsNullOrWhiteSpace(errorCode)
+                ? null
+                : string.IsNullOrWhiteSpace(errorCode) ? errorMessage : $"{errorCode}: {errorMessage}",
+            ["output"] = outputValue,
+            ["outputTruncated"] = outputTruncated
+        };
+    }
+
+    /// <summary>
+    /// Why a pipeline run failed: the errors of its failed activities, each cut to 500 bytes, or else the run's own message.
+    /// </summary>
+    public static string DataFactoryFailure(IEnumerable<Dictionary<string, object>> activities, string runMessage)
+    {
+        var failed = (activities ?? [])
+                     .Where(a => string.Equals(a.GetValueOrDefault("status") as string, "Failed", StringComparison.OrdinalIgnoreCase))
+                     .Select(a => $"activity '{a.GetValueOrDefault("name")}' ({a.GetValueOrDefault("type")}) failed: {CutToBytes(a.GetValueOrDefault("error") as string ?? "no error message", 500)}")
+                     .ToList();
+
+        if (failed.Count > 0)
+            return string.Join("; ", failed);
+
+        return string.IsNullOrWhiteSpace(runMessage) ? null : CutToBytes(runMessage, 1024);
+    }
+
+    /// <summary>
+    /// A JSON value as text: strings as they are, other values as JSON; null for nothing.
+    /// </summary>
+    public static string Text(JsonNode node) => node switch
+    {
+        null => null,
+        JsonValue value when value.TryGetValue<string>(out var text) => text,
+        _ => node.ToJsonString()
+    };
+
+    /// <summary>
+    /// A JSON number as a whole number; null when it is none.
+    /// </summary>
+    public static long? Number(JsonNode node)
+    {
+        if (node is not JsonValue value)
+            return null;
+
+        if (value.TryGetValue<long>(out var whole))
+            return whole;
+
+        if (value.TryGetValue<double>(out var real))
+            return (long)real;
+
+        return long.TryParse(Text(node), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : null;
+    }
+
     private static JsonObject ToJsonObject(Dictionary<string, string> values)
     {
         var obj = new JsonObject();

@@ -53,6 +53,7 @@ Everything Fulow can do, what it is for, and the page that explains it. Find the
 | `email-worker` | SMTP mail with attachments |
 | `command-worker` | Allow-listed programs and scripts |
 | `python-and-notebooks` | Python packages with uv (list, requirements.txt, PEP 723), Jupyter notebooks with papermill |
+| `cloud-jobs-worker` | Azure Data Factory pipelines (rerun from failure), Databricks, AWS Glue/Athena/ECS/Lambda, Cloud Run, Container Apps, Azure Functions |
 | `maintenance-worker` | Retention and clean-up of Fulow's own data |
 | `reporter-worker` | Jobs that make the metric reports |
 | `reports` | Reading the metric reports |
