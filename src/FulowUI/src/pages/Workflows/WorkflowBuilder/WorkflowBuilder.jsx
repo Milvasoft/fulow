@@ -194,7 +194,7 @@ function applySelection(current, changes) {
  * `toolbarSlot`: in the workspace, the element of its title row the builder's actions go into.
  * `canvasTop`: shown at the top of the canvas, when a page puts something there.
  */
-function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null }) {
+function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null, runPath = null }) {
   const { t } = useTranslation('builder')
   const { t: tx } = useTranslation('executionControl')
   const { id } = useParams()
@@ -1801,7 +1801,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
                 : t(`test.outcome.${TEST_OUTCOME[test.runStatus] ?? 'completed'}`)}
               {test.status === 'done' && test.stepKey && <span className="wfb-test-banner-hint"> {t('test.seeOutput')}</span>}
             </span>
-            {test.runId && <Link to={`/workflows/${id}/runs/${test.runId}`}>{t('test.openRun')}</Link>}
+            {test.runId && <Link to={runPath ? runPath(test.runId) : `/workflows/${id}/runs/${test.runId}`}>{t('test.openRun')}</Link>}
             {test.status === 'done' && (
               <button type="button" onClick={() => setTest(null)} aria-label={t('common:actions.close')}>
                 <Icon name="close" size={16} />
@@ -2161,10 +2161,10 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
 }
 
 // Wrap with provider
-export default function WorkflowBuilder({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null }) {
+export default function WorkflowBuilder({ embedded = false, onProblemsChange = null, runOverlay = null, toolbarSlot = null, canvasTop = null, runPath = null }) {
   return (
     <ReactFlowProvider>
-      <WorkflowBuilderInner embedded={embedded} onProblemsChange={onProblemsChange} runOverlay={runOverlay} toolbarSlot={toolbarSlot} canvasTop={canvasTop} />
+      <WorkflowBuilderInner embedded={embedded} onProblemsChange={onProblemsChange} runOverlay={runOverlay} toolbarSlot={toolbarSlot} canvasTop={canvasTop} runPath={runPath} />
     </ReactFlowProvider>
   )
 }

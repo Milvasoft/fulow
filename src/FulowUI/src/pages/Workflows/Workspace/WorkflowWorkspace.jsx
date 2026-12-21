@@ -548,7 +548,7 @@ function WorkflowWorkspace() {
 
       <main className="wsx-main">
         <div className="wsx-stage">
-          <WorkflowBuilder key={`${id ?? 'new'}:${builderKey}`} embedded onProblemsChange={setProblems} runOverlay={runOverlay} toolbarSlot={actionsSlot} />
+          <WorkflowBuilder key={`${id ?? 'new'}:${builderKey}`} embedded onProblemsChange={setProblems} runOverlay={runOverlay} toolbarSlot={actionsSlot} runPath={id ? runInDock : null} />
         </div>
 
         {id && (

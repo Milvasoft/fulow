@@ -1,11 +1,13 @@
-.wbf-modal { width: min(640px, 94vw); }
+/* Fits the screen: the header and the buttons stay put, the form scrolls between them. */
+.wbf-modal { width: min(640px, 94vw); max-height: 88vh; display: flex; flex-direction: column; }
+.wbf-modal .twm-body { min-height: 0; }
 .wbf-intro { margin: 0 0 14px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
 .wbf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 640px) { .wbf-grid { grid-template-columns: 1fr; } }
 .wbf-switches { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .wbf-preview { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-2, var(--bg-secondary)); font-size: 13px; }
-.wbf-preview ul { margin: 6px 0; padding-left: 18px; columns: 2; }
-.wbf-preview li { font-size: 12px; }
+.wbf-preview ul { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+.wbf-preview li { font-size: 12px; padding: 5px 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-card); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .wbf-panel { margin-bottom: 14px; }
 .wbf-list { list-style: none; margin: 0; padding: 0 16px 12px; display: flex; flex-direction: column; gap: 12px; }
