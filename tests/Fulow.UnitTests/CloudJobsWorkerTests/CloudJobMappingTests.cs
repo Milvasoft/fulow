@@ -293,6 +293,8 @@ public class CloudJobMappingTests
     [InlineData(typeof(GcpCloudRunJobExecuteJobData), "TaskCount")]
     [InlineData(typeof(AzureContainerAppsJobStartJobData), "TemplateOverride")]
     [InlineData(typeof(AzureFunctionInvokeJobData), "FunctionName")]
+    [InlineData(typeof(AzureDataFactoryPipelineRunJobData), "RerunFromFailureOnRetry")]
+    [InlineData(typeof(AzureDataFactoryPipelineRunStatusJobData), "RunId")]
     public void JobData_ShouldProduceAFormSchema(Type jobDataType, string property)
         => JobDataTypeHelper.GenerateSchemaJson(jobDataType).Should().Contain($"\"{JsonNamingPolicy.CamelCase.ConvertName(property)}\"").And.Contain("\"connectionName\"");
 

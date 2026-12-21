@@ -53,13 +53,16 @@ JobDataTypeHelper.RegisterDynamicEnumValues(AzureContainerAppsJobStartJobData.Co
 JobDataTypeHelper.RegisterDynamicEnumValues(DatabricksRunJobData.ConnectionsKey, cloudOptions.Databricks.Keys);
 JobDataTypeHelper.RegisterDynamicEnumValues(AzureFunctionInvokeJobData.ConnectionsKey, cloudOptions.AzureFunctions.Keys);
 
-// REST calls (Databricks, Azure Resource Manager, Azure Functions)
+// REST calls (Databricks, Azure Resource Manager, Data Factory, Azure Functions)
 builder.Services.AddHttpClient(CloudHttp.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
                 {
                     PooledConnectionLifetime = TimeSpan.FromMinutes(2),
                     AutomaticDecompression = System.Net.DecompressionMethods.All
                 });
+
+// Azure Resource Manager tokens (Data Factory)
+builder.Services.AddSingleton<IAzureTokenSource, AzureTokenSource>();
 
 // Register Worker SDK with auto job discovery and consumer registration
 builder.Services.AddFulowWorkerWithJobs(builder.Configuration);

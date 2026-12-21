@@ -423,6 +423,167 @@ public class AzureContainerAppsJobStartJobData : WaitableJobDataBase
 }
 
 /// <summary>
+/// The fields every Data Factory job has: where the factory is and what to return.
+/// </summary>
+public interface IAzureDataFactoryJobData
+{
+    /// <summary>Azure connection configured on the worker.</summary>
+    string ConnectionName { get; }
+
+    /// <summary>Connection fields that fill or override the named connection.</summary>
+    AzureConnection Connection { get; }
+
+    /// <summary>Resource group of the data factory.</summary>
+    string ResourceGroup { get; }
+
+    /// <summary>Data factory name.</summary>
+    string FactoryName { get; }
+
+    /// <summary>Whether the activity runs are returned.</summary>
+    bool IncludeActivityRuns { get; }
+
+    /// <summary>Most activity runs to return.</summary>
+    int MaxActivityRuns { get; }
+
+    /// <summary>Microsoft.DataFactory API version.</summary>
+    string ApiVersion { get; }
+}
+
+/// <summary>
+/// Runs an Azure Data Factory pipeline and waits for it (Kestra azure.datafactory.CreateRun). Fulow schedules, chains and
+/// watches the pipeline; Data Factory keeps doing the data movement.
+/// </summary>
+public class AzureDataFactoryPipelineRunJobData : WaitableJobDataBase, IAzureDataFactoryJobData
+{
+    /// <summary>Azure connection configured on the worker.</summary>
+    [Description("Azure connection configured on the worker")]
+    [DynamicEnum(AzureContainerAppsJobStartJobData.ConnectionsKey)]
+    public string ConnectionName { get; set; }
+
+    /// <summary>Connection fields that fill or override the named connection.</summary>
+    [Description("Connection fields (override the named connection). Use {{secret:name}} for the client secret")]
+    public AzureConnection Connection { get; set; }
+
+    /// <summary>Resource group of the data factory.</summary>
+    [Required]
+    [Description("Resource group of the data factory")]
+    public string ResourceGroup { get; set; }
+
+    /// <summary>Data factory name.</summary>
+    [Required]
+    [Description("Data factory name")]
+    public string FactoryName { get; set; }
+
+    /// <summary>
+    /// Returns the pipeline's activity runs (name, type, status, times, error, output) in Output.
+    /// </summary>
+    [DefaultValue(true)]
+    [Description("Return the activity runs (name, status, duration, error, output)")]
+    public bool IncludeActivityRuns { get; set; } = true;
+
+    /// <summary>Most activity runs to return.</summary>
+    [DefaultValue(200)]
+    [Range(1, 5000)]
+    [Description("Most activity runs to return")]
+    public int MaxActivityRuns { get; set; } = 200;
+
+    /// <summary>Resource Manager API version of Microsoft.DataFactory.</summary>
+    [DefaultValue("2018-06-01")]
+    [Description("Microsoft.DataFactory API version")]
+    public string ApiVersion { get; set; } = "2018-06-01";
+
+    /// <summary>Pipeline name.</summary>
+    [Required]
+    [Description("Pipeline name")]
+    public string PipelineName { get; set; }
+
+    /// <summary>
+    /// Pipeline parameters as a JSON object, for example { "date": "2026-12-21", "tables": ["a", "b"] }. A workflow can map an
+    /// earlier step's output here.
+    /// </summary>
+    [Description("Pipeline parameters (JSON object)")]
+    [CodeEditor(EditorKinds.Json)]
+    public object Parameters { get; set; }
+
+    /// <summary>
+    /// Id of an earlier pipeline run to rerun in recovery mode, in the same run group. With StartFromFailure or
+    /// StartActivityName only part of it runs again.
+    /// </summary>
+    [Description("Earlier run id to rerun (recovery mode)")]
+    public string ReferencePipelineRunId { get; set; }
+
+    /// <summary>With ReferencePipelineRunId: reruns only the activities that failed and what comes after them.</summary>
+    [DefaultValue(false)]
+    [Description("With ReferencePipelineRunId: rerun from the failed activities")]
+    public bool StartFromFailure { get; set; }
+
+    /// <summary>With ReferencePipelineRunId: reruns from this activity on.</summary>
+    [Description("With ReferencePipelineRunId: rerun from this activity")]
+    public string StartActivityName { get; set; }
+
+    /// <summary>
+    /// When the pipeline fails, the job fails in a way the worker retries, and the retry reruns the failed run from its
+    /// failed activities instead of starting the whole pipeline again. The job's MaxRetries sets how often.
+    /// </summary>
+    [DefaultValue(false)]
+    [Description("On failure, retry the job and rerun the pipeline from its failed activities")]
+    public bool RerunFromFailureOnRetry { get; set; }
+}
+
+/// <summary>
+/// Reads the status of an Azure Data Factory pipeline run once, with its activity runs.
+/// </summary>
+public class AzureDataFactoryPipelineRunStatusJobData : IAzureDataFactoryJobData
+{
+    /// <summary>Azure connection configured on the worker.</summary>
+    [Description("Azure connection configured on the worker")]
+    [DynamicEnum(AzureContainerAppsJobStartJobData.ConnectionsKey)]
+    public string ConnectionName { get; set; }
+
+    /// <summary>Connection fields that fill or override the named connection.</summary>
+    [Description("Connection fields (override the named connection). Use {{secret:name}} for the client secret")]
+    public AzureConnection Connection { get; set; }
+
+    /// <summary>Resource group of the data factory.</summary>
+    [Required]
+    [Description("Resource group of the data factory")]
+    public string ResourceGroup { get; set; }
+
+    /// <summary>Data factory name.</summary>
+    [Required]
+    [Description("Data factory name")]
+    public string FactoryName { get; set; }
+
+    /// <summary>
+    /// Returns the pipeline's activity runs (name, type, status, times, error, output) in Output.
+    /// </summary>
+    [DefaultValue(true)]
+    [Description("Return the activity runs (name, status, duration, error, output)")]
+    public bool IncludeActivityRuns { get; set; } = true;
+
+    /// <summary>Most activity runs to return.</summary>
+    [DefaultValue(200)]
+    [Range(1, 5000)]
+    [Description("Most activity runs to return")]
+    public int MaxActivityRuns { get; set; } = 200;
+
+    /// <summary>Resource Manager API version of Microsoft.DataFactory.</summary>
+    [DefaultValue("2018-06-01")]
+    [Description("Microsoft.DataFactory API version")]
+    public string ApiVersion { get; set; } = "2018-06-01";
+
+    /// <summary>Pipeline run id.</summary>
+    [Required]
+    [Description("Pipeline run id")]
+    public string RunId { get; set; }
+
+    /// <summary>Fails the job when the run failed or was cancelled. False returns the status as the result.</summary>
+    [DefaultValue(false)]
+    [Description("Fail the job when the run failed or was cancelled")]
+    public bool FailOnFailedRun { get; set; }
+}
+
+/// <summary>
 /// HTTP method of a function call.
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter))]

@@ -1,8 +1,8 @@
 # Cloud Jobs Worker
 
 Built-in worker that starts work on cloud services and waits for it, like Kestra's `aws.lambda.Invoke`,
-`aws.glue.StartJobRun`, `aws.athena.Query`, `aws.ecs` RunTask, `databricks.job.*`, Cloud Run jobs, Azure Container Apps
-jobs and Azure Functions.
+`aws.glue.StartJobRun`, `aws.athena.Query`, `aws.ecs` RunTask, `databricks.job.*`, `azure.datafactory.CreateRun`, Cloud Run
+jobs, Azure Container Apps jobs and Azure Functions.
 
 ## Jobs
 
@@ -15,6 +15,8 @@ jobs and Azure Functions.
 | `DatabricksRunJob` | Jobs API 2.1 `run-now` with job/notebook parameters | until TERMINATED / SKIPPED / INTERNAL_ERROR |
 | `GcpCloudRunJobExecuteJob` | Runs a Cloud Run job with args, env, task count and timeout overrides | until the execution completes |
 | `AzureContainerAppsJobStartJob` | `Microsoft.App/jobs/{job}/start` with an optional template override | until Succeeded / Failed / Stopped |
+| `AzureDataFactoryPipelineRunJob` | Data Factory `pipelines/{pipeline}/createRun` with parameters, or a rerun of an earlier run (from its failed activities or from an activity); returns the activity runs | until Succeeded / Failed / Cancelled |
+| `AzureDataFactoryPipelineRunStatusJob` | Reads a pipeline run once, with its activity runs | no |
 | `AzureFunctionInvokeJob` | HTTP call with `x-functions-key`; 4xx fails at once, 5xx/429 are retried | the call itself |
 
 ### Waiting
@@ -27,7 +29,7 @@ every 5 minutes) to the occurrence log, and stop when the run ends:
 - a failed, cancelled or timed-out remote run fails the job without retries (a retry would start a second run);
 - after `TimeoutMinutes` (capped by the worker's `MaxWaitMinutes`) the job fails and, with `CancelOnTimeout`, asks the
   run to stop (Glue `BatchStopJobRun`, Athena `StopQueryExecution`, ECS `StopTask`, Databricks `runs/cancel`, Cloud Run
-  `CancelExecution`, Container Apps `executions/{name}/stop`);
+  `CancelExecution`, Container Apps `executions/{name}/stop`, Data Factory `pipelineruns/{id}/cancel?isRecursive=true`);
 - cancelling the occurrence also asks the run to stop;
 - up to 5 status reads in a row may fail (network, throttling) before the job gives up and is retried.
 
@@ -35,6 +37,38 @@ every 5 minutes) to the occurrence log, and stop when the run ends:
 
 Athena (`ClientRequestToken`), ECS (`ClientToken`) and Databricks (`idempotency_token`) get the occurrence id as their
 idempotency token, so a retried occurrence attaches to the run it already started.
+
+### Azure Data Factory
+
+Fulow runs Data Factory pipelines; it does not replace them. Schedule a pipeline, chain it with other steps in a
+workflow, pass parameters from earlier steps, and see each run with its activities in the occurrence.
+
+```json
+{ "ConnectionName": "Prod", "ResourceGroup": "rg-data", "FactoryName": "adf-prod", "PipelineName": "LoadSales",
+  "Parameters": { "date": "2026-12-21", "tables": ["orders", "customers"] }, "TimeoutMinutes": 180 }
+```
+
+- The occurrence log gets the run's Data Factory Studio monitoring link (`Details.monitorUrl`).
+- When the run ends, `Output` lists its activity runs: `name`, `type`, `status`, `start`, `end`, `durationMs`, `error`
+  and `output` (cut to 2 KB). `IncludeActivityRuns: false` leaves them out; `MaxActivityRuns` caps them (default 200).
+- A failed run fails the job with the errors of its failed activities, for example
+  `activity 'MergeSales' (SqlServerStoredProcedure) failed: 2402: Execution failed against SQL Server: deadlock`.
+- Cancelling the occurrence (or a timeout with `CancelOnTimeout`) cancels the pipeline run with its child pipelines.
+- **Rerun**: `ReferencePipelineRunId` reruns an earlier run in recovery mode, from its failed activities
+  (`StartFromFailure: true`) or from one activity (`StartActivityName`).
+- **Rerun from failure on retry**: with `RerunFromFailureOnRetry: true` a failed run fails the job in a way the worker
+  retries (`MaxRetries` of the consumer), and the retry reruns the same run from its failed activities instead of the
+  whole pipeline. The worker remembers which run an occurrence started in its own memory and, for retries that land on
+  another worker instance, in the project's key/value store (namespace `fulow-cloud-jobs`, kept 7 days; needs
+  `Worker:Kv`, otherwise only a retry on the same instance finds the run).
+- A retry of any occurrence attaches to the run its earlier attempt started while that run still runs, so a lost
+  connection does not start the pipeline twice.
+- `AzureDataFactoryPipelineRunStatusJob` reads a run by `RunId` once: for workflows that start a run with `Wait: false`
+  and check on it later. `FailOnFailedRun` fails the job on a failed or cancelled run.
+
+The Azure connection needs the **Data Factory Contributor** role on the factory (or a custom role with
+`Microsoft.DataFactory/factories/pipelines/createrun/action`, `pipelineruns/read`, `pipelineruns/cancel/action` and
+`pipelineruns/queryactivityruns/action`).
 
 ### Result
 

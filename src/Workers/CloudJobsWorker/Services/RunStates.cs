@@ -81,6 +81,16 @@ public static class RunStates
     };
 
     /// <summary>
+    /// Azure Data Factory pipeline run status: Succeeded; Failed, Cancelled; otherwise (Queued, InProgress, Canceling) running.
+    /// </summary>
+    public static RunPhase DataFactory(string status) => Upper(status) switch
+    {
+        "SUCCEEDED" => RunPhase.Succeeded,
+        "FAILED" or "CANCELLED" or "CANCELED" => RunPhase.Failed,
+        _ => RunPhase.Running
+    };
+
+    /// <summary>
     /// Google Cloud Run job execution: running until it has a completion time; then succeeded when no task failed or was cancelled
     /// and the "Completed" condition did not fail.
     /// </summary>
