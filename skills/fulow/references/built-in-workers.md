@@ -61,7 +61,7 @@ SQL schema snapshot (`SchemaSnapshotJob`): reads the catalog of SQL Server/Azure
 { "connectionName": "MainDatabase", "snapshotKey": "orders-prod", "excludeTables": ["dbo.__EFMigrationsHistory"],
   "includeStatistics": false, "save": true, "failOnBreaking": false }
 ```
-Result: `changed`, `breaking`, `firstSnapshot` (first run: `changed` false), `fingerprint`, `previousFingerprint`, `summary` (`added`, `removed`, `changed`, `breaking`, `kinds.<kind>`), `changes` (`kind`, `object`, `change`, `breaking`, `details` with `property`, `before`, `after`; at most `maxChanges`, 500), `truncated`. `save: false` is a dry check; `compareTo` compares with an earlier result that has `snapshot` (`includeSnapshot: true`). Renames show as removed + added. The worker needs `Worker:Kv:ApiBaseUrl` and `Worker:Kv:ApiKey`. Page `schema-changes`.
+Result: `changed`, `breaking`, `firstSnapshot` (first run: `changed` false), `fingerprint`, `previousFingerprint`, `summary` (`added`, `removed`, `changed`, `breaking`, `kinds.<kind>`), `changes` (`kind`, `object`, `change`, `breaking`, `details` with `property`, `before`, `after`; at most `maxChanges`, 500), `truncated`. `save: false` is a dry check; `compareTo` compares with an earlier result that has `snapshot` (`includeSnapshot: true`). Renames show as removed + added. The worker needs an API key with `KvStoreManagement.List` and `KvStoreManagement.Update`: over HTTP/gRPC add them to its transport key (a 403 means they are missing); over the broker set `Worker:Kv:ApiBaseUrl` and `Worker:Kv:ApiKey`. With `save: false` and no store it still returns the snapshot, uncompared, with a warning. Page `schema-changes`.
 
 Email:
 ```json

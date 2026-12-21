@@ -94,7 +94,7 @@ public class SchemaSnapshotJob(ISqlConnectionFactory connectionFactory) : IAsync
             catch (PermanentJobException ex) when (!jobData.Save)
             {
                 // Nothing is to be stored: the snapshot is still read and returned, only without a comparison.
-                warnings.Add($"Not compared with a stored snapshot: {ex.Message}");
+                warnings.Add($"Not compared with a stored snapshot: {ex.Message.Replace(SchemaSnapshotStore.WithoutStore, string.Empty).TrimEnd()}");
             }
 
             if (previous == null && stored?.Snapshot != null)

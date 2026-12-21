@@ -248,6 +248,9 @@ public static partial class SchemaSnapshotStore
         return null;
     }
 
+    /// <summary>The end of the message when the store cannot be used; a job with Save off leaves it out of its warning.</summary>
+    public const string WithoutStore = "To run without the store, turn Save off.";
+
     /// <summary>
     /// Runs a call of the key/value store. A store the worker cannot use at all (no API address or key, or a key without the
     /// permission) fails the job without retries; a store that is down fails it with retries.
@@ -260,7 +263,12 @@ public static partial class SchemaSnapshotStore
         }
         catch (FulowKvException ex) when (ex is not KvVersionConflictException && (ex.StatusCode is null && ex.InnerException is null || ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest))
         {
-            throw new PermanentJobException($"The previous snapshot is kept in the project's key/value store, which this worker cannot use: {ex.Message} Give the worker Worker:Kv:ApiBaseUrl and Worker:Kv:ApiKey (a key with the KvStoreManagement permissions), or pass CompareTo with Save off.", ex);
+            // A key without the permission is the usual case: the worker's own transport key, which only connects workers.
+            var fix = ex.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
+                ? "Its API key lacks the permission: in Fulow, give that key (the worker's Worker:Kv:ApiKey, else its Http or Grpc key) the permissions KvStoreManagement.List and KvStoreManagement.Update, or give the worker another key that has them as Worker:Kv:ApiKey."
+                : "Give the worker Worker:Kv:ApiBaseUrl and Worker:Kv:ApiKey, an API key of the project with the permissions KvStoreManagement.List and KvStoreManagement.Update.";
+
+            throw new PermanentJobException($"The previous snapshot is kept in the project's key/value store, which this worker cannot use: {ex.Message} {fix} {WithoutStore}", ex);
         }
     }
 
