@@ -64,6 +64,7 @@ Welcome to the official Fulow documentation. This documentation will help you un
 | [SQL Worker](15-sql-worker.md) | Queries and stored procedures |
 | [Email Worker](16-email-worker.md) | SMTP mail with attachments |
 | [Command Worker](27-command-worker.md) | Allow-listed programs and scripts |
+| [Cloud Jobs Worker](64-cloud-jobs-worker.md) | Azure Data Factory, Databricks, AWS Glue/Athena/ECS/Lambda, Cloud Run, Container Apps, Azure Functions |
 | [Maintenance Worker](17-maintenance-worker.md) | Retention and clean-up of Fulow's own data |
 | [Reporter Worker](21-reporter-worker.md) | Jobs that make the metric reports |
 | [Metric Reports](22-reports.md) | Reading the metric reports |

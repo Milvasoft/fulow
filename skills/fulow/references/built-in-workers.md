@@ -18,7 +18,7 @@ Ready images, `milvasoft/fulow-<name>-worker`. `list_workers` shows which are ru
 | S3, Azure Blob, Google Cloud Storage | Storage | `StorageListJob`, `StorageUploadJob`, `StorageDownloadJob`, `StorageCopyJob`, `StorageMoveJob`, `StorageDeleteJob`, `StoragePresignJob` |
 | Publish to or read from a broker | Messaging | `KafkaPublishJob`, `KafkaConsumeBatchJob`, `RabbitMqPublishJob`, `RabbitMqConsumeBatchJob`, `SqsPublishJob`, `SqsConsumeBatchJob`, `ServiceBusPublishJob`, `ServiceBusConsumeBatchJob`, `EventHubsPublishJob`, `PubSubPublishJob`, `NatsPublishJob`, `MqttPublishJob`, `RedisStreamAddJob` |
 | MongoDB, Redis, Elasticsearch, OpenSearch | NoSQL | `MongoJob`, `RedisJob`, `SearchJob` |
-| Start work on a cloud service and wait for it | Cloud jobs | `AwsLambdaInvokeJob`, `AwsGlueStartJobRunJob`, `AwsAthenaQueryJob`, `AwsEcsRunTaskJob`, `DatabricksRunJob`, `GcpCloudRunJobExecuteJob`, `AzureContainerAppsJobStartJob`, `AzureFunctionInvokeJob` |
+| Start work on a cloud service and wait for it | Cloud jobs | `AwsLambdaInvokeJob`, `AwsGlueStartJobRunJob`, `AwsAthenaQueryJob`, `AwsEcsRunTaskJob`, `DatabricksRunJob`, `GcpCloudRunJobExecuteJob`, `AzureContainerAppsJobStartJob`, `AzureDataFactoryPipelineRunJob`, `AzureDataFactoryPipelineRunStatusJob`, `AzureFunctionInvokeJob` |
 | Clean up Fulow's own data | Maintenance | `OccurrenceRetentionJob`, `OccurrenceArchiveJob`, `FailedOccurrenceCleanupJob`, `WorkflowRunRetentionJob`, `ActivityLogCleanupJob`, `NotificationCleanupJob`, `KvExpiryCleanupJob`, `RedisCleanupJob`, `DatabaseMaintenanceJob` |
 | Reports about Fulow's own jobs | Reporter | `FailureRateTrendReportJob`, `PercentileDurationsReportJob`, `TopSlowJobsReportJob`, `WorkerThroughputReportJob`, `WorkerUtilizationTrendReportJob`, `CronScheduleVsActualReportJob`, `JobHealthScoreReportJob`, `WorkflowSuccessRateReportJob`, `WorkflowStepBottleneckReportJob`, `WorkflowDurationTrendReportJob` |
 
@@ -71,8 +71,15 @@ SSH: `connection` (or `host`, `username`, `privateKey`, `hostKeyFingerprint`) an
 
 File transfer: give every step of a run `"workspaceId": "{{ run.id }}"` so they see the same files.
 
+Azure Data Factory (Fulow orchestrates the pipeline, ADF still runs it):
+```json
+{ "connectionName": "Prod", "resourceGroup": "rg-data", "factoryName": "adf-prod", "pipelineName": "LoadSales",
+  "parameters": { "date": "{{ formatDate(now(), 'yyyy-MM-dd') }}" }, "timeoutMinutes": 180, "rerunFromFailureOnRetry": true }
+```
+Waits until Succeeded/Failed/Cancelled; `Output` is the activity runs (name, type, status, durationMs, error, output); a failed run fails the job with the failed activities' errors; cancelling the occurrence cancels the run. `referencePipelineRunId` with `startFromFailure` or `startActivityName` reruns an earlier run; `rerunFromFailureOnRetry` makes the job's retry rerun the failed run from its failed activities. `AzureDataFactoryPipelineRunStatusJob` reads a run by `runId` once.
+
 Storage, NoSQL, messaging, cloud jobs: name a connection of the worker's configuration (`Connection` or `ConnectionName`). Deletes need an explicit confirm field (`ConfirmDelete`, `ConfirmDestructive`).
 
 ## Where to read more
 
-Portal pages: `http-worker`, `sql-worker`, `email-worker`, `ai-worker`, `command-worker`, `maintenance-worker`, `reporter-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.
+Portal pages: `http-worker`, `sql-worker`, `email-worker`, `ai-worker`, `command-worker`, `maintenance-worker`, `reporter-worker`, `cloud-jobs-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.
