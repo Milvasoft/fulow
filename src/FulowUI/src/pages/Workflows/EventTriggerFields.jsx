@@ -125,7 +125,7 @@ function Messages({ label, items, onChange, hint, placeholder }) {
 Messages.propTypes = { label: PropTypes.string.isRequired, items: PropTypes.array.isRequired, onChange: PropTypes.func.isRequired, hint: PropTypes.string, placeholder: PropTypes.string }
 
 /** How a queue, a database or a WebSocket hands on what arrives: one run each or in batches, and how many at once. */
-function StreamSettings({ form, set, maxBatch = 100, bodyFormat = true }) {
+function StreamSettings({ form, set, maxBatch = 100, bodyFormat = true, formats = ['json', 'text'] }) {
   const { t } = useTranslation('workflows')
   const o = (group, keys) => keys.map(k => [k, t(`triggers.options.${group}.${k}`)])
 
@@ -134,7 +134,7 @@ function StreamSettings({ form, set, maxBatch = 100, bodyFormat = true }) {
       <div className="wft-row">
         <Choice id="wftMode" label={t('triggers.fields.mode')} value={form.mode} onChange={v => set('mode', v)} options={o('mode', ['perMessage', 'batch'])} />
         {bodyFormat
-          ? <Choice id="wftBodyFormat" label={t('triggers.fields.bodyFormat')} value={form.bodyFormat} onChange={v => set('bodyFormat', v)} options={o('bodyFormat', ['json', 'text'])} />
+          ? <Choice id="wftBodyFormat" label={t('triggers.fields.bodyFormat')} value={form.bodyFormat} onChange={v => set('bodyFormat', v)} options={o('bodyFormat', formats)} hint={formats.includes('debezium') ? t('triggers.fields.bodyFormatHint') : undefined} />
           : <div />}
       </div>
       <div className="wft-row">
@@ -145,7 +145,7 @@ function StreamSettings({ form, set, maxBatch = 100, bodyFormat = true }) {
   )
 }
 
-StreamSettings.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, maxBatch: PropTypes.number, bodyFormat: PropTypes.bool }
+StreamSettings.propTypes = { form: PropTypes.object.isRequired, set: PropTypes.func.isRequired, maxBatch: PropTypes.number, bodyFormat: PropTypes.bool, formats: PropTypes.array }
 
 function FlowFields({ form, set, workflowId }) {
   const { t } = useTranslation('workflows')
@@ -411,7 +411,7 @@ function QueueFields({ form, set, secretNames }) {
       )}
       <Secret id="wftConnSecret" label={t('triggers.fields.connectionSecret')} value={form.connectionSecret} onChange={v => set('connectionSecret', v)}
         secretNames={secretNames} hint={t(`triggers.fields.connectionSecretHint.${broker}`)} optional={['kafka', 'mqtt', 'nats', 'pubsub'].includes(broker)} />
-      <StreamSettings form={form} set={set} maxBatch={broker === 'sqs' ? 10 : 100} />
+      <StreamSettings form={form} set={set} maxBatch={broker === 'sqs' ? 10 : 100} formats={['json', 'text', 'debezium']} />
     </>
   )
 }
@@ -493,26 +493,34 @@ function DatabaseFields({ form, set, secretNames }) {
   const { t } = useTranslation('workflows')
   const toggle = (operation) => set('operations', form.operations.includes(operation) ? form.operations.filter(x => x !== operation) : [...form.operations, operation])
 
+  const sqlServer = form.engine === 'sqlserver'
+
   return (
     <>
+      <Choice id="wftDbEngine" label={t('triggers.fields.dbEngine')} value={form.engine || 'postgres'} onChange={v => set('engine', v)} hint={t('triggers.fields.dbEngineHint')}
+        options={[['postgres', 'PostgreSQL'], ['sqlserver', t('triggers.fields.sqlServerCdc')]]} />
       <Secret id="wftDbSecret" label={t('triggers.fields.dbConnectionSecret')} value={form.connectionSecret} onChange={v => set('connectionSecret', v)}
-        secretNames={secretNames} hint={t('triggers.fields.dbConnectionSecretHint')} />
+        secretNames={secretNames} hint={t(sqlServer ? 'triggers.fields.sqlServerSecretHint' : 'triggers.fields.dbConnectionSecretHint')} />
       <div className="wft-field">
         <label className="wft-label" htmlFor="wftTables"><InfoTip text={t('triggers.fields.tablesHint')} />{t('triggers.fields.tables')}</label>
-        <textarea id="wftTables" className="form-input wft-code" rows={3} value={form.tables.join('\n')} onChange={e => set('tables', e.target.value.split('\n'))} placeholder={'public.orders\npublic.customers'} />
+        <textarea id="wftTables" className="form-input wft-code" rows={3} value={form.tables.join('\n')} onChange={e => set('tables', e.target.value.split('\n'))} placeholder={sqlServer ? 'dbo.orders\ndbo.customers' : 'public.orders\npublic.customers'} />
       </div>
       <span className="wft-label"><InfoTip text={t('triggers.fields.operationsHint')} />{t('triggers.fields.operations')}</span>
       <div className="wft-chips" role="group" aria-label={t('triggers.fields.operations')}>
-        {DB_OPERATIONS.map(operation => (
+        {DB_OPERATIONS.filter(operation => !sqlServer || operation !== 'truncate').map(operation => (
           <button key={operation} type="button" className={'wft-chip' + (form.operations.includes(operation) ? ' is-on' : '')} aria-pressed={form.operations.includes(operation)} onClick={() => toggle(operation)}>
             {t(`triggers.options.operations.${operation}`)}
           </button>
         ))}
       </div>
+      {sqlServer ? (
+        <Text id="wftPollSeconds" type="number" min={1} max={300} label={t('triggers.fields.pollSeconds')} value={form.pollSeconds} onChange={v => set('pollSeconds', v)} hint={t('triggers.fields.pollSecondsHint')} />
+      ) : (
       <div className="wft-row">
         <Text id="wftPublication" label={t('triggers.fields.publication')} value={form.publication} onChange={v => set('publication', v)} placeholder={t('triggers.fields.madeForYou')} hint={t('triggers.fields.publicationHint')} />
         <Text id="wftSlot" label={t('triggers.fields.slot')} value={form.slot} onChange={v => set('slot', v)} placeholder={t('triggers.fields.madeForYou')} hint={t('triggers.fields.slotHint')} />
       </div>
+      )}
       <StreamSettings form={form} set={set} bodyFormat={false} />
     </>
   )

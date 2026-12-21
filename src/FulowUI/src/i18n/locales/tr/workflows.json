@@ -630,7 +630,9 @@
       "pgName": "Publication ve slot adları harfle başlar; küçük harf, rakam ve _ içerir.",
       "wsUrl": "URL mutlak bir ws:// veya wss:// adresi olmalı.",
       "initialMessages": "En fazla 20 mesaj.",
-      "reconnect": "Beklemeler 1-300 ve 1-3600 saniye olmalı; en uzun bekleme ilkinden kısa olamaz."
+      "reconnect": "Beklemeler 1-300 ve 1-3600 saniye olmalı; en uzun bekleme ilkinden kısa olamaz.",
+      "sqlServerTruncate": "SQL Server CDC truncate işlemini kaydetmez.",
+      "pollSeconds": "Okuma aralığı 1 ile 300 arasında tam saniye olmalı."
     },
     "addTrigger": "Tetikleyici ekle",
     "introAll": "Tetikleyici bu iş akışının çalıştırmalarını başlatır: webhook çağrıldığında; diğer türler bir iş veya iş akışı bittiğinde, bir kontrol bir şey bulduğunda ya da bir e-posta, mesaj veya dosya geldiğinde. Olay, çalıştırmanın girdisidir.",
@@ -840,7 +842,14 @@
       "initialMessagesHint": "Her bağlantıdan sonra sırayla gönderilir, örneğin bir abonelik mesajı.",
       "reconnectMin": "İlk yeniden bağlanma beklemesi (sn)",
       "reconnectMax": "En uzun yeniden bağlanma beklemesi (sn)",
-      "reconnectHint": "Kopmadan sonra bekleme ilkinden en uzuna kadar ikiye katlanır."
+      "reconnectHint": "Kopmadan sonra bekleme ilkinden en uzuna kadar ikiye katlanır.",
+      "dbEngine": "Veritabanı",
+      "dbEngineHint": "PostgreSQL mantıksal replikasyon akışını okur. SQL Server (Azure SQL ve Managed Instance dahil) değişiklik yakalamayı (CDC) okur; bunu veritabanı ve her tablo için bir sysadmin açar.",
+      "sqlServerCdc": "SQL Server (değişiklik yakalama)",
+      "sqlServerSecretHint": "SQL Server bağlantı dizesini (Server=…;Database=…;User Id=…;Password=…) tutan proje sırrı. Tablolarda CDC açık olmalı; kullanıcının cdc şemasında SELECT yetkisi olmalı.",
+      "pollSeconds": "Okuma aralığı (saniye)",
+      "pollSecondsHint": "Değişiklik tablolarının ne sıklıkla okunacağı, 1-300 saniye.",
+      "bodyFormatHint": "JSON gövdeyi ayrıştırır, Metin olduğu gibi bırakır. Debezium, bir Debezium değişiklik olayını Veritabanı tetikleyicisindeki gibi operation, table, row ve oldRow alanlarına çevirir."
     },
     "options": {
       "security": {
@@ -872,7 +881,8 @@
       },
       "bodyFormat": {
         "json": "JSON",
-        "text": "Metin"
+        "text": "Metin",
+        "debezium": "Debezium değişiklik olayı"
       },
       "sasl": {
         "none": "Yok",

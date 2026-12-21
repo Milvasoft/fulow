@@ -93,6 +93,9 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
 
         switch (settings)
         {
+            case DatabaseTriggerConfig { IsSqlServer: true } sqlServer:
+                return await SqlServerChangeConsumer.CreateAsync(trigger, sqlServer, await secrets.GetAsync(trigger, sqlServer.ConnectionSecret, cancellationToken), allowPrivate, cancellationToken);
+
             case DatabaseTriggerConfig database:
                 return await PostgresChangeConsumer.CreateAsync(trigger, database, await secrets.GetAsync(trigger, database.ConnectionSecret, cancellationToken), allowPrivate, cancellationToken);
 
@@ -161,6 +164,19 @@ public sealed class QueueConsumerFactory(EventTriggerSecrets secrets, IOptions<E
 
         foreach (var (name, value) in message.Headers)
             headers[name] = value;
+
+        // A Debezium change reads like a change of Fulow's own database trigger, with the message's fields beside it.
+        if (config.BodyFormat == DebeziumChange.Format
+            && DebeziumChange.Read(message.Body == null ? null : Encoding.UTF8.GetString(message.Body)) is { } change)
+        {
+            change["messageId"] = message.Id;
+            change["headers"] = headers;
+            change["broker"] = config.SourceName;
+            change["queue"] = config.StreamName;
+            change["receivedAt"] = receivedAt;
+
+            return change;
+        }
 
         return new JsonObject
         {

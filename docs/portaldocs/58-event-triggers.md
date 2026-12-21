@@ -3,8 +3,8 @@ id: event-triggers
 title: "Event Triggers"
 sidebar_label: "Event Triggers"
 sidebar_position: 139.7
-description: "Start workflow runs from database changes (PostgreSQL CDC), message brokers (RabbitMQ, Kafka, SQS, Service Bus, MQTT, NATS, Redis Streams, Google Pub/Sub), WebSocket streams and files in SFTP, S3, Azure Blob or Google Cloud Storage."
-keywords: [fulow triggers, postgres cdc, logical replication trigger, mqtt trigger, nats jetstream, redis streams, google pub/sub, websocket trigger, azure blob trigger, gcs trigger, event driven workflow]
+description: "Start workflow runs from database changes (PostgreSQL CDC, SQL Server change data capture, Debezium), message brokers (RabbitMQ, Kafka, SQS, Service Bus, MQTT, NATS, Redis Streams, Google Pub/Sub), WebSocket streams and files in SFTP, S3, Azure Blob or Google Cloud Storage."
+keywords: [fulow triggers, postgres cdc, sql server cdc, change data capture, debezium, logical replication trigger, mqtt trigger, nats jetstream, redis streams, google pub/sub, websocket trigger, azure blob trigger, gcs trigger, event driven workflow]
 ---
 # Event Triggers
 
@@ -16,7 +16,7 @@ This page covers the kinds that read a stream or a store. Webhooks, flow, pollin
 |------|-------|
 | `Queue` (4) | A queue, topic or subscription of RabbitMQ, Kafka, Amazon SQS, Azure Service Bus, MQTT, NATS (core or JetStream), Redis Streams or Google Pub/Sub |
 | `File` (5) | An SFTP folder, an S3 compatible bucket, an Azure Blob container or a Google Cloud Storage bucket |
-| `Database` (9) | The logical replication stream of a PostgreSQL database |
+| `Database` (9) | The logical replication stream of a PostgreSQL database, or SQL Server change data capture |
 | `WebSocket` (10) | The messages a WebSocket server sends |
 
 ## Secrets
@@ -34,7 +34,7 @@ In files (Git sync, `fulow apply`) these names are written as `secret://name`. A
 | `mode` | `perMessage` | `perMessage` starts one run per message. `batch` starts one run for up to `batchSize` messages, with `{ messages: [...], count }` as input. |
 | `batchSize` | 10 | Messages read at a time, and the size of a batch. |
 | `maxConcurrentRuns` | 5 | Runs of the trigger that may be active at once. When the limit is reached the trigger stops reading, and the broker or database keeps the rest. |
-| `bodyFormat` | `json` | `json` parses the body, falling back to text; `text` keeps it as text; `base64` for binary bodies. Not used by `Database`. |
+| `bodyFormat` | `json` | `json` parses the body, falling back to text; `text` keeps it as text. `Queue` also takes `debezium` ([Debezium change events](#debezium-change-events)). Not used by `Database`. |
 
 A message is acknowledged only after its run was created. A message whose run could not be created is given back to the broker and comes again. A trigger runs on one Fulow instance at a time; when that instance stops, another one takes it over.
 
@@ -103,6 +103,73 @@ A slot makes PostgreSQL keep WAL until it is read. So:
 - Slots and publications you named yourself are never dropped.
 
 **Test** on the Triggers tab checks the connection, the `wal_level` and the slot, and tells whether the slot already exists and where it will go on.
+
+## Database Changes (SQL Server)
+
+With `"engine": "sqlserver"` a `Database` trigger reads SQL Server **change data capture** (SQL Server 2016 and later, Azure SQL Database, Azure SQL Managed Instance). The events have the same shape as PostgreSQL's, so a workflow does not care which database the change came from.
+
+```json
+{
+  "engine": "sqlserver",
+  "connectionSecret": "orders-mssql",
+  "tables": ["dbo.orders", "sales.invoices"],
+  "operations": ["insert", "update", "delete"],
+  "pollSeconds": 5
+}
+```
+
+| Setting | Meaning |
+|---------|---------|
+| `connectionSecret` | Name of a secret holding a SQL Server connection string (`Server=...;Database=...;User Id=...;Password=...;Encrypt=true`). |
+| `tables` | Up to 100 tables, `schema.table` or `table` (schema `dbo`). |
+| `operations` | Any of `insert`, `update`, `delete`. Change data capture does not record `truncate`. |
+| `pollSeconds` | How often the change tables are read, 1 to 300 seconds (default 5). |
+
+`publication` and `slot` are PostgreSQL settings and are refused here.
+
+### What the database needs
+
+The trigger turns nothing on: a sysadmin (`db_owner` on Azure SQL) does it once.
+
+```sql
+EXEC sys.sp_cdc_enable_db;
+EXEC sys.sp_cdc_enable_table @source_schema = N'dbo', @source_name = N'orders', @role_name = NULL;
+-- The trigger's user reads the change tables:
+GRANT SELECT ON SCHEMA::cdc TO fulow_cdc;
+```
+
+SQL Server Agent must run, since its capture job fills the change tables (Azure SQL Database runs it for you). With `@role_name` set, the user must also be in that role. A table whose capture is off is named in the trigger's error, with the line to run.
+
+### How it reads
+
+Every `pollSeconds` the trigger reads the changes up to the database's highest LSN with `cdc.fn_cdc_get_all_changes_<capture instance>` (the newest capture instance of each table), and hands them out in commit order. An update's before and after images become one `update` with `oldRow`; a delete's row is in `oldRow`. `lsn` and `commitLsn` are the change's LSN as `0x...` and `transactionId` is null.
+
+The watermark is the end of the last read whose changes all started runs. After a restart it goes on from there, and a read done twice starts no run twice. A new trigger starts at the current highest LSN: changes from then on. Changes older than the capture's retention (the cleanup job's, three days by default) are gone; a trigger turned off for longer goes on from the oldest change that is left.
+
+Nothing is held on the server for the trigger, so deleting or turning it off leaves nothing to clean up.
+
+## Debezium Change Events
+
+When the changes already flow through Kafka (or another broker) from a Debezium connector, a `Queue` trigger with `"bodyFormat": "debezium"` reads them into the same event a `Database` trigger gives:
+
+```json
+{
+  "operation": "update",
+  "snapshot": false,
+  "database": "shop",
+  "schema": "dbo",
+  "table": "orders",
+  "row": { "id": 42, "status": "paid" },
+  "oldRow": { "id": 42, "status": "new" },
+  "connector": "sqlserver",
+  "commitTime": "2026-12-16T09:30:00Z",
+  "source": { "...": "Debezium's source block" },
+  "messageId": "...", "headers": {}, "broker": "kafka", "queue": "shop.dbo.orders",
+  "receivedAt": "2026-12-16T09:30:00.120Z"
+}
+```
+
+Both message shapes are read, with the schema (`{ schema, payload }`) and without it. `op` `c` and `r` (snapshot reads, with `snapshot: true`) become `insert`, `u` `update`, `d` `delete` and `t` `truncate`. The empty message Debezium sends after a delete arrives as `operation: "tombstone"`: skip it with the trigger's condition, for example `input.operation != "tombstone"`. A message that is not a Debezium change keeps the ordinary `{ messageId, body, ... }` event.
 
 ## Message Brokers
 

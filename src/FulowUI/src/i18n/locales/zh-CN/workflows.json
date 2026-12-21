@@ -605,7 +605,9 @@
       "pgName": "发布和槽名称以小写字母开头，只能包含小写字母、数字和 _。",
       "wsUrl": "URL 必须是完整的 ws:// 或 wss:// 地址。",
       "initialMessages": "最多 20 条消息。",
-      "reconnect": "等待时间须为 1–300 秒和 1–3600 秒，且最长不短于首次。"
+      "reconnect": "等待时间须为 1–300 秒和 1–3600 秒，且最长不短于首次。",
+      "sqlServerTruncate": "SQL Server 变更数据捕获不记录 truncate。",
+      "pollSeconds": "读取间隔必须是 1 到 300 之间的整数秒。"
     },
     "addTrigger": "添加触发器",
     "introAll": "触发器启动此工作流的运行：Webhook 在被调用时；其他类型在作业或工作流结束、检查发现内容，或邮件、消息、文件到达时。事件即运行的输入。",
@@ -814,7 +816,14 @@
       "initialMessagesHint": "每次连接后按顺序发送，例如订阅消息。",
       "reconnectMin": "首次重连等待（秒）",
       "reconnectMax": "最长重连等待（秒）",
-      "reconnectHint": "断开后等待时间从首次翻倍至最长。"
+      "reconnectHint": "断开后等待时间从首次翻倍至最长。",
+      "dbEngine": "数据库",
+      "dbEngineHint": "PostgreSQL 读取其逻辑复制流。SQL Server (包括 Azure SQL 和托管实例) 读取变更数据捕获，需由 sysadmin 为数据库和每个表启用。",
+      "sqlServerCdc": "SQL Server (变更数据捕获)",
+      "sqlServerSecretHint": "包含 SQL Server 连接字符串 (Server=…;Database=…;User Id=…;Password=…) 的项目密钥。表必须启用 CDC；用户需要 cdc 架构的 SELECT 权限。",
+      "pollSeconds": "读取间隔 (秒)",
+      "pollSecondsHint": "读取变更表的频率，1 到 300 秒。",
+      "bodyFormatHint": "JSON 解析正文，文本保持原样。Debezium 将 Debezium 变更事件读取为 operation、table、row 和 oldRow，与数据库触发器相同。"
     },
     "options": {
       "security": {
@@ -846,7 +855,8 @@
       },
       "bodyFormat": {
         "json": "JSON",
-        "text": "文本"
+        "text": "文本",
+        "debezium": "Debezium 变更事件"
       },
       "sasl": {
         "none": "无",

@@ -630,7 +630,9 @@
       "pgName": "Publication and slot names use lower-case letters, digits and _, starting with a letter.",
       "wsUrl": "The URL must be an absolute ws:// or wss:// address.",
       "initialMessages": "At most 20 messages.",
-      "reconnect": "Waits must be 1 to 300 and 1 to 3600 seconds, the longest not shorter than the first."
+      "reconnect": "Waits must be 1 to 300 and 1 to 3600 seconds, the longest not shorter than the first.",
+      "sqlServerTruncate": "SQL Server change data capture does not record truncate.",
+      "pollSeconds": "Read every must be a whole number of seconds from 1 to 300."
     },
     "addTrigger": "Add trigger",
     "introAll": "A trigger starts runs of this workflow: a webhook when it is called; the other kinds when a job or workflow ends, a check finds something, or a mail, a message or a file arrives. The event is the input of the run.",
@@ -840,7 +842,14 @@
       "initialMessagesHint": "Sent in order after every connect, such as a subscribe message.",
       "reconnectMin": "First reconnect wait (s)",
       "reconnectMax": "Longest reconnect wait (s)",
-      "reconnectHint": "After a drop the wait doubles from the first to the longest."
+      "reconnectHint": "After a drop the wait doubles from the first to the longest.",
+      "dbEngine": "Database",
+      "dbEngineHint": "PostgreSQL reads its logical replication stream. SQL Server (also Azure SQL and Managed Instance) reads change data capture, which a sysadmin turns on for the database and each table.",
+      "sqlServerCdc": "SQL Server (change data capture)",
+      "sqlServerSecretHint": "A project secret with the SQL Server connection string (Server=…;Database=…;User Id=…;Password=…). Change data capture must be on for the tables; the user needs SELECT on the cdc schema.",
+      "pollSeconds": "Read every (seconds)",
+      "pollSecondsHint": "How often the change tables are read, 1 to 300 seconds.",
+      "bodyFormatHint": "JSON parses the body, Text keeps it as it is. Debezium reads a Debezium change event into operation, table, row and oldRow, like the Database trigger gives."
     },
     "options": {
       "security": {
@@ -872,7 +881,8 @@
       },
       "bodyFormat": {
         "json": "JSON",
-        "text": "Text"
+        "text": "Text",
+        "debezium": "Debezium change event"
       },
       "sasl": {
         "none": "None",

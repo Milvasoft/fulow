@@ -9367,6 +9367,87 @@
             Azure Service Bus: messages are locked when received, completed once their run is created and abandoned when given back.
             </summary>
         </member>
+        <member name="T:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer">
+            <summary>
+            Reads the changes of the tables of a <see cref="T:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.DatabaseTriggerConfig"/> from SQL Server change data capture and hands
+            them out as messages, in the shape the PostgreSQL trigger gives.
+            </summary>
+            <remarks>
+            <para>Change data capture must be on for the database and the tables (<c>sys.sp_cdc_enable_db</c>,
+            <c>sys.sp_cdc_enable_table</c>); the trigger turns nothing on. Each table is read through its newest capture
+            instance with <c>cdc.fn_cdc_get_all_changes_*</c>, every <see cref="P:Fulow.Application.Features.Workflows.WorkflowTriggers.Events.DatabaseTriggerConfig.PollSeconds"/> seconds.</para>
+            <para>A read takes the changes up to the database's highest LSN at that moment, a window. The next window starts once
+            every change of this one was acknowledged, and the position (the trigger's watermark) is the end of the last window
+            whose changes were all acknowledged, so a restart goes on after it. A trigger without a watermark starts at the
+            current highest LSN: changes from then on. A watermark older than what change data capture still keeps (its cleanup
+            job removes old changes) goes on from the oldest change that is left.</para>
+            <para>Ids are <c>startLsn:seqval:operation</c>, so a window read again after a restart starts no second run.</para>
+            </remarks>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.Position">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.CreateAsync(Fulow.Domain.WorkflowTrigger,Fulow.Application.Features.Workflows.WorkflowTriggers.Events.DatabaseTriggerConfig,System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            Checks that the database can be reached and has change data capture on. Nothing is read yet.
+            </summary>
+            <exception cref="T:Fulow.Infrastructure.Services.Triggers.EventTriggerException">It cannot, or change data capture is off.</exception>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.CheckConnectionStringAsync(System.String,System.Boolean,System.Threading.CancellationToken)">
+            <summary>
+            The connection string with Fulow's application name, once its host was checked.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.HostOfDataSource(System.String)">
+            <summary>
+            The host of a SQL Server data source: <c>tcp:host,1433</c>, <c>host\instance</c> and <c>host,port</c> give host.
+            </summary>
+        </member>
+        <member name="F:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.CdcOffMessage">
+            <summary>
+            What to run when change data capture is off for the database.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.ReadInstancesAsync(Microsoft.Data.SqlClient.SqlConnection,System.Threading.CancellationToken)">
+            <summary>
+            The newest capture instance of every table; fails naming the tables without one.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.ReceiveAsync(System.Int32,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.Build(System.Collections.Generic.List{System.ValueTuple{System.Byte[],System.Byte[],System.Int32,System.Text.Json.Nodes.JsonObject,System.Nullable{System.DateTime},System.String,System.String}})">
+            <summary>
+            The messages of the changes of a window, in commit order. An update's before (3) and after (4) rows become one
+            change with its old row.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.Convert(System.Object)">
+            <summary>
+            The JSON value of a column: numbers, booleans and dates keep their type, binary is base64, the rest is text.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.FormatLsn(System.Byte[])">
+            <summary>An LSN as SQL Server writes it: 0x and 20 hex digits.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.TryParseLsn(System.String,System.Byte[]@)">
+            <summary>Reads an LSN written by <see cref="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.FormatLsn(System.Byte[])"/>.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.Increment(System.Byte[])">
+            <summary>The next LSN: the bytes as one big-endian number, plus one.</summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.AckAsync(Fulow.Infrastructure.Services.Triggers.Sources.QueueMessage,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.NackAsync(Fulow.Infrastructure.Services.Triggers.Sources.QueueMessage,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.DescribeAsync(System.Int32,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Triggers.Sources.SqlServerChangeConsumer.DisposeAsync">
+            <inheritdoc/>
+        </member>
         <member name="T:Fulow.Infrastructure.Services.Triggers.Sources.MqttConsumer">
             <summary>
             MQTT (3.1.1 and 5, MQTTnet): a persistent session under the trigger's client id, so messages of QoS 1 and 2 that

@@ -655,7 +655,9 @@
       "pgName": "Les noms de publication et de slot utilisent minuscules, chiffres et _, et commencent par une lettre.",
       "wsUrl": "L'URL doit être une adresse ws:// ou wss:// absolue.",
       "initialMessages": "20 messages au plus.",
-      "reconnect": "Les attentes doivent être de 1 à 300 et 1 à 3600 secondes, la plus longue pas plus courte que la première."
+      "reconnect": "Les attentes doivent être de 1 à 300 et 1 à 3600 secondes, la plus longue pas plus courte que la première.",
+      "sqlServerTruncate": "La capture des données modifiées de SQL Server n'enregistre pas truncate.",
+      "pollSeconds": "L'intervalle de lecture doit être un nombre entier de secondes entre 1 et 300."
     },
     "addTrigger": "Ajouter un déclencheur",
     "introAll": "Un déclencheur démarre des exécutions de ce workflow : un webhook quand il est appelé ; les autres types quand un job ou un workflow se termine, qu'une vérification trouve quelque chose, ou qu'un e-mail, un message ou un fichier arrive. L'événement est l'entrée de l'exécution.",
@@ -866,7 +868,14 @@
       "initialMessagesHint": "Envoyés dans l'ordre après chaque connexion, comme un message d'abonnement.",
       "reconnectMin": "Première attente avant reconnexion (s)",
       "reconnectMax": "Attente la plus longue (s)",
-      "reconnectHint": "Après une coupure, l'attente double de la première à la plus longue."
+      "reconnectHint": "Après une coupure, l'attente double de la première à la plus longue.",
+      "dbEngine": "Base de données",
+      "dbEngineHint": "PostgreSQL lit son flux de réplication logique. SQL Server (aussi Azure SQL et Managed Instance) lit la capture des données modifiées, qu'un sysadmin active pour la base et chaque table.",
+      "sqlServerCdc": "SQL Server (capture des données modifiées)",
+      "sqlServerSecretHint": "Un secret du projet avec la chaîne de connexion SQL Server (Server=…;Database=…;User Id=…;Password=…). La capture doit être active sur les tables ; l'utilisateur doit avoir SELECT sur le schéma cdc.",
+      "pollSeconds": "Lire toutes les (secondes)",
+      "pollSecondsHint": "Fréquence de lecture des tables de modifications, de 1 à 300 secondes.",
+      "bodyFormatHint": "JSON analyse le corps, Texte le garde tel quel. Debezium lit un événement de modification Debezium en operation, table, row et oldRow, comme le déclencheur Base de données."
     },
     "options": {
       "security": {
@@ -898,7 +907,8 @@
       },
       "bodyFormat": {
         "json": "JSON",
-        "text": "Texte"
+        "text": "Texte",
+        "debezium": "Événement de modification Debezium"
       },
       "sasl": {
         "none": "Aucun",

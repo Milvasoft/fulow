@@ -24,7 +24,8 @@ public sealed class EventTriggerResources(EventTriggerSecrets secrets, IOptions<
         {
             var config = EventTriggerConfig.Read<DatabaseTriggerConfig>(trigger.Config);
 
-            if (config.Slot != null && config.Publication != null)
+            // SQL Server change data capture is the database's own; the trigger made nothing there.
+            if (config.IsSqlServer || (config.Slot != null && config.Publication != null))
                 return null;
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

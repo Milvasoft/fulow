@@ -41,7 +41,7 @@ Waiting nodes do not hold a worker.
 | Email | New mail (IMAP) |
 | Queue | RabbitMQ, Kafka, SQS, Service Bus, MQTT, NATS, Redis Streams, Pub/Sub |
 | File | New files on SFTP, S3, Azure Blob, Google Cloud Storage |
-| Database | Row changes in PostgreSQL (CDC) |
+| Database | Row changes in PostgreSQL (logical replication) or SQL Server (change data capture); Debezium messages via a Queue trigger with bodyFormat debezium |
 | WebSocket | Messages of a stream |
 
 By hand: `trigger_workflow`. Pages: `event-triggers`, `workflow-endpoints`, `forms-and-chat`, `connectors`.

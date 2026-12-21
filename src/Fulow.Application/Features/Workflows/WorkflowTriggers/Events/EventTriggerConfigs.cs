@@ -865,7 +865,7 @@ public sealed partial class QueueTriggerConfig : EventTriggerConfig, IStreamTrig
             GroupId = null;
 
         Mode = OneOf(Mode ?? "perMessage", "mode", errors, "perMessage", "batch");
-        BodyFormat = OneOf(BodyFormat ?? "json", "bodyFormat", errors, "json", "text");
+        BodyFormat = OneOf(BodyFormat ?? "json", "bodyFormat", errors, "json", "text", DebeziumChange.Format);
         CheckRange(BatchSize, 1, Broker == "sqs" ? 10 : 100, "batchSize", errors);
         CheckRange(MaxConcurrentRuns, 1, 100, "maxConcurrentRuns", errors);
     }
@@ -914,10 +914,23 @@ public sealed partial class DatabaseTriggerConfig : EventTriggerConfig, IStreamT
     /// <summary>The operations.</summary>
     public static readonly string[] AllOperations = ["insert", "update", "delete", "truncate"];
 
-    /// <summary>Only <c>postgres</c> for now.</summary>
+    /// <summary>The engines: PostgreSQL logical replication, or SQL Server change data capture.</summary>
+    public static readonly string[] Engines = ["postgres", "sqlserver"];
+
+    /// <summary><c>postgres</c> (logical replication) or <c>sqlserver</c> (change data capture).</summary>
     public string Engine { get; set; } = "postgres";
 
-    /// <summary>Secret of the project with the connection string (<c>Host=…;Database=…;Username=…;Password=…</c>).</summary>
+    /// <summary>
+    /// SQL Server: seconds between two reads of the change tables, 1 to 300. Default 5.
+    /// </summary>
+    public int PollSeconds { get; set; } = 5;
+
+    /// <summary>Whether the engine is SQL Server.</summary>
+    [JsonIgnore]
+    public bool IsSqlServer => Engine == "sqlserver";
+
+    /// <summary>Secret of the project with the connection string (<c>Host=…;Database=…;Username=…;Password=…</c>, or
+    /// <c>Server=…;Database=…;User Id=…;Password=…</c> for SQL Server).</summary>
     [Milvasoft.Interception.Interceptors.Logging.LogMasked]
     public string ConnectionSecret { get; set; }
 
@@ -974,7 +987,7 @@ public sealed partial class DatabaseTriggerConfig : EventTriggerConfig, IStreamT
     {
         base.Validate(errors);
 
-        Engine = OneOf(Engine ?? "postgres", "engine", errors, "postgres");
+        Engine = OneOf(Engine ?? "postgres", "engine", errors, Engines);
         ConnectionSecret = SecretName(ConnectionSecret);
         Publication = Trim(Publication)?.ToLowerInvariant();
         Slot = Trim(Slot)?.ToLowerInvariant();
@@ -1015,6 +1028,17 @@ public sealed partial class DatabaseTriggerConfig : EventTriggerConfig, IStreamT
 
         Operations = operations;
 
+        if (IsSqlServer)
+        {
+            if (operations.Contains("truncate"))
+                errors.Add("operations: SQL Server change data capture does not record truncate.");
+
+            if (Publication != null || Slot != null)
+                errors.Add("publication, slot: Only PostgreSQL has them; SQL Server reads the capture instance of each table.");
+
+            CheckRange(PollSeconds, 1, 300, "pollSeconds", errors);
+        }
+
         if (Publication != null && !Identifier().IsMatch(Publication))
             errors.Add("publication: Use lower-case letters, digits and _, starting with a letter.");
 
@@ -1027,13 +1051,14 @@ public sealed partial class DatabaseTriggerConfig : EventTriggerConfig, IStreamT
     }
 
     /// <summary>
-    /// The schema and name of a table as written in the settings (the schema is public when it is not written).
+    /// The schema and name of a table as written in the settings (the schema is <paramref name="defaultSchema"/>, public
+    /// on PostgreSQL and dbo on SQL Server, when it is not written).
     /// </summary>
-    public static (string Schema, string Name) SplitTable(string table)
+    public static (string Schema, string Name) SplitTable(string table, string defaultSchema = "public")
     {
         var dot = table.IndexOf('.');
 
-        return dot < 0 ? ("public", table) : (table[..dot], table[(dot + 1)..]);
+        return dot < 0 ? (defaultSchema, table) : (table[..dot], table[(dot + 1)..]);
     }
 
     [GeneratedRegex(@"^([A-Za-z_][A-Za-z0-9_$]{0,62}\.)?[A-Za-z_][A-Za-z0-9_$]{0,62}$")]

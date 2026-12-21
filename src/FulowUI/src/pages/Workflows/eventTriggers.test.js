@@ -260,3 +260,23 @@ describe('a websocket trigger', () => {
     expect(back.initialMessages).toEqual(['hi'])
   })
 })
+
+describe('SQL Server change triggers', () => {
+  const form = (changes) => ({ ...defaultEventForm('Database'), name: 'orders', connectionSecret: 'dwh', tables: ['dbo.orders'], engine: 'sqlserver', ...changes })
+
+  it('sends the engine and the poll interval, and no publication or slot', () => {
+    const { value } = eventTriggerPayload(form({ publication: 'x' }))
+
+    expect(value.config).toMatchObject({ engine: 'sqlserver', pollSeconds: 5, tables: ['dbo.orders'] })
+    expect(value.config.publication).toBeUndefined()
+  })
+
+  it('refuses truncate and a bad interval', () => {
+    expect(eventTriggerPayload(form({ operations: ['truncate'] })).error).toBeTruthy()
+    expect(eventTriggerPayload(form({ pollSeconds: '0' })).error).toBeTruthy()
+  })
+
+  it('reads the engine back', () => {
+    expect(eventFormFromTrigger({ kind: 'Database', config: { engine: 'sqlserver', pollSeconds: 30, tables: ['orders'] } })).toMatchObject({ engine: 'sqlserver', pollSeconds: '30' })
+  })
+})

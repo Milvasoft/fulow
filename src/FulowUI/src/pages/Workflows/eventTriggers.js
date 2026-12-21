@@ -53,7 +53,7 @@ const DEFAULTS = {
     intervalSeconds: '60', maxFilesPerCheck: '50', afterProcessing: 'none', moveTo: '',
   },
   Database: {
-    engine: 'postgres', connectionSecret: '', tables: [], operations: [], publication: '', slot: '',
+    engine: 'postgres', connectionSecret: '', tables: [], operations: [], publication: '', slot: '', pollSeconds: '5',
     mode: 'perMessage', batchSize: '10', maxConcurrentRuns: '5',
   },
   WebSocket: {
@@ -476,7 +476,14 @@ export function eventConfigFromForm(form) {
       if (!tables.length) return fail('tables')
       if (tables.length > 100) return fail('tablesMax')
       if (tables.some(x => !TABLE_NAME.test(x))) return fail('tableName')
-      if ([form.publication, form.slot].some(n => n?.trim() && !PG_IDENTIFIER.test(n.trim()))) return fail('pgName')
+      const sqlServer = form.engine === 'sqlserver'
+
+      if (!sqlServer && [form.publication, form.slot].some(n => n?.trim() && !PG_IDENTIFIER.test(n.trim()))) return fail('pgName')
+      if (sqlServer && form.operations?.includes('truncate')) return fail('sqlServerTruncate')
+
+      const pollSeconds = sqlServer ? readInt(form.pollSeconds, 1, 300) : undefined
+
+      if (sqlServer && pollSeconds === undefined) return fail('pollSeconds')
 
       const stream = streamSettings(form)
 
@@ -485,12 +492,13 @@ export function eventConfigFromForm(form) {
       return {
         value: compact({
           ...common,
-          engine: 'postgres',
+          engine: sqlServer ? 'sqlserver' : 'postgres',
           connectionSecret: form.connectionSecret.trim(),
           tables,
           operations: form.operations?.length ? [...form.operations] : null,
-          publication: blankToNull(form.publication),
-          slot: blankToNull(form.slot),
+          publication: sqlServer ? null : blankToNull(form.publication),
+          slot: sqlServer ? null : blankToNull(form.slot),
+          pollSeconds,
           ...stream.value,
         }),
       }

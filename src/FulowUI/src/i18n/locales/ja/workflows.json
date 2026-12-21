@@ -605,7 +605,9 @@
       "pgName": "パブリケーション名とスロット名は英小文字で始まり、英小文字・数字・_ を使います。",
       "wsUrl": "URL は ws:// または wss:// の絶対アドレスにしてください。",
       "initialMessages": "メッセージは 20 個までです。",
-      "reconnect": "待機は 1〜300 秒と 1〜3600 秒で、最長は最初より短くできません。"
+      "reconnect": "待機は 1〜300 秒と 1〜3600 秒で、最長は最初より短くできません。",
+      "sqlServerTruncate": "SQL Server の変更データキャプチャは truncate を記録しません。",
+      "pollSeconds": "読み取り間隔は 1〜300 の整数秒にしてください。"
     },
     "addTrigger": "トリガーを追加",
     "introAll": "トリガーはこのワークフローの実行を開始します。Webhook は呼び出されたとき、その他の種類はジョブやワークフローが終了したとき、チェックで何かが見つかったとき、またはメール・メッセージ・ファイルが届いたときです。イベントが実行の入力になります。",
@@ -814,7 +816,14 @@
       "initialMessagesHint": "接続のたびに順に送ります（購読メッセージなど）。",
       "reconnectMin": "最初の再接続待機（秒）",
       "reconnectMax": "最長の再接続待機（秒）",
-      "reconnectHint": "切断後、待機は最初から最長まで倍になります。"
+      "reconnectHint": "切断後、待機は最初から最長まで倍になります。",
+      "dbEngine": "データベース",
+      "dbEngineHint": "PostgreSQL は論理レプリケーションのストリームを読みます。SQL Server (Azure SQL、Managed Instance を含む) は変更データキャプチャを読みます。データベースと各テーブルで sysadmin が有効にします。",
+      "sqlServerCdc": "SQL Server (変更データキャプチャ)",
+      "sqlServerSecretHint": "SQL Server の接続文字列 (Server=…;Database=…;User Id=…;Password=…) を持つプロジェクトのシークレット。テーブルで CDC が有効で、ユーザーに cdc スキーマの SELECT 権限が必要です。",
+      "pollSeconds": "読み取り間隔 (秒)",
+      "pollSecondsHint": "変更テーブルを読む間隔 (1〜300 秒)。",
+      "bodyFormatHint": "JSON は本文を解析し、テキストはそのまま保持します。Debezium は Debezium の変更イベントを、データベーストリガーと同じ operation、table、row、oldRow に読み替えます。"
     },
     "options": {
       "security": {
@@ -846,7 +855,8 @@
       },
       "bodyFormat": {
         "json": "JSON",
-        "text": "テキスト"
+        "text": "テキスト",
+        "debezium": "Debezium 変更イベント"
       },
       "sasl": {
         "none": "なし",
