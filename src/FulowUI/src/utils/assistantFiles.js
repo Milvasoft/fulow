@@ -13,7 +13,10 @@ export const isPdf = (type) => (type || '').toLowerCase() === 'application/pdf'
 /** The largest file of a kind, in bytes. */
 export const limitFor = (type) => (isImage(type) ? 5 * MB : isPdf(type) ? 10 * MB : 200 * 1024)
 
-export const formatSize = (bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
+/** The url when it is a local object url (URL.createObjectURL), otherwise null: a thumbnail never loads anything else. */
+export const safeObjectUrl = (url) => (typeof url === 'string' && url.startsWith('blob:') ? url : null)
+
+export const formatSize =(bytes) => (bytes >= MB ? `${(bytes / MB).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
 /** The file's content, base64, as the server takes it. */
 export const toBase64 = (file) => new Promise((resolve, reject) => {

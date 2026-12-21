@@ -126,6 +126,11 @@ public class ExceptionMiddleware(RequestDelegate next, ILoggerFactory loggerFact
         }
     }
 
+    /// <summary>
+    /// The request value without line breaks, so that it cannot start a forged entry in a plain-text log.
+    /// </summary>
+    private static string ForLog(string value) => value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
+
     private void LogExceptionWithRequest(HttpContext context, Exception ex)
     {
         if (!_logger.IsEnabled(LogLevel.Error))
@@ -139,16 +144,16 @@ public class ExceptionMiddleware(RequestDelegate next, ILoggerFactory loggerFact
 
         var requestInfo = new RequestInfo
         {
-            Method = context.Request.Method,
-            Headers = _loggedHeaders.Where(context.Request.Headers.ContainsKey).ToDictionary(header => header, header => context.Request.Headers[header].ToString()),
+            Method = ForLog(context.Request.Method),
+            Headers = _loggedHeaders.Where(context.Request.Headers.ContainsKey).ToDictionary(header => header, header => ForLog(context.Request.Headers[header].ToString())),
             ContentLength = context.Request.ContentLength ?? 0,
-            AbsoluteUri = string.Concat(context.Request.Scheme,
+            AbsoluteUri = ForLog(string.Concat(context.Request.Scheme,
                                     GlobalConstant.UrlStartSegment,
                                     context.Request.Host.ToUriComponent(),
                                     context.Request.PathBase.ToUriComponent(),
                                     path.ToUriComponent(),
-                                    queryString),
-            QueryString = queryString
+                                    queryString)),
+            QueryString = ForLog(queryString)
         };
 
         _logger.LogError(LogTemplate.ExceptionWithRequest,
@@ -156,8 +161,8 @@ public class ExceptionMiddleware(RequestDelegate next, ILoggerFactory loggerFact
                          ActivityHelper.Id,
                          LogLevel.Information.ToString(),
                          DateTimeOffset.UtcNow,
-                         context.Request.Method,
-                         path,
+                         requestInfo.Method,
+                         ForLog(path.ToString()),
                          requestInfo,
                          User.GetCurrentUser(context.RequestServices.GetService<IServiceProvider>()),
                          ex.ToJson());

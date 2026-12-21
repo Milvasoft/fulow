@@ -4670,6 +4670,11 @@
             <param name="exceptionObject"></param>
             <returns></returns>
         </member>
+        <member name="M:Fulow.Api.Middlewares.ExceptionMiddleware.ForLog(System.String)">
+            <summary>
+            The request value without line breaks, so that it cannot start a forged entry in a plain-text log.
+            </summary>
+        </member>
         <member name="T:Fulow.Api.Middlewares.ProjectGuardMiddleware">
             <summary>
             Runs between authentication and authorization. Makes sure every request has a project resolution in

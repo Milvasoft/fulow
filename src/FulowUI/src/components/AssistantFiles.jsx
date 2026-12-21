@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
 import assistantService from '../services/assistantService'
-import { formatSize, isImage, isPdf } from '../utils/assistantFiles'
+import { formatSize, isImage, isPdf, safeObjectUrl } from '../utils/assistantFiles'
 
 /** An image of the conversation: the local copy while it is new, read from the server once it is stored. */
 function Thumb({ file, conversationId }) {
@@ -28,11 +28,13 @@ function Thumb({ file, conversationId }) {
     }
   }, [file.url, file.id, conversationId])
 
-  if (!url) return <span className="as-file-thumb is-loading" aria-hidden="true" />
+  const safeUrl = safeObjectUrl(url)
+
+  if (!safeUrl) return <span className="as-file-thumb is-loading" aria-hidden="true" />
 
   return (
-    <a className="as-file-thumb" href={url} target="_blank" rel="noreferrer" title={file.name}>
-      <img src={url} alt={file.name} />
+    <a className="as-file-thumb" href={safeUrl} target="_blank" rel="noreferrer" title={file.name}>
+      <img src={safeUrl} alt={file.name} />
     </a>
   )
 }

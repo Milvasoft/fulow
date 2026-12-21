@@ -62,7 +62,7 @@ public class FulowLogger(ILoggerFactory loggerFactory) : IMilvaLogger
     public void Log(LogLevel severity, string messageTemplate, params object[] args)
     {
         if (_logger.IsEnabled(severity))
-            _logger.Log(severity, messageTemplate, args);
+            _logger.Log(severity, ForLog(messageTemplate), ForLog(args));
     }
 
     /// <summary>
@@ -88,7 +88,28 @@ public class FulowLogger(ILoggerFactory loggerFactory) : IMilvaLogger
     public void Log(LogLevel severity, Exception ex, string messageTemplate, params object[] args)
     {
         if (_logger.IsEnabled(severity))
-            _logger.Log(severity, ex, messageTemplate, args);
+            _logger.Log(severity, ex, ForLog(messageTemplate), ForLog(args));
+    }
+
+    /// <summary>
+    /// The text without line breaks, so that a value from a job or a request cannot start a forged entry in a plain-text log.
+    /// </summary>
+    private static string ForLog(string value) => value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
+
+    /// <summary>
+    /// The arguments with the line breaks taken out of the strings among them; other values are bound as they are.
+    /// </summary>
+    private static object[] ForLog(object[] args)
+    {
+        if (args is null)
+            return args;
+
+        var cleaned = new object[args.Length];
+
+        for (var i = 0; i < args.Length; i++)
+            cleaned[i] = args[i] is string text ? ForLog(text) : args[i];
+
+        return cleaned;
     }
 
     /// <inheritdoc/>

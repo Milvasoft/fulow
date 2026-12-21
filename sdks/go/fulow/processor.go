@@ -608,7 +608,7 @@ func (p *processor) retry(d delivery, consumer *resolvedJob, run *jobRun, delay 
 	err := p.pub.publish(ctx, "", consumer.queue, d.body, publishOptions{
 		persistent:    true,
 		correlationID: run.occurrenceID,
-		headers:       map[string]any{"CorrelationId": run.occurrenceID, "x-retry-count": int32(run.retryCount + 1), "MaxRetries": int32(maxRetries)},
+		headers:       map[string]any{"CorrelationId": run.occurrenceID, "x-retry-count": toInt32(run.retryCount + 1), "MaxRetries": toInt32(maxRetries)},
 	})
 
 	if err != nil {
@@ -700,7 +700,7 @@ func (p *processor) deadLetter(d delivery, run *jobRun, exception string, retryC
 		persistent:    true,
 		correlationID: run.occurrenceID,
 		key:           run.occurrenceID,
-		headers:       map[string]any{"CorrelationId": run.occurrenceID, "x-retry-count": int32(retryCount), "MaxRetries": int32(maxRetries)},
+		headers:       map[string]any{"CorrelationId": run.occurrenceID, "x-retry-count": toInt32(retryCount), "MaxRetries": toInt32(maxRetries)},
 	})
 
 	if err != nil {
@@ -865,6 +865,11 @@ func headerString(value any) string {
 }
 
 // parseRetryCount reads x-retry-count in the encodings brokers and clients use.
+// toInt32 narrows n to an int32 header value, holding it to the int32 range instead of wrapping around.
+func toInt32(n int) int32 {
+	return int32(min(max(n, math.MinInt32), math.MaxInt32))
+}
+
 func parseRetryCount(headers map[string]any) int {
 	switch v := headers["x-retry-count"].(type) {
 	case int8:
@@ -889,8 +894,8 @@ func parseRetryCount(headers map[string]any) int {
 			return max(0, int(int32(binary.LittleEndian.Uint32(v))))
 		}
 	case string:
-		if n, err := strconv.Atoi(v); err == nil {
-			return max(0, n)
+		if n, err := strconv.ParseInt(v, 10, 32); err == nil {
+			return max(0, int(n))
 		}
 	}
 

@@ -374,11 +374,21 @@ function resolveHttp(http: Partial<HttpOptions>): ResolvedHttpOptions {
     throw new Error(`http.leaseWaitSeconds must be between 0 and 30 but was ${leaseWaitSeconds}.`);
 
   return {
-    baseUrl: http.baseUrl!.trim().replace(/\/+$/, ''),
+    baseUrl: trimTrailingSlashes(http.baseUrl!.trim()),
     apiKey: http.apiKey.trim(),
     requestTimeoutSeconds,
     leaseWaitSeconds: Math.min(30, leaseWaitSeconds),
   };
+}
+
+/** The value without its trailing slashes; a loop, so a long run of slashes costs linear time. */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+
+  while (end > 0 && value.charCodeAt(end - 1) === 47 /* '/' */)
+    end--;
+
+  return value.slice(0, end);
 }
 
 const TopicPrefixPattern = /^[A-Za-z0-9._-]*$/;

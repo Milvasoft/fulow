@@ -170,7 +170,7 @@ public class AssistantTourService(FulowDbContext db,
 
         _started.TryRemove(request.TourId, out _);
 
-        logger.LogInformation("Tour {Tour} ({Mode}) ended: {Outcome}, goal reached {Reached}, {Steps} steps", request.TourId, mode, request.Outcome, request.GoalReached, request.Steps);
+        logger.LogInformation("Tour {Tour} ({Mode}) ended: {Outcome}, goal reached {Reached}, {Steps} steps", request.TourId, mode, request.Outcome?.Replace("\r", string.Empty).Replace("\n", string.Empty), request.GoalReached, request.Steps);
     }
 
     /// <inheritdoc/>
