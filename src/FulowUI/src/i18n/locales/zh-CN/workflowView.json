@@ -82,7 +82,6 @@
       "label": "输出显示方式",
       "table": "表格",
       "list": "列表",
-      "rows_one": "{{count}} 行",
       "rows_other": "{{count}} 行",
       "someRows": "共 {{count}} 行，显示前 {{shown}} 行；CSV 包含全部。"
     }

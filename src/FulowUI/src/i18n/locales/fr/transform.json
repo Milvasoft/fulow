@@ -132,10 +132,13 @@
       "passed": "Tous les contrôles ont réussi",
       "failed_one": "{{count}} contrôle a échoué",
       "failed_other": "{{count}} contrôles ont échoué",
+      "failed_many": "{{count}} contrôles ont échoué",
       "rows_one": "{{count}} ligne",
       "rows_other": "{{count}} lignes",
+      "rows_many": "{{count}} lignes",
       "warnings_one": "{{count}} avertissement",
-      "warnings_other": "{{count}} avertissements"
+      "warnings_other": "{{count}} avertissements",
+      "warnings_many": "{{count}} avertissements"
     }
   }
 }

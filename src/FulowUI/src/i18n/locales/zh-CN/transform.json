@@ -130,11 +130,8 @@
     },
     "report": {
       "passed": "所有检查均通过",
-      "failed_one": "{{count}} 项检查失败",
       "failed_other": "{{count}} 项检查失败",
-      "rows_one": "{{count}} 行",
       "rows_other": "{{count}} 行",
-      "warnings_one": "{{count}} 个警告",
       "warnings_other": "{{count}} 个警告"
     }
   }

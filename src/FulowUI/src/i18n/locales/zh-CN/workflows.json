@@ -1092,7 +1092,6 @@
     "stopOnFailure": "首次失败即停止",
     "preview": "预览",
     "start": "开始回填",
-    "previewCount_one": "{{formatted}} 个时间点",
     "previewCount_other": "{{formatted}} 个时间点",
     "previewMore": "…还有 {{count}} 个",
     "failed": "无法开始回填。",
@@ -1129,7 +1128,6 @@
     },
     "confirm": {
       "cancel": "回填将停止，其活动运行将被取消。已结束的运行保留。",
-      "retryFailed_one": "失败的时间点将重新运行。",
       "retryFailed_other": "{{count}} 个失败的时间点将重新运行。"
     }
   }

@@ -1092,7 +1092,6 @@
     "stopOnFailure": "最初の失敗で停止",
     "preview": "プレビュー",
     "start": "バックフィルを開始",
-    "previewCount_one": "{{formatted}} スロット",
     "previewCount_other": "{{formatted}} スロット",
     "previewMore": "…ほか {{count}} 件",
     "failed": "バックフィルを開始できませんでした。",
@@ -1129,7 +1128,6 @@
     },
     "confirm": {
       "cancel": "バックフィルを停止し、実行中の実行をキャンセルします。終了した実行は残ります。",
-      "retryFailed_one": "失敗したスロットを再実行します。",
       "retryFailed_other": "失敗した {{count}} 件のスロットを再実行します。"
     }
   }

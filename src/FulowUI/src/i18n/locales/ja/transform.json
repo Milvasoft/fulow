@@ -130,11 +130,8 @@
     },
     "report": {
       "passed": "すべてのチェックに合格",
-      "failed_one": "{{count}} 件のチェックが失敗",
       "failed_other": "{{count}} 件のチェックが失敗",
-      "rows_one": "{{count}} 行",
       "rows_other": "{{count}} 行",
-      "warnings_one": "警告 {{count}} 件",
       "warnings_other": "警告 {{count}} 件"
     }
   }

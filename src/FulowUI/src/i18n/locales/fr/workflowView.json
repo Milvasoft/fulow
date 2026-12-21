@@ -100,6 +100,7 @@
       "list": "Liste",
       "rows_one": "{{count}} ligne",
       "rows_other": "{{count}} lignes",
+      "rows_many": "{{count}} lignes",
       "someRows": "{{shown}} premières lignes sur {{count}} ; le CSV les contient toutes."
     }
   },

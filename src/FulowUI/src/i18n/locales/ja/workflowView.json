@@ -82,7 +82,6 @@
       "label": "出力の表示形式",
       "table": "表",
       "list": "リスト",
-      "rows_one": "{{count}} 行",
       "rows_other": "{{count}} 行",
       "someRows": "{{count}} 行中の最初の {{shown}} 行。CSV にはすべて含まれます。"
     }
