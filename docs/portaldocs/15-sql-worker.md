@@ -35,7 +35,7 @@ The SQL Worker runs SQL queries and stored procedures against PostgreSQL, SQL Se
 A job reaches a database in one of two ways:
 
 - **A worker connection (recommended).** The connection string lives in the worker's settings and the job names it by alias. Only these connections can be read-only, limited in rows or kept from stored procedures one by one.
-- **A connection string from a project secret.** The job carries a secret reference such as `{{secret:orders-db}}` in `connectionString`, with `provider`. The API puts the secret's value in when it dispatches the job, so the value never sits in the job's definition, and the worker never writes it to a log. Every such job gets the guardrails of `ConnectionStringDefaults`. Turn `AllowConnectionStrings` off to limit a worker to its own connections.
+- **A connection string from a project secret.** The job carries a secret reference such as `{{secret:orders-db}}` in `connectionString`, with `provider`. The API puts the secret's value in when it dispatches the job, so the value never sits in the job's definition, and the worker never writes it to a log. Every such job gets the guardrails of `ConnectionStringDefaults`. Turn `AllowConnectionStrings` off to limit a worker to its own connections. A job's own connection string may not use keywords that make the driver use files of the worker (MySQL `AllowLoadLocalInfile`, SSL certificate and key files, sockets and pipes; PostgreSQL `Passfile` and certificate files; SQL Server `AttachDbFilename`; Snowflake `private_key_file`), and MySQL's `LOAD DATA LOCAL INFILE` is always off for it. Configure such connections on the worker instead.
 
 With a worker connection, the connection string is never in job data:
 

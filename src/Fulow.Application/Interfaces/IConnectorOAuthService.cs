@@ -20,15 +20,21 @@ public interface IConnectorOAuthService
     /// <param name="auth">Its OAuth 2 scheme.</param>
     /// <param name="callbackBaseUrl">Public address of the API.</param>
     /// <param name="returnUrl">Where the user goes after the sign-in.</param>
+    /// <param name="browserBinding">A random value the starting browser keeps in a cookie; the sign-in finishes only with it, so a link to the provider sent to someone else cannot finish it.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <exception cref="ConnectorException">The server has no client for the provider, or secrets cannot be stored.</exception>
-    Task<string> StartAsync(ConnectorConnection connection, ConnectorAuth auth, string callbackBaseUrl, string returnUrl, CancellationToken cancellationToken = default);
+    Task<string> StartAsync(ConnectorConnection connection, ConnectorAuth auth, string callbackBaseUrl, string returnUrl, string browserBinding = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Name of the cookie that carries the browser binding of a sign-in back to the callback.
+    /// </summary>
+    const string BindingCookie = "fulow_oauth_binding";
 
     /// <summary>
     /// Finishes a sign-in: checks the state, exchanges the code and stores the token.
     /// </summary>
     /// <returns>The outcome; null when the state is unknown or was used.</returns>
-    Task<ConnectorOAuthOutcome> CompleteAsync(string state, string code, string error, CancellationToken cancellationToken = default);
+    Task<ConnectorOAuthOutcome> CompleteAsync(string state, string code, string error, string browserBinding = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// A valid access token of a signed-in connection: from the cache, or refreshed with the stored token.

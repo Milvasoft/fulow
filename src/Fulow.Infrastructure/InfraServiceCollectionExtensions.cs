@@ -156,7 +156,10 @@ public static class InfraServiceCollectionExtensions
                 })
                 .AddInjectedDbContext<FulowDbContext>();
 
-        var dataSource = new NpgsqlDataSourceBuilder(connectionString).ConfigureJsonOptions(WorkflowJson.StorageOptions).EnableDynamicJson().Build();
+        // A fixed name: the metrics label the pool with it, and the connection string would show the host, database and user.
+        var dataSourceBuilder = new NpgsqlDataSourceBuilder(connectionString).ConfigureJsonOptions(WorkflowJson.StorageOptions).EnableDynamicJson();
+        dataSourceBuilder.Name = "fulow";
+        var dataSource = dataSourceBuilder.Build();
 
         // Shared with the PostgreSQL coordination store and transport, so the application has one connection pool.
         services.AddSingleton(dataSource);

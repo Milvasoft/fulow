@@ -23,6 +23,13 @@ public class ConnectorOAuthOptions
     public int StateMinutes { get; set; } = 10;
 
     /// <summary>
+    /// Other origins (scheme, host and port, such as https://ui.example.com) a sign-in may return to, when the UI is
+    /// served from another address than the API. The API's own origin and that of <see cref="CallbackBaseUrl"/> are
+    /// always allowed.
+    /// </summary>
+    public List<string> ReturnOrigins { get; set; } = [];
+
+    /// <summary>
     /// The clients by provider name, as connector definitions name them (google, meta, microsoft).
     /// </summary>
     public Dictionary<string, ConnectorOAuthClient> Providers { get; set; } = new(StringComparer.OrdinalIgnoreCase);

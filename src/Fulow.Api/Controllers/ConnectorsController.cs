@@ -91,15 +91,20 @@ public class ConnectorsController(IMediator mediator, IConnectorOAuthService oau
     public Task<Response<string>> StartOAuthAsync(StartConnectorOAuthCommand request, CancellationToken cancellation) => _mediator.Send(request, cancellation);
 
     /// <summary>
-    /// Where the OAuth provider sends the user back. The one-time state of the sign-in is the proof, so it needs no
-    /// sign-in of its own. Redirects to the page the sign-in was started on.
+    /// Where the OAuth provider sends the user back. The one-time state of the sign-in and the cookie the starting browser
+    /// got are the proof, so it needs no sign-in of its own. Redirects to the page the sign-in was started on.
     /// </summary>
     [AllowAnonymous]
     [HttpGet("oauth/callback")]
     [ApiExplorerSettings(IgnoreApi = true)]
     public async Task<IActionResult> OAuthCallbackAsync([FromQuery] string state, [FromQuery] string code, [FromQuery] string error, CancellationToken cancellation)
     {
-        var outcome = await oauthService.CompleteAsync(state, code, error, cancellation);
+        Request.Cookies.TryGetValue(IConnectorOAuthService.BindingCookie, out var binding);
+
+        var outcome = await oauthService.CompleteAsync(state, code, error, binding, cancellation);
+
+        if (outcome != null)
+            Response.Cookies.Delete(IConnectorOAuthService.BindingCookie, new CookieOptions { Path = $"{Request.PathBase}{IConnectorOAuthService.CallbackPath}" });
 
         if (outcome?.RedirectUrl != null)
             return Redirect(outcome.RedirectUrl);

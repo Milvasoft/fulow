@@ -10628,6 +10628,28 @@
         <member name="M:Fulow.Application.Features.Account.Login.LoginCommandValidator.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
             <inheritdoc cref="T:Fulow.Application.Features.Account.Login.LoginCommandValidator"/>
         </member>
+        <member name="T:Fulow.Application.Features.Account.Login.LoginFailureThrottle">
+            <summary>
+            Slows down password guessing against accounts that cannot be locked out, such as the root user: after
+            <see cref="F:Fulow.Application.Features.Account.Login.LoginFailureThrottle.MaxFailures"/> wrong passwords within <see cref="F:Fulow.Application.Features.Account.Login.LoginFailureThrottle.Window"/> the account takes no password until the window
+            has passed. Kept per API instance, in memory; the per-client rate limit applies on top.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Account.Login.LoginFailureThrottle.MaxFailures">
+            <summary>Wrong passwords allowed in a window.</summary>
+        </member>
+        <member name="F:Fulow.Application.Features.Account.Login.LoginFailureThrottle.Window">
+            <summary>The window the failures are counted in.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.Login.LoginFailureThrottle.IsBlocked(System.String,System.DateTime)">
+            <summary>Whether the account takes passwords at <paramref name="now"/>.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.Login.LoginFailureThrottle.Fail(System.String,System.DateTime)">
+            <summary>Counts a wrong password.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Account.Login.LoginFailureThrottle.Succeed(System.String)">
+            <summary>Forgets the failures after a right password.</summary>
+        </member>
         <member name="T:Fulow.Application.Features.Account.Logout.LogoutCommand">
             <summary>
             Data transfer object for logout operation.
@@ -15339,6 +15361,13 @@
         </member>
         <member name="M:Fulow.Application.Features.Connectors.StartConnectorOAuthCommandHandler.Handle(Fulow.Application.Features.Connectors.StartConnectorOAuthCommand,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Application.Features.Connectors.StartConnectorOAuthCommandHandler.ReturnUrlOf(System.String,System.String,System.String,System.Collections.Generic.IEnumerable{System.String})">
+            <summary>
+            The address to send the user to after a sign-in, or null when it is not one of Fulow's pages: a path (made absolute
+            on the request's origin), or an http(s) address on the request's origin, the callback's origin or one of
+            <paramref name="allowedOrigins"/>. Anything else would make the callback an open redirect.
+            </summary>
         </member>
         <member name="T:Fulow.Application.Features.Connectors.TestConnectorActionCommand">
             <summary>
@@ -31368,7 +31397,7 @@
             Path of the address the provider sends the user back to.
             </summary>
         </member>
-        <member name="M:Fulow.Application.Interfaces.IConnectorOAuthService.StartAsync(Fulow.Domain.ConnectorConnection,Fulow.Application.Connectors.ConnectorAuth,System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Application.Interfaces.IConnectorOAuthService.StartAsync(Fulow.Domain.ConnectorConnection,Fulow.Application.Connectors.ConnectorAuth,System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Starts a sign-in and returns the address of the provider's sign-in page.
             </summary>
@@ -31376,10 +31405,16 @@
             <param name="auth">Its OAuth 2 scheme.</param>
             <param name="callbackBaseUrl">Public address of the API.</param>
             <param name="returnUrl">Where the user goes after the sign-in.</param>
+            <param name="browserBinding">A random value the starting browser keeps in a cookie; the sign-in finishes only with it, so a link to the provider sent to someone else cannot finish it.</param>
             <param name="cancellationToken">Cancellation token.</param>
             <exception cref="T:Fulow.Application.Connectors.ConnectorException">The server has no client for the provider, or secrets cannot be stored.</exception>
         </member>
-        <member name="M:Fulow.Application.Interfaces.IConnectorOAuthService.CompleteAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+        <member name="F:Fulow.Application.Interfaces.IConnectorOAuthService.BindingCookie">
+            <summary>
+            Name of the cookie that carries the browser binding of a sign-in back to the callback.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Interfaces.IConnectorOAuthService.CompleteAsync(System.String,System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Finishes a sign-in: checks the state, exchanges the code and stores the token.
             </summary>
@@ -34160,6 +34195,14 @@
             <param name="httpContext"></param>
             <returns></returns>
         </member>
+        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.IsTrustedProxy(Microsoft.AspNetCore.Http.HttpContext,System.Net.IPAddress)">
+            <summary>
+            Whether a connection comes from a proxy whose X-Real-IP header may be believed: one listed under
+            <c>FulowConfig:ForwardedHeaders</c> (<c>KnownProxies</c>, <c>KnownNetworks</c>), or an in-process host that has
+            no remote address. Being on a private network is not enough: a proxy that passes the client's own header on
+            would let every client pick its address.
+            </summary>
+        </member>
         <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.ThrowWithUnauthorized(Microsoft.AspNetCore.Http.HttpResponse,System.String)">
             <summary>
             Sets the status code of the response to 401.
@@ -35078,6 +35121,13 @@
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthOptions.StateMinutes">
             <summary>
             How long a started sign-in can be finished, in minutes.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthOptions.ReturnOrigins">
+            <summary>
+            Other origins (scheme, host and port, such as https://ui.example.com) a sign-in may return to, when the UI is
+            served from another address than the API. The API's own origin and that of <see cref="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthOptions.CallbackBaseUrl"/> are
+            always allowed.
             </summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.ConnectorOAuthOptions.Providers">

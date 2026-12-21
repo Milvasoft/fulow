@@ -54,12 +54,15 @@ public sealed class ConnectorOAuthService(IServiceScopeFactory scopeFactory,
     private static readonly TimeSpan _lockTime = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan _maxCacheTime = TimeSpan.FromHours(12);
 
-    private sealed record SignInState(int ProjectId, Guid ConnectionId, string Auth, string Verifier, string RedirectUri, string ReturnUrl);
+    private sealed record SignInState(int ProjectId, Guid ConnectionId, string Auth, string Verifier, string RedirectUri, string ReturnUrl, string BindingHash = null);
+
+    private static string BindingHash(string binding)
+        => string.IsNullOrEmpty(binding) ? null : Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(binding)));
 
     private sealed record TokenAnswer(string AccessToken, string RefreshToken, int? ExpiresIn);
 
     /// <inheritdoc/>
-    public async Task<string> StartAsync(ConnectorConnection connection, ConnectorAuth auth, string callbackBaseUrl, string returnUrl, CancellationToken cancellationToken = default)
+    public async Task<string> StartAsync(ConnectorConnection connection, ConnectorAuth auth, string callbackBaseUrl, string returnUrl, string browserBinding = null, CancellationToken cancellationToken = default)
     {
         var client = ClientOf(auth);
 
@@ -72,7 +75,7 @@ public sealed class ConnectorOAuthService(IServiceScopeFactory scopeFactory,
         var state = RandomText();
         var verifier = RandomText();
         var redirectUri = callbackBaseUrl.TrimEnd('/') + IConnectorOAuthService.CallbackPath;
-        var saved = new SignInState(connection.ProjectId, connection.Id, auth.Key, verifier, redirectUri, returnUrl);
+        var saved = new SignInState(connection.ProjectId, connection.Id, auth.Key, verifier, redirectUri, returnUrl, BindingHash(browserBinding));
 
         await store.SetAsync(_statePrefix + state, JsonSerializer.Serialize(saved), TimeSpan.FromMinutes(Math.Clamp(options.Value.StateMinutes, 1, 60)), cancellationToken);
 
@@ -101,13 +104,19 @@ public sealed class ConnectorOAuthService(IServiceScopeFactory scopeFactory,
     }
 
     /// <inheritdoc/>
-    public async Task<ConnectorOAuthOutcome> CompleteAsync(string state, string code, string error, CancellationToken cancellationToken = default)
+    public async Task<ConnectorOAuthOutcome> CompleteAsync(string state, string code, string error, string browserBinding = null, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(state) || state.Length > 100)
             return null;
 
         var key = _statePrefix + state;
         var text = await store.GetAsync(key, cancellationToken);
+
+        // Only the browser that started the sign-in may finish it: a provider link sent to someone else would otherwise
+        // put that person's account on the sender's connection. The state stays, so the right browser can still finish.
+        if (text != null && JsonSerializer.Deserialize<SignInState>(text) is { BindingHash: { } expected }
+            && !CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(expected), Encoding.ASCII.GetBytes(BindingHash(browserBinding) ?? string.Empty)))
+            return null;
 
         // Used once: whoever deletes it finishes the sign-in.
         if (text == null || !await store.DeleteIfEqualsAsync(key, text, cancellationToken))

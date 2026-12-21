@@ -93,7 +93,7 @@ These are off unless you turn them on:
 | `FulowConfig__Developer__EndpointsEnabled` | Registers the developer endpoints (database reset, seed, export). Everything but `database/init` requires super admin. |
 | `FulowConfig__Developer__ApiDocsEnabled` | Serves the OpenAPI document and Scalar reference. |
 
-Client addresses are only taken from `X-Forwarded-For` when the sending proxy is listed under `FulowConfig__ForwardedHeaders__KnownProxies__0` or `FulowConfig__ForwardedHeaders__KnownNetworks__0`. Login and token refresh are limited per client address by `FulowConfig__RateLimiting__LoginPermitPerMinute` (default 60, `0` disables); behind a proxy that is not listed, every client shares one limit. The first-run setup has its own limit, `FulowConfig__RateLimiting__SetupPermitPerMinute` (default 10).
+Client addresses are only taken from `X-Forwarded-For` or `X-Real-IP` when the sending proxy is listed under `FulowConfig__ForwardedHeaders__KnownProxies__0` or `FulowConfig__ForwardedHeaders__KnownNetworks__0`; being on a private network is not enough. A listed proxy must set these headers itself (nginx: `proxy_set_header X-Real-IP $remote_addr;`) rather than pass on what the client sent. Login and token refresh are limited per client address by `FulowConfig__RateLimiting__LoginPermitPerMinute` (default 60, `0` disables); behind a proxy that is not listed, every client shares one limit. An account that cannot be locked out, such as `rootuser`, also takes at most 10 wrong passwords in 15 minutes, whatever address they come from. The first-run setup has its own limit, `FulowConfig__RateLimiting__SetupPermitPerMinute` (default 10).
 
 ---
 

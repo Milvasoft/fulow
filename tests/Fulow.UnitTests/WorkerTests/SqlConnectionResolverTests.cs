@@ -64,4 +64,36 @@ public class SqlConnectionResolverTests
     [Fact]
     public void Resolve_ShouldAskForAConnection_WhenThereIsNone()
         => FluentActions.Invoking(() => Factory().Resolve(new SqlJobData())).Should().Throw<PermanentJobException>();
+
+    // GHSA-3jf9-774q-24xp: a job's own connection string cannot make the driver use files of the worker.
+    [Theory]
+    [InlineData(SqlProviderType.MySql, "Server=evil.example;User=a;Password=b;AllowLoadLocalInfile=true")]
+    [InlineData(SqlProviderType.MySql, "Server=evil.example;User=a;Password=b;Allow Load Local Infile=true")]
+    [InlineData(SqlProviderType.MySql, "Server=evil.example;User=a;Password=b;SslCa=/etc/passwd")]
+    [InlineData(SqlProviderType.MySql, "Server=/var/run/mysqld/mysqld.sock;User=a")]
+    [InlineData(SqlProviderType.PostgreSql, "Host=db;Username=a;Passfile=/app/.pgpass")]
+    [InlineData(SqlProviderType.PostgreSql, "Host=/tmp;Username=a")]
+    [InlineData(SqlProviderType.SqlServer, "Server=db;AttachDbFilename=/data/x.mdf")]
+    [InlineData(SqlProviderType.Snowflake, "account=a;user=u;private_key_file=/keys/k.p8")]
+    public void GuardJobConnectionString_ShouldRefuseFileKeywords(SqlProviderType provider, string connectionString)
+    {
+        var act = () => SqlConnectionResolver.GuardJobConnectionString(provider, connectionString);
+
+        act.Should().Throw<PermanentJobException>();
+    }
+
+    [Fact]
+    public void GuardJobConnectionString_ShouldTurnOffLocalInfileForMySql()
+        => SqlConnectionResolver.GuardJobConnectionString(SqlProviderType.MySql, "Server=db.example;User=a;Password=b").Should().Contain("AllowLoadLocalInfile=false");
+
+    [Theory]
+    [InlineData(SqlProviderType.PostgreSql, "Host=db.example;Username=a;Password=b;SSL Mode=Require")]
+    [InlineData(SqlProviderType.ClickHouse, "Host=ch.example;Protocol=https;Username=a;Password=b")]
+    [InlineData(SqlProviderType.SqlServer, "Server=tcp:db.example,1433;Database=x;User Id=a;Password=b;Encrypt=true")]
+    public void GuardJobConnectionString_ShouldKeepOrdinaryStrings(SqlProviderType provider, string connectionString)
+    {
+        var act = () => SqlConnectionResolver.GuardJobConnectionString(provider, connectionString);
+
+        act.Should().NotThrow();
+    }
 }

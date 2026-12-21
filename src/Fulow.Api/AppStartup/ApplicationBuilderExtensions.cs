@@ -156,12 +156,13 @@ public static partial class StartupExtensions
     {
         var exportPath = configuration.GetSection("FulowConfig:OpenTelemetry:ExportPath").Get<string>();
         var allowedNetworks = Utils.MetricsScrapeGuard.ParseNetworks(configuration.GetSection("FulowConfig:OpenTelemetry:ScrapeAllowedNetworks").Get<string[]>());
+        var scrapeToken = configuration.GetSection("FulowConfig:OpenTelemetry:ScrapeToken").Get<string>();
 
         // The endpoint has no authentication, so it answers only callers from the allowed networks (MLV-API-05)
         app.UseWhen(context => string.Equals(context.Request.Path.Value?.TrimEnd('/'), exportPath?.TrimEnd('/'), StringComparison.OrdinalIgnoreCase),
                     branch => branch.Use(async (context, next) =>
                     {
-                        if (Utils.MetricsScrapeGuard.IsAllowed(context, allowedNetworks))
+                        if (Utils.MetricsScrapeGuard.IsAllowed(context, allowedNetworks, scrapeToken))
                         {
                             await next(context);
                             return;

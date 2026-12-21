@@ -107,11 +107,12 @@ This page documents all configuration options for Fulow API and Workers.
 
 Open telemetry configurations. Set null or empty via environment variables if you don't want export telemetry.
 
-The Prometheus endpoint (`ExportPath`, `/api/metrics`) has no authentication, because Prometheus scrapes without credentials. It answers only callers from `ScrapeAllowedNetworks` that did not come through a reverse proxy (a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP` gets 404). Everyone else gets 404.
+The Prometheus endpoint (`ExportPath`, `/api/metrics`) needs no credentials by default. It then answers only callers from `ScrapeAllowedNetworks` that did not come through a reverse proxy: a request with `X-Forwarded-For`, `Forwarded` or `X-Real-IP`, or one from a proxy listed under `ForwardedHeaders`, gets 404. A proxy that adds none of these headers and is not listed looks like a scraper on its network, so with such a proxy in front set `ScrapeToken`: then only a request with `Authorization: Bearer <token>` is answered, from anywhere (in Prometheus: `authorization: { credentials: <token> }`).
 
 | Setting | Default | Description |
 |---------|---------|-------------|
-| `ScrapeAllowedNetworks` | `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` | Networks Prometheus may scrape from, in CIDR notation. |
+| `ScrapeAllowedNetworks` | `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7` | Networks Prometheus may scrape from, in CIDR notation. Not used when `ScrapeToken` is set. |
+| `ScrapeToken` | empty | A bearer token Prometheus must send. Keep it in an environment variable: `FulowConfig__OpenTelemetry__ScrapeToken`. |
 
 An in-cluster Prometheus (the Helm chart's ServiceMonitor) or one on the same Docker network scrapes the pod or container directly and keeps working. To scrape from elsewhere, list that network: `FulowConfig__OpenTelemetry__ScrapeAllowedNetworks__0=203.0.113.0/24`. To allow everyone, as earlier versions did, set `__0=0.0.0.0/0` and `__1=::/0`. Do not route `/api/metrics` through a public ingress.
 

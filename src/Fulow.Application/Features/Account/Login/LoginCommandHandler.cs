@@ -61,6 +61,10 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
         if (user == null || user.Provider != ExternalProvider.Local || string.IsNullOrEmpty(user.PasswordHash))
             return RefuseAfterDummyVerification(request.Password);
 
+        // An account that cannot be locked out still takes only a few wrong passwords in a row.
+        if (!user.LockoutEnabled && LoginFailureThrottle.IsBlocked(user.UserName, DateTime.UtcNow))
+            return RefuseAfterDummyVerification(request.Password);
+
         var lockoutResponse = ValidateLockout(user, request.Password);
 
         if (lockoutResponse != null)
@@ -151,6 +155,8 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
         {
             if (user.LockoutEnabled)
                 _milvaUserManager.ConfigureLockout(user, true);
+            else
+                LoginFailureThrottle.Fail(user.UserName, DateTime.UtcNow);
 
             // The same answer as for an unknown user, otherwise the response reveals which user names exist.
             response = Response<LoginResponseDto>.Error(null, MessageKey.InvalidCredentials);
@@ -164,6 +170,8 @@ public record LoginCommandHandler(IFulowRepositoryBase<User> UserRepository,
                 user.AccessFailedCount = 0;
                 user.LockoutEnd = null;
             }
+
+            LoginFailureThrottle.Succeed(user.UserName);
 
             if (rehashNeeded)
                 passwordRehashed = _milvaUserManager.RehashPassword(user, password);

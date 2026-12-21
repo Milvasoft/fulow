@@ -3484,10 +3484,10 @@
             Provider whose long-lived token is exchanged instead of refreshed.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.Connectors.ConnectorOAuthService.StartAsync(Fulow.Domain.ConnectorConnection,Fulow.Application.Connectors.ConnectorAuth,System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.Services.Connectors.ConnectorOAuthService.StartAsync(Fulow.Domain.ConnectorConnection,Fulow.Application.Connectors.ConnectorAuth,System.String,System.String,System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="M:Fulow.Infrastructure.Services.Connectors.ConnectorOAuthService.CompleteAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.Services.Connectors.ConnectorOAuthService.CompleteAsync(System.String,System.String,System.String,System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Connectors.ConnectorOAuthService.GetAccessTokenAsync(Fulow.Domain.ConnectorConnection,Fulow.Application.Connectors.ConnectorAuth,System.Threading.CancellationToken)">

@@ -45,7 +45,7 @@ The form of a **Form** component comes from the workflow's input schema, the sam
 Forms, buttons, run lists, code, code actions and the **Latest run** data source can also name a standalone **job** instead of a workflow: the picker lists both, each marked. A job run from an app is a normal run of the job, with the reason `App '<name>'`, and its result is what the job returned.
 
 - A **button** sends its input over the job's saved data key by key: `{"parameters": {"message": "hi"}}` changes only `parameters` and keeps the other keys. The saved data of the job does not change.
-- A **form** for a job asks for the top-level text, number and yes/no keys of the job's saved data. Numbers and yes/no start at the saved value; text fields start empty, because job data can hold values the page must not show, and an empty answer keeps the saved value. Lists and objects always keep the saved value.
+- A **form** for a job asks for the top-level text, number and yes/no keys of the job's saved data. Numbers and yes/no start at the saved value; text fields start empty, because job data can hold values the page must not show, and an empty answer keeps the saved value. Lists and objects always keep the saved value, and so does a text key that holds a secret reference. The API takes only these keys, each with its saved type; any other key, a list or object, or an answer with a `{{secret:...}}` reference is refused. Every offered key can be changed by whoever can open the app, so put on a job used by a public form only what its visitors may change.
 - Jobs of workflow steps and jobs of other schedulers are not listed: they cannot be started from a page.
 
 ### Where Tables and Charts Get Their Data

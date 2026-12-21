@@ -134,17 +134,25 @@ upstream fulow_api {
 server {
     listen 80;
 
+    # Metrics are scraped from the instances directly, never through the public proxy.
+    location = /api/metrics {
+        return 404;
+    }
+
     location / {
         proxy_pass http://fulow_api;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
         proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
 }
 ```
 
-> **Note**: Enable WebSocket support for SignalR (`Upgrade` and `Connection` headers).
+> **Note**: Enable WebSocket support for SignalR (`Upgrade` and `Connection` headers). Set `X-Real-IP` and `X-Forwarded-For` to the client address (do not pass on the client's own), and list the proxy under `FulowConfig__ForwardedHeaders__KnownProxies__0`, so that sign-in limits count per client. See [Security](12-security.md).
 
 ### Dispatcher Leader Election
 

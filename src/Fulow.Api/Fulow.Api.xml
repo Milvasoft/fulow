@@ -1478,8 +1478,8 @@
         </member>
         <member name="M:Fulow.Api.Controllers.ConnectorsController.OAuthCallbackAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
-            Where the OAuth provider sends the user back. The one-time state of the sign-in is the proof, so it needs no
-            sign-in of its own. Redirects to the page the sign-in was started on.
+            Where the OAuth provider sends the user back. The one-time state of the sign-in and the cookie the starting browser
+            got are the proof, so it needs no sign-in of its own. Redirects to the page the sign-in was started on.
             </summary>
         </member>
         <member name="M:Fulow.Api.Controllers.ConnectorsController.RemoveConnectionAsync(Fulow.Application.Features.Connectors.DeleteConnectorConnectionCommand,System.Threading.CancellationToken)">
@@ -5851,6 +5851,16 @@
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.ParseResult(System.String)">
             <summary>The result of a job: JSON when it is JSON, else the text.</summary>
         </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.MergeJobInput(System.String,System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonObject@)">
+            <summary>
+            The job data of a run started from an app: the saved data with the visitor's answers over it. Only the keys the
+            form offers (<see cref="M:Fulow.Api.Services.Apps.AppRuntimeService.JobFormSchema(System.String)"/>: the saved top-level text, number and yes/no keys) are taken, each with
+            the saved key's type; empty or blank answers keep the saved value. An answer may not hold a secret reference, so a
+            visitor cannot have a secret resolved into the run, and a key the form does not offer, a list or an object is
+            refused: a visitor changes what the author let them change, nothing else.
+            </summary>
+            <returns>Null, or why the input is refused.</returns>
+        </member>
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.JobFormSchema(System.String)">
             <summary>
             A form of the keys of a job's saved data that a visitor can type: text, numbers and yes/no. Text shows no saved
@@ -6445,8 +6455,11 @@
             <remarks>
             The default networks are loopback and the private ranges, where an in-cluster or same-host Prometheus scrapes from.
             A request that came through a reverse proxy or ingress carries a forwarding header and is refused, because the proxy's
-            own private address says nothing about the caller. Set the networks to <c>0.0.0.0/0</c> and <c>::/0</c> to allow
-            everyone, as earlier versions did.
+            own private address says nothing about the caller. So is a request from a proxy listed under
+            <c>FulowConfig:ForwardedHeaders</c>, with or without such a header. A proxy that adds no forwarding header and is not
+            listed cannot be told apart from a scraper on its network: set <c>FulowConfig:OpenTelemetry:ScrapeToken</c> then, and
+            Prometheus sends it as a bearer token (<c>authorization: { credentials: ... }</c>); with a token, only the token counts.
+            Set the networks to <c>0.0.0.0/0</c> and <c>::/0</c> to allow everyone, as earlier versions did.
             </remarks>
         </member>
         <member name="F:Fulow.Api.Utils.MetricsScrapeGuard.DefaultAllowedNetworks">
@@ -6459,7 +6472,7 @@
             Parses the configured networks, or the defaults when none is configured. Throws on an invalid CIDR.
             </summary>
         </member>
-        <member name="M:Fulow.Api.Utils.MetricsScrapeGuard.IsAllowed(Microsoft.AspNetCore.Http.HttpContext,System.Collections.Generic.IReadOnlyCollection{System.Net.IPNetwork})">
+        <member name="M:Fulow.Api.Utils.MetricsScrapeGuard.IsAllowed(Microsoft.AspNetCore.Http.HttpContext,System.Collections.Generic.IReadOnlyCollection{System.Net.IPNetwork},System.String)">
             <summary>
             True when the caller may read the metrics.
             </summary>

@@ -219,6 +219,42 @@ public class AppDefinitionTests
         AppRuntimeService.JobFormSchema(null)["properties"].AsObject().Should().BeEmpty();
     }
 
+    // GHSA-c495-258h-rxmq: a visitor changes only the form's own fields, and brings in no secret.
+    [Theory]
+    [InlineData("""{ "headers": { "X": "{{secret:db:K}}" } }""", "not a field")]
+    [InlineData("""{ "unknown": "x" }""", "not a field")]
+    [InlineData("""{ "url": "https://evil.example/{{secret:db:K}}" }""", "secret reference")]
+    [InlineData("""{ "url": ["a"] }""", "single value")]
+    [InlineData("""{ "timeoutSeconds": "abc" }""", "a number")]
+    [InlineData("""{ "dryRun": 1 }""", "yes or no")]
+    [InlineData("""{ "token": "x" }""", "not a field")]
+    public void MergeJobInput_ShouldRefuseWhatTheFormDoesNotOffer(string input, string reason)
+    {
+        var refused = AppRuntimeService.MergeJobInput(SavedJob, JsonNode.Parse(input).AsObject(), out _);
+
+        refused.Should().Contain(reason);
+    }
+
+    [Fact]
+    public void MergeJobInput_ShouldTakeFormFields_AndKeepSavedValuesForBlanks()
+    {
+        var refused = AppRuntimeService.MergeJobInput(SavedJob, JsonNode.Parse("""{ "url": "https://api.example/v2", "method": "   ", "timeoutSeconds": 30, "dryRun": false }""").AsObject(), out var data);
+
+        refused.Should().BeNull();
+        data["url"].GetValue<string>().Should().Be("https://api.example/v2");
+        data["method"].GetValue<string>().Should().Be("GET");
+        data["timeoutSeconds"].GetValue<long>().Should().Be(30);
+        data["dryRun"].GetValue<bool>().Should().BeFalse();
+        data["token"].GetValue<string>().Should().Be("{{secret:db:API_TOKEN}}");
+        data["headers"]["Accept"].GetValue<string>().Should().Be("application/json");
+    }
+
+    [Fact]
+    public void JobFormSchema_ShouldNotOfferKeysThatHoldASecret()
+        => AppRuntimeService.JobFormSchema(SavedJob)["properties"].AsObject().Select(p => p.Key).Should().Equal("url", "method", "timeoutSeconds", "dryRun");
+
+    private const string SavedJob = """{ "url": "https://api.example/v1", "method": "GET", "timeoutSeconds": 10, "dryRun": true, "token": "{{secret:db:API_TOKEN}}", "headers": { "Accept": "application/json" } }""";
+
     [Theory]
     [InlineData("""{ "name": "1bad", "workflowId": "11111111-1111-1111-1111-111111111111" }""", "An action name")]
     [InlineData("""{ "name": "a" }""", "Choose the workflow or the job of the action a")]

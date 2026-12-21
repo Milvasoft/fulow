@@ -1,6 +1,7 @@
 using Milvasoft.Fulow.Sdk.Worker.Exceptions;
 using SqlWorker.Jobs;
 using SqlWorker.Options;
+using System.Data.Common;
 
 namespace SqlWorker.Services;
 
@@ -49,7 +50,7 @@ public static class SqlConnectionResolver
 
         return new SqlConnectionConfig
         {
-            ConnectionString = jobData.ConnectionString,
+            ConnectionString = GuardJobConnectionString(provider, jobData.ConnectionString),
             Provider = provider,
             DefaultTimeoutSeconds = defaults.DefaultTimeoutSeconds,
             ReadOnly = defaults.ReadOnly,
@@ -58,5 +59,65 @@ public static class SqlConnectionResolver
             MaxResultBytes = defaults.MaxResultBytes,
             DuckDbExternalAccess = defaults.DuckDbExternalAccess,
         };
+    }
+
+    // Keywords, written without spaces, dashes or underscores and in lower case, that make a driver read or write files of
+    // the worker, or reach it through a local socket or pipe. A job's own connection string may point at any server, so it
+    // may not use them.
+    private static readonly HashSet<string> _mySqlFileKeywords =
+    [
+        "allowloadlocalinfile", "allowloadlocalinfileinpath", "certificatefile", "certificatepassword", "sslca", "cacertificatefile",
+        "sslcert", "sslkey", "serverrsapublickeyfile", "pipe", "pipename", "connectionprotocol", "connectprotocol", "protocol", "transport",
+    ];
+
+    private static readonly HashSet<string> _postgresFileKeywords = ["passfile", "rootcertificate", "sslcertificate", "sslkey", "sslpassword", "options"];
+
+    private static readonly HashSet<string> _sqlServerFileKeywords = ["attachdbfilename", "extendedproperties", "initialfilename", "servercertificate"];
+
+    private static readonly HashSet<string> _snowflakeFileKeywords = ["privatekeyfile", "privatekeypwd", "clientconfigfile"];
+
+    /// <summary>
+    /// A job's own connection string, without what would let the server it names reach the worker's files: keywords that
+    /// name files on the worker (certificates, key and password files, sockets, pipes) are refused, and MySQL's
+    /// <c>LOAD DATA LOCAL INFILE</c> is always turned off, so a server cannot ask the worker for a file.
+    /// </summary>
+    /// <exception cref="PermanentJobException">The connection string uses a keyword that is not allowed.</exception>
+    public static string GuardJobConnectionString(SqlProviderType provider, string connectionString)
+    {
+        DbConnectionStringBuilder builder;
+
+        try
+        {
+            builder = new DbConnectionStringBuilder { ConnectionString = connectionString };
+        }
+        catch (ArgumentException)
+        {
+            throw new PermanentJobException("The connection string could not be read.");
+        }
+
+        var refused = provider switch
+        {
+            SqlProviderType.MySql => _mySqlFileKeywords,
+            SqlProviderType.PostgreSql => _postgresFileKeywords,
+            SqlProviderType.SqlServer or SqlProviderType.AzureSynapse or SqlProviderType.MicrosoftFabric => _sqlServerFileKeywords,
+            SqlProviderType.Snowflake => _snowflakeFileKeywords,
+            _ => [],
+        };
+
+        foreach (string key in builder.Keys)
+        {
+            var normalized = string.Concat(key.Where(char.IsLetterOrDigit)).ToLowerInvariant();
+
+            if (refused.Contains(normalized))
+                throw new PermanentJobException($"'{key}' may not be set in a job's connection string: it makes the driver use files of the worker. Configure the connection on the worker instead.");
+
+            // A MySQL or PostgreSQL host that is a path is a Unix socket on the worker.
+            if (provider is SqlProviderType.MySql or SqlProviderType.PostgreSql && normalized is "host" or "server" or "datasource" or "address" or "addr" or "networkaddress"
+                && builder[key]?.ToString()?.TrimStart().StartsWith('/') == true)
+                throw new PermanentJobException("A job's connection string may not connect through a socket of the worker.");
+        }
+
+        // The keyword was refused above, so it is not there yet; the rest of the string stays as it was written.
+        return provider == SqlProviderType.MySql ? connectionString.TrimEnd().TrimEnd(';') + ";AllowLoadLocalInfile=false" : connectionString;
     }
 }

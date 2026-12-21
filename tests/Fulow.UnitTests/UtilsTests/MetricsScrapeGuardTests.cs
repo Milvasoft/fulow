@@ -59,4 +59,33 @@ public class MetricsScrapeGuardTests
     [Fact]
     public void ParseNetworks_ShouldFailOnAnInvalidCidr()
         => FluentActions.Invoking(() => MetricsScrapeGuard.ParseNetworks(["nope"])).Should().Throw<InvalidOperationException>();
+
+    // GHSA-63mv-vrf4-9cjv: a token, when set, is the only thing that counts.
+    [Theory]
+    [InlineData("Bearer s3cret-token", true)]
+    [InlineData("bearer s3cret-token", true)]
+    [InlineData("Bearer wrong", false)]
+    [InlineData(null, false)]
+    public void Token_ShouldDecideAlone(string authorization, bool allowed)
+    {
+        var context = Request("203.0.113.50");
+
+        if (authorization != null)
+            context.Request.Headers.Authorization = authorization;
+
+        MetricsScrapeGuard.IsAllowed(context, MetricsScrapeGuard.ParseNetworks(null), "s3cret-token").Should().Be(allowed);
+    }
+
+    [Fact]
+    public void ListedProxy_ShouldBeRefused_EvenWithoutAForwardingHeader()
+    {
+        var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+        Microsoft.Extensions.DependencyInjection.OptionsServiceCollectionExtensions.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(services, o => o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse("172.18.0.0/16")));
+
+        var context = Request("172.18.0.9");
+        context.RequestServices = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+
+        MetricsScrapeGuard.IsAllowed(context, MetricsScrapeGuard.ParseNetworks(null)).Should().BeFalse();
+        MetricsScrapeGuard.IsAllowed(Request("172.18.0.9"), MetricsScrapeGuard.ParseNetworks(null)).Should().BeTrue();
+    }
 }

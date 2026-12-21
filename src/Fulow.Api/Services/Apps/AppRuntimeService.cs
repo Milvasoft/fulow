@@ -8,6 +8,8 @@ using Fulow.Application.Features.Workflows.TriggerWorkflow;
 using Fulow.Application.Features.Workflows.WorkflowTriggers;
 using Fulow.Application.Interfaces;
 using Fulow.Application.Interfaces.Ai;
+using Fulow.Application.Interfaces.Secrets;
+using Fulow.Application.Workflows;
 using Fulow.Application.Utils.Projects;
 using Fulow.Infrastructure.Persistence.Context;
 using Milvasoft.Fulow.Sdk.Domain.Enums;
@@ -396,16 +398,9 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
     private async Task<IResult> RunJobAsync(FulowApp app, AppRunTarget target, Guid jobId, JsonObject input, CancellationToken cancellationToken)
     {
         var saved = await dbContext.ScheduledJobs.AsNoTracking().Where(j => j.Id == jobId).Select(j => j.JobData).FirstOrDefaultAsync(cancellationToken);
-        var data = ParseObject(saved) ?? [];
 
-        foreach (var (key, value) in input.ToList())
-        {
-            if (value is null || (value is JsonValue v && v.TryGetValue<string>(out var text) && text.Length == 0))
-                continue;
-
-            input.Remove(key);
-            data[key] = value;
-        }
+        if (MergeJobInput(saved, input, out var data) is { } refused)
+            return Error(StatusCodes.Status400BadRequest, refused);
 
         var response = await mediator.Send(new TriggerScheduledJobCommand
         {
@@ -500,6 +495,81 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
     }
 
     /// <summary>
+    /// The job data of a run started from an app: the saved data with the visitor's answers over it. Only the keys the
+    /// form offers (<see cref="JobFormSchema"/>: the saved top-level text, number and yes/no keys) are taken, each with
+    /// the saved key's type; empty or blank answers keep the saved value. An answer may not hold a secret reference, so a
+    /// visitor cannot have a secret resolved into the run, and a key the form does not offer, a list or an object is
+    /// refused: a visitor changes what the author let them change, nothing else.
+    /// </summary>
+    /// <returns>Null, or why the input is refused.</returns>
+    public static string MergeJobInput(string savedJobData, JsonObject input, out JsonObject data)
+    {
+        data = ParseObject(savedJobData) ?? [];
+        var fields = JobFormSchema(savedJobData)["properties"]!.AsObject();
+
+        foreach (var (key, value) in input ?? [])
+        {
+            if (value is null)
+                continue;
+
+            if (fields[key] is not JsonObject field)
+                return $"'{key}' is not a field of this form.";
+
+            if (value is not JsonValue answer)
+                return $"'{key}' takes a single value.";
+
+            var type = field["type"]!.GetValue<string>();
+            var kind = answer.GetValueKind();
+
+            switch (type)
+            {
+                case "string" when kind == JsonValueKind.String:
+                    var text = answer.GetValue<string>();
+
+                    if (string.IsNullOrWhiteSpace(text))
+                        continue;
+
+                    if (SecretReferences.ContainsReference(text))
+                        return $"'{key}' may not contain a secret reference.";
+
+                    data[key] = text;
+                    break;
+
+                case "integer" when kind == JsonValueKind.Number && answer.TryGetValue<long>(out var whole):
+                    data[key] = whole;
+                    break;
+
+                case "number" when kind == JsonValueKind.Number:
+                    data[key] = answer.GetValue<double>();
+                    break;
+
+                case "boolean" when kind is JsonValueKind.True or JsonValueKind.False:
+                    data[key] = kind == JsonValueKind.True;
+                    break;
+
+                default:
+                    // A blank text for a number or yes/no keeps the saved value, as an empty form field does.
+                    if (kind == JsonValueKind.String && string.IsNullOrWhiteSpace(answer.GetValue<string>()))
+                        continue;
+
+                    return $"'{key}' must be {(type == "boolean" ? "yes or no" : type == "string" ? "text" : "a number")}.";
+            }
+        }
+
+        // The guard the workflow path uses: the run brings in no secret reference the author did not write.
+        try
+        {
+            MappedSecretGuard.CheckJobData(savedJobData ?? "{}", data.ToJsonString());
+        }
+        catch (FormatException)
+        {
+            return "The input brings in a secret reference.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// A form of the keys of a job's saved data that a visitor can type: text, numbers and yes/no. Text shows no saved
     /// value, since job data can hold what the page must not show; numbers and yes/no start at it.
     /// </summary>
@@ -509,7 +579,8 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
         foreach (var (key, value) in ParseObject(jobData) ?? [])
         {
-            if (value is not JsonValue v)
+            // A key that holds a secret reference is the author's; a visitor may not replace it.
+            if (value is not JsonValue v || (v.GetValueKind() == JsonValueKind.String && SecretReferences.ContainsReference(v.GetValue<string>())))
                 continue;
 
             var field = v.GetValueKind() switch

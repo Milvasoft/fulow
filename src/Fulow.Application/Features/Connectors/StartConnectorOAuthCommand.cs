@@ -52,31 +52,63 @@ public record StartConnectorOAuthCommandHandler(IFulowRepositoryBase<ConnectorCo
         if (auth is null)
             return Response<string>.Error(null, "The connector has no sign-in of that name.");
 
+        var httpRequest = HttpContextAccessor.HttpContext?.Request;
+        var requestBase = httpRequest == null ? null : $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}";
+        var callbackBase = string.IsNullOrWhiteSpace(Options.Value.CallbackBaseUrl) ? requestBase : Options.Value.CallbackBaseUrl.Trim().TrimEnd('/');
+
         string returnUrl = null;
 
         if (!string.IsNullOrWhiteSpace(request.ReturnUrl))
         {
-            if (!Uri.TryCreate(request.ReturnUrl.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(uri.UserInfo))
-                return Response<string>.Error(null, "The return address must be an http or https address.");
+            returnUrl = ReturnUrlOf(request.ReturnUrl.Trim(), requestBase, callbackBase, Options.Value.ReturnOrigins);
 
-            returnUrl = uri.ToString();
+            if (returnUrl == null)
+                return Response<string>.Error(null, "The return address must be a page of Fulow: a path, or an address on Fulow's own origin or one listed under FulowConfig:Connectors:OAuth:ReturnOrigins.");
         }
 
-        var httpRequest = HttpContextAccessor.HttpContext?.Request;
-        var callbackBase = string.IsNullOrWhiteSpace(Options.Value.CallbackBaseUrl)
-            ? (httpRequest == null ? null : $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}")
-            : Options.Value.CallbackBaseUrl.Trim().TrimEnd('/');
+        // A random value the starting browser keeps; the callback finishes the sign-in only when it comes back.
+        var binding = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+
+        HttpContextAccessor.HttpContext?.Response.Cookies.Append(IConnectorOAuthService.BindingCookie, binding, new Microsoft.AspNetCore.Http.CookieOptions
+        {
+            HttpOnly = true,
+            Secure = httpRequest?.IsHttps == true,
+            SameSite = Microsoft.AspNetCore.Http.SameSiteMode.Lax,
+            Path = $"{httpRequest?.PathBase}{IConnectorOAuthService.CallbackPath}",
+            MaxAge = TimeSpan.FromMinutes(Math.Clamp(Options.Value.StateMinutes, 1, 60)),
+            IsEssential = true,
+        });
 
         if (callbackBase == null)
             return Response<string>.Error(null, "The public address of the API is not known. Set FulowConfig:Connectors:OAuth:CallbackBaseUrl.");
 
         try
         {
-            return Response<string>.Success(await OAuthService.StartAsync(connection, auth, callbackBase, returnUrl, cancellationToken));
+            return Response<string>.Success(await OAuthService.StartAsync(connection, auth, callbackBase, returnUrl, binding, cancellationToken));
         }
         catch (ConnectorException ex)
         {
             return Response<string>.Error(null, ex.Message);
         }
+    }
+
+    /// <summary>
+    /// The address to send the user to after a sign-in, or null when it is not one of Fulow's pages: a path (made absolute
+    /// on the request's origin), or an http(s) address on the request's origin, the callback's origin or one of
+    /// <paramref name="allowedOrigins"/>. Anything else would make the callback an open redirect.
+    /// </summary>
+    public static string ReturnUrlOf(string returnUrl, string requestBase, string callbackBase, IEnumerable<string> allowedOrigins)
+    {
+        if (returnUrl.StartsWith('/') && !returnUrl.StartsWith("//", StringComparison.Ordinal) && !returnUrl.StartsWith("/\\", StringComparison.Ordinal))
+            return requestBase == null || !Uri.TryCreate(new Uri(requestBase), returnUrl, out var relative) ? null : relative.ToString();
+
+        if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") || !string.IsNullOrEmpty(uri.UserInfo))
+            return null;
+
+        var origins = new[] { requestBase, callbackBase }.Concat(allowedOrigins ?? [])
+                                                        .Where(o => Uri.TryCreate(o, UriKind.Absolute, out _))
+                                                        .Select(o => new Uri(o).GetLeftPart(UriPartial.Authority));
+
+        return origins.Contains(uri.GetLeftPart(UriPartial.Authority), StringComparer.OrdinalIgnoreCase) ? uri.ToString() : null;
     }
 }

@@ -87,11 +87,12 @@ Gmail, Google Calendar, Google Drive and YouTube offer **Sign in with Google**, 
 | Setting | Meaning |
 |---------|---------|
 | `CallbackBaseUrl` | The public address of the API. Empty uses the address the sign-in was started on. |
+| `ReturnOrigins` | Other origins a finished sign-in may return to, when the UI is served from another address than the API (`https://ui.example.com`). The API's own origin and that of `CallbackBaseUrl` are always allowed; any other return address is refused. |
 | `StateMinutes` | How long a started sign-in can be finished (1 to 60). Default 10. |
 | `Providers:<name>:ClientId`, `ClientSecret` | The client registered at the provider. Set the secret through an environment variable or a secret store, not in a file. A provider without a client id is not offered. |
 | `AuthorizeUrl`, `TokenUrl`, `UserInfoUrl`, `AccountProperty` | Optional. `google`, `meta` and `microsoft` know their own addresses. For a Microsoft app of one organization, set `AuthorizeUrl` and `TokenUrl` with your tenant id in place of `common`. |
 
-The redirect URI to register at the provider is `<CallbackBaseUrl>/api/v1/connectors/oauth/callback`. The connection form shows it. The provider addresses always come from this configuration, never from a connector definition, so an imported connector cannot send the client secret or a code elsewhere.
+The redirect URI to register at the provider is `<CallbackBaseUrl>/api/v1/connectors/oauth/callback`. The connection form shows it. The provider addresses always come from this configuration, never from a connector definition, so an imported connector cannot send the client secret or a code elsewhere. A sign-in finishes only in the browser that started it: the start leaves a short-lived cookie that the callback checks, so a provider link sent to someone else cannot put their account on your connection.
 
 **Signing in.**
 

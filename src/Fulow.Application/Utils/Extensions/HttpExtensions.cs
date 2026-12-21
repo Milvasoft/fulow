@@ -2,6 +2,8 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Options;
 using Milvasoft.Core.Exceptions;
 using System.Net;
 using System.Net.Sockets;
@@ -102,9 +104,9 @@ public static partial class FulowExtensions
     {
         string requestIp;
 
-        // The header is only as trustworthy as whoever set it, so it counts only when the connection comes from a
-        // proxy on the local network. Anyone connecting directly could otherwise claim any address.
-        if (IsLocalNetworkAddress(httpContext.Connection.RemoteIpAddress)
+        // The header is only as trustworthy as whoever set it, so it counts only when the connection comes from a proxy
+        // listed under FulowConfig:ForwardedHeaders. Anyone else could claim any address, and with it any rate limit bucket.
+        if (IsTrustedProxy(httpContext, httpContext.Connection.RemoteIpAddress)
             && httpContext.Request.Headers.TryGetValue(GlobalConstant.RealIpHeaderKey, out StringValues realIpAddress)
             && IPAddress.TryParse(realIpAddress.ToString(), out _))
             requestIp = realIpAddress.ToString();
@@ -119,24 +121,27 @@ public static partial class FulowExtensions
         return requestIp;
     }
 
-    private static bool IsLocalNetworkAddress(IPAddress address)
+    /// <summary>
+    /// Whether a connection comes from a proxy whose X-Real-IP header may be believed: one listed under
+    /// <c>FulowConfig:ForwardedHeaders</c> (<c>KnownProxies</c>, <c>KnownNetworks</c>), or an in-process host that has
+    /// no remote address. Being on a private network is not enough: a proxy that passes the client's own header on
+    /// would let every client pick its address.
+    /// </summary>
+    public static bool IsTrustedProxy(HttpContext httpContext, IPAddress address)
     {
-        // In-process hosts have no remote address, and nothing can reach them over the network.
-        if (address is null || IPAddress.IsLoopback(address))
+        if (address is null)
             return true;
 
         if (address.IsIPv4MappedToIPv6)
             address = address.MapToIPv4();
 
-        if (address.AddressFamily == AddressFamily.InterNetworkV6)
-            return address.IsIPv6LinkLocal || address.IsIPv6UniqueLocal;
+        var options = httpContext.RequestServices?.GetService<IOptions<ForwardedHeadersOptions>>()?.Value;
 
-        var bytes = address.GetAddressBytes();
+        if (options == null)
+            return false;
 
-        return bytes[0] == 10
-               || (bytes[0] == 172 && bytes[1] is >= 16 and <= 31)
-               || (bytes[0] == 192 && bytes[1] == 168)
-               || (bytes[0] == 169 && bytes[1] == 254);
+        return options.KnownProxies.Any(p => (p.IsIPv4MappedToIPv6 ? p.MapToIPv4() : p).Equals(address))
+               || options.KnownIPNetworks.Any(n => n.Contains(address));
     }
 
     /// <summary>

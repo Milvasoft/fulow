@@ -1,4 +1,8 @@
+using ForwardedHeadersOptions = Microsoft.AspNetCore.Builder.ForwardedHeadersOptions;
+using Microsoft.Extensions.Options;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Fulow.Api.Utils;
 
@@ -9,8 +13,11 @@ namespace Fulow.Api.Utils;
 /// <remarks>
 /// The default networks are loopback and the private ranges, where an in-cluster or same-host Prometheus scrapes from.
 /// A request that came through a reverse proxy or ingress carries a forwarding header and is refused, because the proxy's
-/// own private address says nothing about the caller. Set the networks to <c>0.0.0.0/0</c> and <c>::/0</c> to allow
-/// everyone, as earlier versions did.
+/// own private address says nothing about the caller. So is a request from a proxy listed under
+/// <c>FulowConfig:ForwardedHeaders</c>, with or without such a header. A proxy that adds no forwarding header and is not
+/// listed cannot be told apart from a scraper on its network: set <c>FulowConfig:OpenTelemetry:ScrapeToken</c> then, and
+/// Prometheus sends it as a bearer token (<c>authorization: { credentials: ... }</c>); with a token, only the token counts.
+/// Set the networks to <c>0.0.0.0/0</c> and <c>::/0</c> to allow everyone, as earlier versions did.
 /// </remarks>
 public static class MetricsScrapeGuard
 {
@@ -36,8 +43,16 @@ public static class MetricsScrapeGuard
     /// <summary>
     /// True when the caller may read the metrics.
     /// </summary>
-    public static bool IsAllowed(HttpContext context, IReadOnlyCollection<IPNetwork> networks)
+    public static bool IsAllowed(HttpContext context, IReadOnlyCollection<IPNetwork> networks, string token = null)
     {
+        if (!string.IsNullOrEmpty(token))
+        {
+            var header = context.Request.Headers.Authorization.ToString();
+
+            return header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                   && CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(header[7..].Trim())), SHA256.HashData(Encoding.UTF8.GetBytes(token)));
+        }
+
         var allowsEveryone = networks.Any(n => n.PrefixLength == 0);
 
         if (!allowsEveryone && _forwardingHeaders.Any(h => context.Request.Headers.ContainsKey(h)))
@@ -50,6 +65,11 @@ public static class MetricsScrapeGuard
 
         if (address.IsIPv4MappedToIPv6)
             address = address.MapToIPv4();
+
+        // A listed proxy passes requests on from anywhere.
+        if (!allowsEveryone && context.RequestServices?.GetService<IOptions<ForwardedHeadersOptions>>()?.Value is { } proxies
+            && (proxies.KnownProxies.Any(p => (p.IsIPv4MappedToIPv6 ? p.MapToIPv4() : p).Equals(address)) || proxies.KnownIPNetworks.Any(n => n.Contains(address))))
+            return false;
 
         return networks.Any(n => n.BaseAddress.AddressFamily == address.AddressFamily && n.Contains(address));
     }
