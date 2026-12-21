@@ -16,7 +16,18 @@ public sealed record DockerRunSettings(string Image,
                                        bool DropCapabilities,
                                        bool NoNewPrivileges,
                                        string User,
-                                       bool KeepContainer);
+                                       bool KeepContainer)
+{
+    /// <summary>
+    /// Docker volumes mounted into the container, volume name to path, such as uv's cache.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> CacheVolumes { get; init; } = new Dictionary<string, string>();
+
+    /// <summary>
+    /// Whether packages are installed without the network, from uv's cache only.
+    /// </summary>
+    public bool OfflineInstall { get; init; }
+}
 
 /// <summary>
 /// Checks job data against the worker's options and works out the settings of a run.
@@ -55,9 +66,33 @@ public static class ScriptRunSettings
     }
 
     /// <summary>
+    /// Settings of a container run of <paramref name="plan"/>. Python packages installed with uv share the worker's cache
+    /// volume; with the network off they are installed from it alone.
+    /// </summary>
+    public static DockerRunSettings ResolveDocker(ScriptJobData data, ScriptWorkerOptions options, ScriptPlan plan)
+    {
+        var volume = options.Docker?.UvCacheVolume?.Trim();
+        var cached = plan.UsesUv && !string.IsNullOrEmpty(volume);
+        var settings = ResolveDocker(data, options, plan.HasDependencies, offlineInstallPossible: cached);
+
+        if (!cached)
+            return settings;
+
+        return settings with
+        {
+            CacheVolumes = new Dictionary<string, string> { [volume] = ScriptPlanBuilder.UvCacheDir },
+            OfflineInstall = settings.NetworkMode == NoNetwork,
+        };
+    }
+
+    /// <summary>
     /// Settings of a container run.
     /// </summary>
-    public static DockerRunSettings ResolveDocker(ScriptJobData data, ScriptWorkerOptions options, bool hasDependencies)
+    /// <param name="data">Job data.</param>
+    /// <param name="options">Worker options.</param>
+    /// <param name="hasDependencies">Whether packages are installed first, which needs the network.</param>
+    /// <param name="offlineInstallPossible">Whether packages can be installed from a cache without the network.</param>
+    public static DockerRunSettings ResolveDocker(ScriptJobData data, ScriptWorkerOptions options, bool hasDependencies, bool offlineInstallPossible = false)
     {
         var docker = options.Docker ?? new DockerRunnerOptions();
 
@@ -84,7 +119,7 @@ public static class ScriptRunSettings
             ? (string.IsNullOrWhiteSpace(docker.NetworkMode) ? "bridge" : docker.NetworkMode.Trim())
             : NoNetwork;
 
-        if (hasDependencies && networkMode == NoNetwork)
+        if (hasDependencies && networkMode == NoNetwork && !offlineInstallPossible)
             throw new PermanentJobException(docker.AllowNetwork
                 ? "Installing dependencies needs network access; set NetworkEnabled to true."
                 : "Installing dependencies needs network access, which this worker does not allow (Script:Docker:AllowNetwork is off).");
@@ -179,6 +214,9 @@ public static class ScriptRunSettings
 
             if (!string.IsNullOrWhiteSpace(docker.Endpoint) && !Uri.TryCreate(docker.Endpoint, UriKind.Absolute, out _))
                 errors.Add($"Script:Docker:Endpoint '{docker.Endpoint}' is not an absolute URI such as unix:///var/run/docker.sock.");
+
+            if (!string.IsNullOrWhiteSpace(docker.UvCacheVolume) && !System.Text.RegularExpressions.Regex.IsMatch(docker.UvCacheVolume.Trim(), "^[A-Za-z0-9][A-Za-z0-9_.-]*$"))
+                errors.Add($"Script:Docker:UvCacheVolume '{docker.UvCacheVolume}' is not a Docker volume name (letters, digits, '_', '.', '-').");
         }
 
         if (options.AllowProcessRunner)
@@ -199,6 +237,37 @@ public static class ScriptRunSettings
 
                 if (string.IsNullOrWhiteSpace(process.ShellFileName))
                     errors.Add("Script:Process:ShellFileName is empty.");
+            }
+        }
+
+        var python = options.Python;
+
+        if (python != null)
+        {
+            if (!Enum.IsDefined(python.Installer))
+                errors.Add($"Script:Python:Installer '{python.Installer}' is not Uv or Pip.");
+
+            foreach (var url in new[] { python.IndexUrl }.Concat(python.ExtraIndexUrls ?? []))
+            {
+                if (!string.IsNullOrWhiteSpace(url) && (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https" or "file")))
+                    errors.Add("Script:Python:IndexUrl or ExtraIndexUrls holds a value that is not an http(s) or file URL.");
+            }
+        }
+
+        var notebook = options.Notebook;
+
+        if (notebook != null)
+        {
+            if (notebook.MaxNotebookBytes <= 0)
+                errors.Add("Script:Notebook:MaxNotebookBytes must be positive.");
+
+            if (notebook.MaxInlineNotebookBytes < 0)
+                errors.Add("Script:Notebook:MaxInlineNotebookBytes cannot be negative.");
+
+            foreach (var package in notebook.Packages ?? [])
+            {
+                if (string.IsNullOrWhiteSpace(package) || package.TrimStart().StartsWith('-') || package.Any(char.IsControl))
+                    errors.Add($"Script:Notebook:Packages has an invalid package '{package}'.");
             }
         }
 

@@ -18,6 +18,48 @@ public sealed record ScriptStep(string Tool, IReadOnlyList<string> Arguments, st
     /// Whether this is a shell line.
     /// </summary>
     public bool IsShellLine => ShellLine != null;
+
+    /// <summary>
+    /// What the step does, such as "Installing Python packages": logged when it starts, and named in the job's error
+    /// when it fails. Null for the job's own code and command lines.
+    /// </summary>
+    public string Label { get; init; }
+
+    /// <summary>
+    /// Sends the step's standard error to its standard output, so an installer's progress is logged as information.
+    /// </summary>
+    public bool MergeErrorOutput { get; init; }
+}
+
+/// <summary>
+/// What a job other than ScriptJob adds to a plan, such as a notebook run.
+/// </summary>
+public sealed class ScriptPlanExtras
+{
+    /// <summary>
+    /// Files of the worker written into the run, by path relative to the working folder (under <c>.fulow/</c>).
+    /// </summary>
+    public Dictionary<string, string> InternalFiles { get; init; } = new(StringComparer.Ordinal);
+
+    /// <summary>
+    /// Python packages the worker installs whatever the worker's AllowDependencies says.
+    /// </summary>
+    public List<string> PythonPackages { get; init; } = [];
+
+    /// <summary>
+    /// Step run instead of starting the job's code.
+    /// </summary>
+    public ScriptStep RunStep { get; init; }
+
+    /// <summary>
+    /// Files read back after the run, by path relative to the working folder.
+    /// </summary>
+    public List<string> ResultFiles { get; init; } = [];
+
+    /// <summary>
+    /// Most bytes a result file may take to be read back.
+    /// </summary>
+    public int ResultFileMaxBytes { get; init; }
 }
 
 /// <summary>
@@ -71,6 +113,21 @@ public sealed class ScriptPlan
     public bool HasDependencies { get; init; }
 
     /// <summary>
+    /// Whether Python packages are installed with uv, which can install from its cache without the network.
+    /// </summary>
+    public bool UsesUv { get; init; }
+
+    /// <summary>
+    /// Files read back after the run, by path relative to <see cref="WorkDir"/>.
+    /// </summary>
+    public List<string> ResultFiles { get; init; } = [];
+
+    /// <summary>
+    /// Most bytes a result file may take to be read back.
+    /// </summary>
+    public int ResultFileMaxBytes { get; init; }
+
+    /// <summary>
     /// Full path of a path relative to <see cref="WorkDir"/>.
     /// </summary>
     public string PathOf(string relative) => ScriptPlanBuilder.Combine(WorkDir, relative, Posix);
@@ -106,6 +163,31 @@ public static partial class ScriptPlanBuilder
     /// The program a compiled language's code is built into, relative to the working folder.
     /// </summary>
     public const string BuiltProgram = "./" + InternalFolder + "/main";
+
+    /// <summary>
+    /// The requirements file Python packages are installed from, relative to the working folder.
+    /// </summary>
+    public const string RequirementsFile = InternalFolder + "/requirements.txt";
+
+    /// <summary>
+    /// uv's cache inside a container, where the worker's cache volume is mounted.
+    /// </summary>
+    public const string UvCacheDir = "/fulow-cache/uv";
+
+    /// <summary>
+    /// Start of the line the run script prints when a labelled step fails, followed by the label.
+    /// </summary>
+    public const string FailedStepMarker = "::fulow-failed-step::";
+
+    /// <summary>
+    /// Label of the step that installs Python packages.
+    /// </summary>
+    public const string InstallPythonPackagesLabel = "Installing Python packages";
+
+    /// <summary>
+    /// Label of the step that installs uv in an image without it.
+    /// </summary>
+    public const string InstallUvLabel = "Installing uv";
 
     // Installs the packages named in the arguments and fails when one is missing, which install.packages only warns about.
     private const string _installRPackages = "p <- commandArgs(TRUE); install.packages(p, lib = Sys.getenv('R_LIBS'), quiet = TRUE); m <- setdiff(p, rownames(installed.packages(Sys.getenv('R_LIBS')))); if (length(m)) stop('Not installed: ', paste(m, collapse = ', '))";
@@ -174,7 +256,8 @@ public static partial class ScriptPlanBuilder
     /// <param name="workDir">Folder of the run as the code sees it.</param>
     /// <param name="posix">Whether paths use <c>/</c>.</param>
     /// <param name="isContainer">Whether the run is in a container, which gets its own home folder.</param>
-    public static ScriptPlan Build(ScriptJobData data, ScriptWorkerOptions options, string workDir, bool posix, bool isContainer)
+    /// <param name="extras">What another job adds, such as a notebook run.</param>
+    public static ScriptPlan Build(ScriptJobData data, ScriptWorkerOptions options, string workDir, bool posix, bool isContainer, ScriptPlanExtras extras = null)
     {
         if (data == null)
             throw new PermanentJobException("Job data is required.");
@@ -185,7 +268,7 @@ public static partial class ScriptPlanBuilder
         var hasCode = !string.IsNullOrWhiteSpace(data.Code);
         var commands = (data.Commands ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).ToList();
 
-        if (!hasCode && commands.Count == 0)
+        if (!hasCode && commands.Count == 0 && extras?.RunStep == null)
             throw new PermanentJobException("Set Code, Commands or both.");
 
         if (commands.Count > _maxCommands)
@@ -210,7 +293,22 @@ public static partial class ScriptPlanBuilder
         var mainFile = MainFileOf(language);
         var dependencies = ValidateDependencies(data, options, language);
         var files = ValidateInputFiles(data, options, mainFile);
-        var environment = BuildEnvironment(data, workDir, posix, isContainer, language, dependencies.Count > 0);
+
+        // Python packages come from the list, the requirements text and the code's PEP 723 block, plus the worker's own.
+        var pythonRequirements = language == ScriptLanguage.Python ? CollectPythonRequirements(data, options, dependencies, extras) : [];
+
+        if (language != ScriptLanguage.Python && !string.IsNullOrWhiteSpace(data.Requirements))
+            throw new PermanentJobException("Requirements are for Python; use Dependencies for other languages.");
+
+        var hasDependencies = language == ScriptLanguage.Python ? pythonRequirements.Count > 0 : dependencies.Count > 0;
+        var usesUv = language == ScriptLanguage.Python && hasDependencies && options.Python?.Installer != PythonInstaller.Pip;
+        var environment = BuildEnvironment(data, workDir, posix, isContainer, language, hasDependencies, usesUv);
+
+        foreach (var (path, content) in extras?.InternalFiles ?? [])
+            files[path] = content;
+
+        if (pythonRequirements.Count > 0)
+            files[RequirementsFile] = PythonRequirements.ToRequirementsFile(pythonRequirements);
 
         var code = data.Code ?? string.Empty;
 
@@ -248,8 +346,8 @@ public static partial class ScriptPlanBuilder
 
         switch (language)
         {
-            case ScriptLanguage.Python when dependencies.Count > 0:
-                steps.Add(new ScriptStep("python", ["-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input", "--target", Combine(workDir, DependencyFolder, posix), "--", .. dependencies], null));
+            case ScriptLanguage.Python when pythonRequirements.Count > 0:
+                steps.AddRange(PythonInstallSteps(options, workDir, posix, isContainer, usesUv));
                 break;
             case ScriptLanguage.TypeScript when dependencies.Count > 0:
                 steps.Add(new ScriptStep("bun", ["add", "--silent", .. dependencies], null));
@@ -286,7 +384,11 @@ public static partial class ScriptPlanBuilder
                 steps.Add(new ScriptStep("rustc", ["--edition", "2024", "-o", BuiltProgram, mainFile], null));
         }
 
-        if (commands.Count > 0)
+        if (extras?.RunStep != null)
+        {
+            steps.Add(extras.RunStep);
+        }
+        else if (commands.Count > 0)
         {
             steps.AddRange(commands.Select(c => new ScriptStep(null, [], c)));
         }
@@ -331,7 +433,10 @@ public static partial class ScriptPlanBuilder
             Steps = steps,
             Environment = environment,
             OutputsFile = Combine(workDir, OutputsFileName, posix),
-            HasDependencies = dependencies.Count > 0,
+            HasDependencies = hasDependencies,
+            UsesUv = usesUv,
+            ResultFiles = extras?.ResultFiles ?? [],
+            ResultFileMaxBytes = extras?.ResultFileMaxBytes ?? 0,
         };
     }
 
@@ -363,6 +468,9 @@ public static partial class ScriptPlanBuilder
 
         foreach (var step in plan.Steps)
         {
+            if (step.Label != null)
+                script.Append("echo ").Append(ShellQuote(step.Label)).Append('\n');
+
             if (step.IsShellLine)
             {
                 script.Append(step.ShellLine.Replace("\r\n", "\n")).Append('\n');
@@ -373,6 +481,13 @@ public static partial class ScriptPlanBuilder
 
             foreach (var argument in step.Arguments)
                 script.Append(' ').Append(ShellQuote(argument));
+
+            if (step.MergeErrorOutput)
+                script.Append(" 2>&1");
+
+            // set -e does not stop at a command followed by ||: the marker line names the step, then the run stops.
+            if (step.Label != null)
+                script.Append(" || { code=$?; echo ").Append(ShellQuote(FailedStepMarker + step.Label)).Append("; exit $code; }");
 
             script.Append('\n');
         }
@@ -465,7 +580,94 @@ public static partial class ScriptPlanBuilder
         return files;
     }
 
-    private static Dictionary<string, string> BuildEnvironment(ScriptJobData data, string workDir, bool posix, bool isContainer, ScriptLanguage language, bool hasDependencies)
+    private static List<string> CollectPythonRequirements(ScriptJobData data, ScriptWorkerOptions options, List<string> dependencies, ScriptPlanExtras extras)
+    {
+        var fromJob = new List<string>(dependencies);
+        fromJob.AddRange(PythonRequirements.ParseRequirementsText(data.Requirements));
+        fromJob.AddRange(PythonRequirements.ParseInlineMetadata(data.Code));
+
+        if (fromJob.Count > 0 && !options.AllowDependencies)
+            throw new PermanentJobException("This worker does not allow installing dependencies (Script:AllowDependencies is off), and the job names Python packages.");
+
+        if (fromJob.Count > _maxDependencies)
+            throw new PermanentJobException($"At most {_maxDependencies} Python requirements are allowed.");
+
+        var all = new List<string>();
+
+        foreach (var package in extras?.PythonPackages ?? [])
+        {
+            PythonRequirements.ValidateSpec(package, "The worker's settings name");
+
+            if (!all.Contains(package.Trim(), StringComparer.Ordinal))
+                all.Add(package.Trim());
+        }
+
+        // The job's own come after the worker's, and the same line is installed once.
+        foreach (var requirement in fromJob)
+        {
+            if (!all.Contains(requirement, StringComparer.Ordinal))
+                all.Add(requirement);
+        }
+
+        return all;
+    }
+
+    /// <summary>
+    /// Steps that install the requirements file into the dependency folder, with uv (default) or pip.
+    /// </summary>
+    private static List<ScriptStep> PythonInstallSteps(ScriptWorkerOptions options, string workDir, bool posix, bool isContainer, bool usesUv)
+    {
+        var steps = new List<ScriptStep>();
+        var python = options.Python ?? new PythonOptions();
+        var target = Combine(workDir, DependencyFolder, posix);
+        var requirements = Combine(workDir, RequirementsFile, posix);
+        var indexes = new List<string>();
+
+        if (!string.IsNullOrWhiteSpace(python.IndexUrl))
+            indexes.AddRange(["--index-url", python.IndexUrl.Trim()]);
+
+        foreach (var extra in python.ExtraIndexUrls ?? [])
+        {
+            if (!string.IsNullOrWhiteSpace(extra))
+                indexes.AddRange(["--extra-index-url", extra.Trim()]);
+        }
+
+        if (!usesUv)
+        {
+            steps.Add(new ScriptStep("python", ["-m", "pip", "install", "--disable-pip-version-check", "--no-input", "--progress-bar", "off", "--target", target, .. indexes, "--requirement", requirements], null)
+            {
+                Label = InstallPythonPackagesLabel,
+                MergeErrorOutput = true,
+            });
+
+            return steps;
+        }
+
+        // An image without uv gets it from pip for this run; one with uv (the default image) skips it. A cache folder the
+        // image's user cannot write falls back to the run's own.
+        if (isContainer)
+        {
+            steps.Add(new ScriptStep(null, [], $$"""
+                if ! command -v uv >/dev/null 2>&1; then
+                  echo 'uv is not in this image; installing it with pip for this run. An image with uv, such as ghcr.io/astral-sh/uv:python3.13-bookworm-slim, skips this.'
+                  python -m pip install --quiet --disable-pip-version-check --no-input --target "$HOME/.uv" uv 2>&1 || { code=$?; echo '{{FailedStepMarker}}{{InstallUvLabel}}'; exit $code; }
+                  export PATH="$HOME/.uv/bin:$PATH"
+                fi
+                mkdir -p "$UV_CACHE_DIR" 2>/dev/null || true
+                [ -w "$UV_CACHE_DIR" ] || export UV_CACHE_DIR="$HOME/.cache/uv"
+                """));
+        }
+
+        steps.Add(new ScriptStep("uv", ["pip", "install", "--target", target, .. indexes, "--requirement", requirements], null)
+        {
+            Label = InstallPythonPackagesLabel,
+            MergeErrorOutput = true,
+        });
+
+        return steps;
+    }
+
+    private static Dictionary<string, string> BuildEnvironment(ScriptJobData data, string workDir, bool posix, bool isContainer, ScriptLanguage language, bool hasDependencies, bool usesUv)
     {
         var environment = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -501,6 +703,18 @@ public static partial class ScriptPlanBuilder
                     environment["PYTHONPATH"] = environment.TryGetValue("PYTHONPATH", out var existing) && existing.Length > 0
                         ? deps + (posix ? ":" : ";") + existing
                         : deps;
+                }
+
+                if (usesUv)
+                {
+                    environment["UV_NO_PROGRESS"] = "1";
+                    environment["UV_PYTHON_DOWNLOADS"] = "never";
+
+                    // The cache volume and the working folder are different file systems: copy rather than link.
+                    environment["UV_LINK_MODE"] = "copy";
+
+                    if (isContainer)
+                        environment["UV_CACHE_DIR"] = UvCacheDir;
                 }
 
                 break;

@@ -60,9 +60,13 @@ public class ProcessScriptRunner
 
         var stopwatch = Stopwatch.StartNew();
         var exitCode = 0;
+        string failedStep = null;
 
         foreach (var step in plan.Steps)
         {
+            if (step.Label != null)
+                log(step.Label);
+
             string fileName;
             IEnumerable<string> arguments;
 
@@ -89,10 +93,13 @@ public class ProcessScriptRunner
                 arguments = step.Arguments;
             }
 
-            exitCode = await RunStepAsync(fileName, arguments, plan, options, onLine, cancellationToken);
+            exitCode = await RunStepAsync(fileName, arguments, step, plan, options, onLine, cancellationToken);
 
             if (exitCode != 0)
+            {
+                failedStep = step.Label;
                 break;
+            }
         }
 
         stopwatch.Stop();
@@ -109,7 +116,24 @@ public class ProcessScriptRunner
                 outputs = await File.ReadAllTextAsync(plan.OutputsFile, Encoding.UTF8, cancellationToken);
         }
 
-        return new RunOutcome(exitCode, outputs, stopwatch.ElapsedMilliseconds);
+        var resultFiles = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var relative in plan.ResultFiles)
+        {
+            var path = plan.PathOf(relative);
+
+            if (!File.Exists(path))
+                continue;
+
+            var length = new FileInfo(path).Length;
+
+            if (plan.ResultFileMaxBytes > 0 && length > plan.ResultFileMaxBytes)
+                log($"{Path.GetFileName(path)} was not read: it takes {length} bytes, more than the limit of {plan.ResultFileMaxBytes}.");
+            else
+                resultFiles[relative] = await File.ReadAllTextAsync(path, Encoding.UTF8, cancellationToken);
+        }
+
+        return new RunOutcome(exitCode, outputs, stopwatch.ElapsedMilliseconds) { FailedStep = failedStep, ResultFiles = resultFiles };
     }
 
     /// <summary>
@@ -133,6 +157,7 @@ public class ProcessScriptRunner
 
     private static async Task<int> RunStepAsync(string fileName,
                                                 IEnumerable<string> arguments,
+                                                ScriptStep step,
                                                 ScriptPlan plan,
                                                 ProcessRunnerOptions options,
                                                 OutputLineHandler onLine,
@@ -179,6 +204,10 @@ public class ProcessScriptRunner
             if (!process.Start())
                 throw new PermanentJobException($"Could not start '{fileName}'.");
         }
+        catch (Win32Exception ex) when (step.Tool == "uv")
+        {
+            throw new PermanentJobException($"uv was not found on the worker's machine ('{fileName}': {ex.Message}). The Process runner installs Python packages and notebook tools with uv: install it (https://docs.astral.sh/uv/getting-started/installation/), set Script:Process:Executables:uv to its path, or set Script:Python:Installer to Pip.", ex);
+        }
         catch (Win32Exception ex)
         {
             throw new PermanentJobException($"Could not start '{fileName}': {ex.Message}", ex);
@@ -187,7 +216,7 @@ public class ProcessScriptRunner
         process.StandardInput.Close();
 
         var readOutput = PumpAsync(process.StandardOutput, line => onLine(line, false));
-        var readError = PumpAsync(process.StandardError, line => onLine(line, true));
+        var readError = PumpAsync(process.StandardError, line => onLine(line, !step.MergeErrorOutput));
 
         try
         {

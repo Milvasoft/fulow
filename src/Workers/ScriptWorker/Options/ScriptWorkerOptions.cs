@@ -25,8 +25,8 @@ public class ScriptWorkerOptions
     public bool AllowProcessRunner { get; set; }
 
     /// <summary>
-    /// Lets jobs install packages (pip for Python, npm for Node, NuGet for C#) before the code runs. Installing needs
-    /// network access from the run. Default: true.
+    /// Lets jobs install packages (uv or pip for Python, npm for Node, NuGet for C#) before the code runs. Installing
+    /// needs network access from the run, except Python packages already in the uv cache. Default: true.
     /// </summary>
     public bool AllowDependencies { get; set; } = true;
 
@@ -69,6 +69,16 @@ public class ScriptWorkerOptions
     public ProcessRunnerOptions Process { get; set; } = new();
 
     /// <summary>
+    /// How Python packages are installed.
+    /// </summary>
+    public PythonOptions Python { get; set; } = new();
+
+    /// <summary>
+    /// Settings of notebook runs (<c>NotebookJob</c>).
+    /// </summary>
+    public NotebookOptions Notebook { get; set; } = new();
+
+    /// <summary>
     /// The folder the Process runner works in.
     /// </summary>
     public string GetWorkRoot() => string.IsNullOrWhiteSpace(WorkRoot) ? Path.Combine(Path.GetTempPath(), "fulow-scripts") : WorkRoot;
@@ -86,13 +96,13 @@ public class DockerRunnerOptions
     public string Endpoint { get; set; }
 
     /// <summary>
-    /// Image used per language. Defaults: python <c>python:3.13-slim</c>, node <c>node:24-slim</c>, powershell
+    /// Image used per language. Defaults: python <c>ghcr.io/astral-sh/uv:python3.13-bookworm-slim</c> (Python with uv), node <c>node:24-slim</c>, powershell
     /// <c>mcr.microsoft.com/powershell:lts-ubuntu-22.04</c>, bash <c>bash:5</c>, sh <c>alpine:3.22</c>,
     /// csharp <c>mcr.microsoft.com/dotnet/sdk:10.0</c>. Every image needs <c>/bin/sh</c>.
     /// </summary>
     public Dictionary<ScriptLanguage, string> Images { get; set; } = new()
     {
-        [ScriptLanguage.Python] = "python:3.13-slim",
+        [ScriptLanguage.Python] = "ghcr.io/astral-sh/uv:python3.13-bookworm-slim",
         [ScriptLanguage.Node] = "node:24-slim",
         [ScriptLanguage.PowerShell] = "mcr.microsoft.com/powershell:lts-ubuntu-22.04",
         [ScriptLanguage.Bash] = "bash:5",
@@ -186,6 +196,86 @@ public class DockerRunnerOptions
     /// Keeps the container after the run for debugging instead of removing it. Default: false.
     /// </summary>
     public bool KeepContainers { get; set; }
+
+    /// <summary>
+    /// Docker volume mounted as uv's cache in Python runs that install packages, so a package is downloaded once per
+    /// Docker host rather than once per run. Runs with the network off install from it offline. Empty = no shared cache.
+    /// Default: <c>fulow-uv-cache</c>.
+    /// </summary>
+    public string UvCacheVolume { get; set; } = "fulow-uv-cache";
+}
+
+/// <summary>
+/// How Python packages are installed.
+/// </summary>
+public class PythonOptions
+{
+    /// <summary>
+    /// Installer of Python packages: <c>Uv</c> (default; fast, with a shared cache) or <c>Pip</c>.
+    /// </summary>
+    public PythonInstaller Installer { get; set; } = PythonInstaller.Uv;
+
+    /// <summary>
+    /// Package index used instead of PyPI, e.g. a mirror inside the network
+    /// (<c>https://nexus.example.com/repository/pypi/simple</c>). Jobs cannot change it: option lines are refused in
+    /// their requirements. Empty = PyPI. Default: empty.
+    /// </summary>
+    public string IndexUrl { get; set; }
+
+    /// <summary>
+    /// More indexes searched after <see cref="IndexUrl"/>. Default: none.
+    /// </summary>
+    public List<string> ExtraIndexUrls { get; set; } = [];
+}
+
+/// <summary>
+/// Installer of Python packages.
+/// </summary>
+public enum PythonInstaller
+{
+    /// <summary>
+    /// <c>uv pip install</c>.
+    /// </summary>
+    Uv,
+
+    /// <summary>
+    /// <c>python -m pip install</c>.
+    /// </summary>
+    Pip
+}
+
+/// <summary>
+/// Settings of notebook runs.
+/// </summary>
+public class NotebookOptions
+{
+    /// <summary>
+    /// Packages installed for every notebook run, next to the job's own. Pin them here (<c>papermill==2.6.0</c>) for
+    /// repeatable runs. Default: <c>papermill</c>, <c>ipykernel</c>.
+    /// </summary>
+    public List<string> Packages { get; set; } = ["papermill", "ipykernel"];
+
+    /// <summary>
+    /// Installs <see cref="Packages"/> before each run. Turn it off when the image already has papermill and ipykernel.
+    /// Default: true.
+    /// </summary>
+    public bool InstallPackages { get; set; } = true;
+
+    /// <summary>
+    /// Most bytes the executed notebook may take to be read back. Default: 20 MiB.
+    /// </summary>
+    public int MaxNotebookBytes { get; set; } = 20 * 1024 * 1024;
+
+    /// <summary>
+    /// When the executed notebook cannot be stored as a Fulow file (files are not configured), it is put in the job
+    /// result if it is at most this many bytes. 0 = never. Default: 256 KiB.
+    /// </summary>
+    public int MaxInlineNotebookBytes { get; set; } = 256 * 1024;
+
+    /// <summary>
+    /// Days the stored executed notebook is kept. Null = the API's default. Default: null.
+    /// </summary>
+    public int? RetentionDays { get; set; }
 }
 
 /// <summary>
@@ -195,7 +285,7 @@ public class ProcessRunnerOptions
 {
     /// <summary>
     /// Program started for each tool. Keys: <c>python</c>, <c>node</c>, <c>npm</c>, <c>pwsh</c>, <c>bash</c>, <c>sh</c>,
-    /// <c>dotnet</c>. Values are names on the PATH or full paths. Default: <c>python</c> is <c>python3</c>, the others
+    /// <c>dotnet</c>, <c>uv</c> (installs Python packages and notebook tools) and the other languages' tools. Values are names on the PATH or full paths. Default: <c>python</c> is <c>python3</c>, the others
     /// their own name.
     /// </summary>
     public Dictionary<string, string> Executables { get; set; } = new(StringComparer.OrdinalIgnoreCase)
@@ -224,6 +314,7 @@ public class ProcessRunnerOptions
         ["elixir"] = "elixir",
         ["nu"] = "nu",
         ["ansible-playbook"] = "ansible-playbook",
+        ["uv"] = "uv",
     };
 
     /// <summary>

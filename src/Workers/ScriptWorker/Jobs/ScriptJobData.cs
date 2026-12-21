@@ -40,12 +40,21 @@ public class ScriptJobData
     public List<string> Commands { get; set; }
 
     /// <summary>
-    /// Packages installed before the code runs: pip requirement specifiers for Python (<c>requests==2.32.3</c>),
+    /// Packages installed before the code runs: requirement specifiers for Python (<c>requests==2.32.3</c>, installed with uv),
     /// npm package specs for Node and TypeScript (<c>lodash@4</c>), NuGet <c>Id@Version</c> for C# (<c>Humanizer@2.14.1</c>),
     /// and <c>name@version</c> for Go modules, Rust crates, Ruby gems, R and Julia packages.
     /// </summary>
     [Description("Packages to install first: pip specs for Python (requests==2.32.3), npm specs for Node and TypeScript (lodash@4), name@version for C#, Go, Rust, Ruby and Julia, names for R")]
     public List<string> Dependencies { get; set; }
+
+    /// <summary>
+    /// Python only: a requirements.txt, one requirement per line, installed with <see cref="Dependencies"/>. Comments and
+    /// <c>--hash</c> pins are allowed; option lines such as <c>--index-url</c> are not, the worker's index is used.
+    /// Python code can also name its packages itself in a PEP 723 <c># /// script</c> block.
+    /// </summary>
+    [Description("Python only: requirements.txt content, one requirement per line (pandas>=2.2). Installed with uv, like Dependencies and a PEP 723 '# /// script' block in the code.")]
+    [CodeEditor(EditorKinds.Text)]
+    public string Requirements { get; set; }
 
     /// <summary>
     /// Environment variables of the run. Names starting with <c>FULOW_</c> are reserved.

@@ -27,10 +27,15 @@ public class ScriptPlanBuilderTests
         plan.MainFile.Should().Be("main.py");
         plan.Files["main.py"].Should().Be("print('hi')");
         plan.HasDependencies.Should().BeTrue();
-        plan.Steps.Should().HaveCount(2);
-        plan.Steps[0].Tool.Should().Be("python");
-        plan.Steps[0].Arguments.Should().Equal("-m", "pip", "install", "--quiet", "--disable-pip-version-check", "--no-input", "--target", "/work/.fulow/deps", "--", "requests==2.32.3", "pandas");
-        plan.Steps[1].Arguments.Should().Equal("main.py", "--date", "2026-12-10");
+        plan.UsesUv.Should().BeTrue();
+        plan.Files[ScriptPlanBuilder.RequirementsFile].Should().Be("requests==2.32.3\npandas\n");
+        plan.Steps.Should().HaveCount(3);
+        plan.Steps[0].IsShellLine.Should().BeTrue("a container first makes sure uv is there");
+        plan.Steps[1].Tool.Should().Be("uv");
+        plan.Steps[1].Arguments.Should().Equal("pip", "install", "--target", "/work/.fulow/deps", "--requirement", "/work/.fulow/requirements.txt");
+        plan.Steps[1].Label.Should().Be(ScriptPlanBuilder.InstallPythonPackagesLabel);
+        plan.Steps[1].MergeErrorOutput.Should().BeTrue();
+        plan.Steps[2].Arguments.Should().Equal("main.py", "--date", "2026-12-10");
         plan.Environment["PYTHONPATH"].Should().Be("/work/.fulow/deps");
         plan.Environment["FULOW_OUTPUTS_FILE"].Should().Be("/work/outputs.json");
         plan.Environment["HOME"].Should().Be("/work/.fulow/home");
@@ -191,10 +196,10 @@ public class ScriptPlanBuilderTests
         });
 
         plan.Files.Should().ContainKey("main.py");
-        plan.Steps.Should().HaveCount(3);
-        plan.Steps[0].Tool.Should().Be("python");
-        plan.Steps[1].ShellLine.Should().Be("python main.py --flag");
-        plan.Steps[2].ShellLine.Should().Be("echo done");
+        plan.Steps.Should().HaveCount(4);
+        plan.Steps[1].Tool.Should().Be("uv");
+        plan.Steps[2].ShellLine.Should().Be("python main.py --flag");
+        plan.Steps[3].ShellLine.Should().Be("echo done");
     }
 
     [Fact]
