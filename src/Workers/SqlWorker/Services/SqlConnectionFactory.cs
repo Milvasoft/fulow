@@ -57,6 +57,12 @@ public interface ISqlConnectionFactory
     SqlConnectionConfig Resolve(SqlJobData jobData);
 
     /// <summary>
+    /// The connection of a job that names a configured connection or brings its own connection string.
+    /// </summary>
+    /// <exception cref="PermanentJobException">If the job names no usable connection.</exception>
+    SqlConnectionConfig Resolve(string connectionName, string connectionString, SqlProviderType? provider);
+
+    /// <summary>
     /// Creates a (closed) connection for a resolved configuration.
     /// </summary>
     DbConnection CreateConnection(SqlConnectionConfig config);
@@ -83,6 +89,8 @@ public class SqlConnectionFactory(IOptions<SqlWorkerOptions> options) : ISqlConn
     }
 
     public SqlConnectionConfig Resolve(SqlJobData jobData) => SqlConnectionResolver.Resolve(_options, jobData);
+
+    public SqlConnectionConfig Resolve(string connectionName, string connectionString, SqlProviderType? provider) => SqlConnectionResolver.Resolve(_options, connectionName, connectionString, provider);
 
     public DbConnection CreateConnection(SqlConnectionConfig config)
     {

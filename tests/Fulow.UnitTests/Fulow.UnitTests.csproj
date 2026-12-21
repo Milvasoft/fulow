@@ -55,6 +55,8 @@
     <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlResults.cs" Link="WorkerTests\Linked\SqlResults.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Services\WarehouseConnectionInfo.cs" Link="WorkerTests\Linked\WarehouseConnectionInfo.cs" />
     <Compile Include="..\..\src\Workers\SqlWorker\Services\DatabricksSqlRunner.cs" Link="WorkerTests\Linked\DatabricksSqlRunner.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SchemaSnapshotJobData.cs" Link="WorkerTests\Linked\SchemaSnapshotJobData.cs" />
+    <Compile Include="..\..\src\Workers\SqlWorker\Schema\*.cs" LinkBase="WorkerTests\Linked\Schema" />
     <Compile Include="..\..\src\Workers\CommandWorker\Options\CommandWorkerOptions.cs" Link="WorkerTests\Linked\CommandWorkerOptions.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Jobs\CommandJobData.cs" Link="WorkerTests\Linked\CommandJobData.cs" />
     <Compile Include="..\..\src\Workers\CommandWorker\Services\CommandLineBuilder.cs" Link="WorkerTests\Linked\CommandLineBuilder.cs" />

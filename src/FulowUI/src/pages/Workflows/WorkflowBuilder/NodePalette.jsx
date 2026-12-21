@@ -22,7 +22,7 @@ AppLogo.propTypes = { type: PropTypes.object.isRequired, size: PropTypes.number 
 export const SECTIONS = [
   { key: 'ai', icon: 'smart_toy', ids: ['agent', 'knowledge'] },
   { key: 'apps', icon: 'apps', apps: true },
-  { key: 'data', icon: 'data_object', ids: ['sqlQuery', 'notebook', 'transform', 'fileRead', 'fileWrite', 'kvStore'] },
+  { key: 'data', icon: 'data_object', ids: ['sqlQuery', 'schemaSnapshot', 'notebook', 'transform', 'fileRead', 'fileWrite', 'kvStore'] },
   { key: 'flow', icon: 'alt_route', ids: ['condition', 'switch', 'merge', 'forEach', 'forEachSteps', 'tryCatch', 'subWorkflow', 'delay'] },
   { key: 'core', icon: 'work', ids: ['code', 'task', 'inlineTask', 'webScrape'] },
   { key: 'human', icon: 'how_to_reg', ids: ['approval', 'waitForEvent'] },

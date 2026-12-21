@@ -89,6 +89,12 @@ export const nodeCatalog = [
     catalogKey: 'sqlCatalog',
     preset: { jobType: 'SqlExecutionJob', input: { ConnectionName: '', Query: 'INSERT INTO orders (id, total) VALUES (@Id, @Total)', Parameters: { Id: '{{ input.id }}', Total: '{{ input.total }}' }, QueryType: 'NonQuery', UseTransaction: false } },
   }),
+  // A ready inline Task: the SQL worker's SchemaSnapshotJob, which reports what changed in a database's schema since its last run.
+  ownNode('inlineTasks', 'schemaSnapshot', 0, 'actions', 'step', 'difference', 'schema snapshot diff compare database db change changes migration deploy ddl table column index trigger drift sql server postgres mysql', 'Schema snapshot', {
+    inline: true,
+    catalogKey: 'schemaCatalog',
+    preset: { jobType: 'SchemaSnapshotJob', input: { ConnectionName: '', Save: true, IncludeStatistics: false } },
+  }),
   node('subWorkflow', 8, 'actions', 'subworkflow', 'account_tree', 'child nested call workflow reuse run another', 'Sub-workflow'),
   node('forEach', 7, 'actions', 'foreach', 'repeat', 'loop each list items map batch iterate parallel workflow', 'For each'),
   // A ForEach that runs the steps inside its box for every item, instead of another workflow.

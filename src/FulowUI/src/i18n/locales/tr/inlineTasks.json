@@ -46,6 +46,10 @@
     "label": "Veritabanı",
     "description": "SQL worker üzerinden PostgreSQL, SQL Server veya MySQL'de bir SQL sorgusu çalıştırır: satır ekler, günceller, siler veya okur. Bağlantılar worker'ın ayarlarındadır."
   },
+  "schemaCatalog": {
+    "label": "Şema anlık görüntüsü",
+    "description": "Bir veritabanının tablolarını, kolonlarını, anahtarlarını, indekslerini, görünümlerini, prosedürlerini ve trigger'larını alır ve son çalışmadan bu yana neyin değiştiğini bildirir: her deploy'u denetlemek için."
+  },
   "sql": {
     "noConnection": "Worker'ın bağlantısını seçin"
   },

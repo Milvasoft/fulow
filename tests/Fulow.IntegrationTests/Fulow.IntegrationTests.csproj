@@ -58,6 +58,7 @@
 	  <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SqlJobData.cs" Link="WorkerSdk\Linked\SqlJobData.cs" />
 	  <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlStatementGuard.cs" Link="WorkerSdk\Linked\SqlStatementGuard.cs" />
 	  <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlProviders.cs" Link="WorkerSdk\Linked\SqlProviders.cs" />
+	  <Compile Include="..\..\src\Workers\SqlWorker\Schema\*.cs" LinkBase="WorkerSdk\Linked\Schema" />
 	  <Compile Include="..\Shared\FakeAiClient.cs" Link="TestBase\Linked\FakeAiClient.cs" />
 	  <ProjectReference Include="..\..\src\Fulow.Api\Fulow.Api.csproj" />
 	  <None Include="..\Fulow.UnitTests\ImportTests\Fixtures\**\*" Link="ImportFixtures\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

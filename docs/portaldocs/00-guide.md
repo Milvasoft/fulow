@@ -64,6 +64,7 @@ Welcome to the official Fulow documentation. This documentation will help you un
 | [HTTP Worker](14-http-worker.md) | HTTP calls, web scraping |
 | [SQL Worker](15-sql-worker.md) | Queries and stored procedures; Synapse, Fabric, Snowflake, BigQuery, ClickHouse, DuckDB, Databricks SQL |
 | [dbt](66-dbt.md) | dbt build, run and test as jobs, with per-model results |
+| [Schema Changes](68-schema-changes.md) | Snapshot a database schema after each deploy and report what changed |
 | [Email Worker](16-email-worker.md) | SMTP mail with attachments |
 | [Command Worker](27-command-worker.md) | Allow-listed programs and scripts |
 | [Python and Notebooks](64-python-and-notebooks.md) | Python packages with uv, Jupyter notebooks with papermill |

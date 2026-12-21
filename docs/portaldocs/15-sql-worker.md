@@ -18,6 +18,7 @@ The SQL Worker runs SQL queries and stored procedures against PostgreSQL, SQL Se
 - Connection pooling via named connections
 - Result set limiting
 - Automatic JSON result formatting
+- Schema snapshots: `SchemaSnapshotJob` reports what changed in a database schema since its last run, see [Schema Changes](68-schema-changes.md)
 
 ### Use Cases
 
