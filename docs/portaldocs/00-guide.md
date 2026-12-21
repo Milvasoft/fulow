@@ -61,7 +61,8 @@ Welcome to the official Fulow documentation. This documentation will help you un
 | [Local Job Testing](23-local-job-testing.md) | Unit test jobs without infrastructure |
 | [Workers in Other Languages](26-other-language-workers.md) | Node.js, Python, Go, Java, PHP, Rust, Ruby |
 | [HTTP Worker](14-http-worker.md) | HTTP calls, web scraping |
-| [SQL Worker](15-sql-worker.md) | Queries and stored procedures |
+| [SQL Worker](15-sql-worker.md) | Queries and stored procedures; Synapse, Fabric, Snowflake, BigQuery, ClickHouse, DuckDB, Databricks SQL |
+| [dbt](64-dbt.md) | dbt build, run and test as jobs, with per-model results |
 | [Email Worker](16-email-worker.md) | SMTP mail with attachments |
 | [Command Worker](27-command-worker.md) | Allow-listed programs and scripts |
 | [Maintenance Worker](17-maintenance-worker.md) | Retention and clean-up of Fulow's own data |

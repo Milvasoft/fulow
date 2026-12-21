@@ -4,7 +4,7 @@ Built-in worker for executing SQL queries/stored procedures from Fulow scheduler
 
 ## Job: SqlExecutorJob
 
-Executes SQL commands against configured database (PostgreSQL, SQL Server, MySQL).
+Executes SQL commands against configured database (PostgreSQL, SQL Server, MySQL) and data warehouses (Azure Synapse, Microsoft Fabric, Snowflake, Google BigQuery, ClickHouse, DuckDB, Databricks SQL). Connection strings and sign-ins of each: [SQL Worker](../../../docs/portaldocs/15-sql-worker.md#supported-databases).
 
 **Configuration:**
 
@@ -51,6 +51,8 @@ dotnet run
 ## Features
 
 - PostgreSQL, SQL Server, MySQL support
+- Azure Synapse and Microsoft Fabric with Microsoft Entra ID sign-in (service principal, managed identity, default credential)
+- Snowflake, BigQuery, ClickHouse, DuckDB and Databricks SQL warehouses
 - Parameterized queries (SQL injection safe)
 - Stored procedure execution
 - Transaction support

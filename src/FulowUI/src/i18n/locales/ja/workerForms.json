@@ -84,7 +84,28 @@
     "providers": {
       "PostgreSql": "PostgreSQL",
       "SqlServer": "SQL Server",
-      "MySql": "MySQL"
+      "MySql": "MySQL",
+      "AzureSynapse": "Azure Synapse",
+      "MicrosoftFabric": "Microsoft Fabric",
+      "Snowflake": "Snowflake",
+      "BigQuery": "BigQuery",
+      "ClickHouse": "ClickHouse",
+      "DuckDb": "DuckDB",
+      "Databricks": "Databricks SQL"
+    },
+    "pickProvider": "データベースを選択",
+    "providerHints": {
+      "none": "データベースを選ぶと接続文字列の形が表示されます。",
+      "PostgreSql": "接続文字列: Host=db;Port=5432;Database=shop;Username=app;Password=…",
+      "SqlServer": "接続文字列: Server=db;Database=shop;User Id=app;Password=…;TrustServerCertificate=true",
+      "MySql": "接続文字列: Server=db;Database=shop;User=app;Password=…",
+      "AzureSynapse": "接続文字列: Server=tcp:<workspace>.sql.azuresynapse.net,1433;Database=<pool>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID サインイン: Active Directory Service Principal、Active Directory Managed Identity、Active Directory Default。または User ID と Password の SQL ログイン。",
+      "MicrosoftFabric": "接続文字列: Server=<id>.datawarehouse.fabric.microsoft.com;Database=<warehouse>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID サインイン: Active Directory Service Principal、Active Directory Managed Identity、Active Directory Default。",
+      "Snowflake": "接続文字列: account=<org>-<account>;user=<user>;password=…;db=<db>;schema=<schema>;warehouse=<wh>;role=<role>",
+      "BigQuery": "接続文字列: ProjectId=<project>;Location=EU;DefaultDataset=<dataset>;CredentialsBase64=<key file in base64>",
+      "ClickHouse": "接続文字列: Host=<host>;Port=8443;Protocol=https;Username=<user>;Password=…;Database=<db>",
+      "DuckDb": "接続文字列: Data Source=/data/warehouse.duckdb ワーカーが許可している必要があります (AllowDuckDbConnectionStrings)。",
+      "Databricks": "接続文字列: Host=https://adb-<id>.azuredatabricks.net;WarehouseId=<id>;Token=<token>;Catalog=<catalog>;Schema=<schema> または TenantId、ClientId、ClientSecret による Authentication=ServicePrincipal (Entra ID)、ClientId と ClientSecret による OAuth、ManagedIdentity。"
     }
   },
   "cmd": {

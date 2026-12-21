@@ -85,7 +85,28 @@
     "providers": {
       "PostgreSql": "PostgreSQL",
       "SqlServer": "SQL Server",
-      "MySql": "MySQL"
+      "MySql": "MySQL",
+      "AzureSynapse": "Azure Synapse",
+      "MicrosoftFabric": "Microsoft Fabric",
+      "Snowflake": "Snowflake",
+      "BigQuery": "BigQuery",
+      "ClickHouse": "ClickHouse",
+      "DuckDb": "DuckDB",
+      "Databricks": "Databricks SQL"
+    },
+    "pickProvider": "Pick a database",
+    "providerHints": {
+      "none": "Pick the database to see the shape of its connection string.",
+      "PostgreSql": "Connection string: Host=db;Port=5432;Database=shop;Username=app;Password=…",
+      "SqlServer": "Connection string: Server=db;Database=shop;User Id=app;Password=…;TrustServerCertificate=true",
+      "MySql": "Connection string: Server=db;Database=shop;User=app;Password=…",
+      "AzureSynapse": "Connection string: Server=tcp:<workspace>.sql.azuresynapse.net,1433;Database=<pool>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID sign-in: Active Directory Service Principal, Active Directory Managed Identity or Active Directory Default; or a SQL login with User ID and Password.",
+      "MicrosoftFabric": "Connection string: Server=<id>.datawarehouse.fabric.microsoft.com;Database=<warehouse>;Authentication=Active Directory Service Principal;User ID=<client id>;Password=<secret> Entra ID sign-in: Active Directory Service Principal, Active Directory Managed Identity or Active Directory Default.",
+      "Snowflake": "Connection string: account=<org>-<account>;user=<user>;password=…;db=<db>;schema=<schema>;warehouse=<wh>;role=<role>",
+      "BigQuery": "Connection string: ProjectId=<project>;Location=EU;DefaultDataset=<dataset>;CredentialsBase64=<key file in base64>",
+      "ClickHouse": "Connection string: Host=<host>;Port=8443;Protocol=https;Username=<user>;Password=…;Database=<db>",
+      "DuckDb": "Connection string: Data Source=/data/warehouse.duckdb The worker must allow it (AllowDuckDbConnectionStrings).",
+      "Databricks": "Connection string: Host=https://adb-<id>.azuredatabricks.net;WarehouseId=<id>;Token=<token>;Catalog=<catalog>;Schema=<schema> Or Authentication=ServicePrincipal with TenantId, ClientId and ClientSecret (Entra ID), OAuth with ClientId and ClientSecret, or ManagedIdentity."
     }
   },
   "cmd": {

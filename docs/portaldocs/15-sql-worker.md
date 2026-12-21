@@ -2,14 +2,15 @@
 id: sql-worker
 title: SQL Worker
 sidebar_position: 15
-description: Pre-built SQL execution worker for running database queries and stored procedures.
+description: Pre-built SQL execution worker for PostgreSQL, SQL Server, MySQL and the data warehouses Azure Synapse, Microsoft Fabric, Snowflake, BigQuery, ClickHouse, DuckDB and Databricks SQL.
 ---
 
-The SQL Worker is a powerful, multi-database worker that can execute SQL queries and stored procedures against PostgreSQL, SQL Server, and MySQL databases. It uses Dapper for high-performance database operations with full parameterized query support.
+The SQL Worker runs SQL queries and stored procedures against PostgreSQL, SQL Server and MySQL, and against the data warehouses Azure Synapse Analytics, Microsoft Fabric, Snowflake, Google BigQuery, ClickHouse, DuckDB and Databricks SQL warehouses. Every database takes the same job data: `@name` parameters, the three query types, row limits, read-only connections, timeouts and cancellation. To run dbt models on a warehouse, see [dbt](64-dbt.md).
 
 ### Features
 
-- Multi-database support (PostgreSQL, SQL Server, MySQL)
+- Databases: PostgreSQL, SQL Server, MySQL; warehouses: Azure Synapse (dedicated and serverless SQL pools), Microsoft Fabric (Warehouse and SQL analytics endpoint), Snowflake, BigQuery, ClickHouse, DuckDB, Databricks SQL
+- Microsoft Entra ID sign-in for SQL Server, Azure SQL, Synapse and Fabric: service principal, managed identity, workload identity or the default Azure credential
 - Parameterized queries (SQL injection protection)
 - Stored procedure execution
 - Transaction support with configurable isolation levels
@@ -155,7 +156,7 @@ When creating a job with the SQL Worker, provide the query configuration through
 |----------|------|----------|---------|-------------|
 | `connectionName` | string | ✅* | - | Connection alias from worker configuration |
 | `connectionString` | string | ✅* | - | A project secret reference holding the connection string, e.g. `{{secret:orders-db}}`; used when `connectionName` is empty |
-| `provider` | enum | with `connectionString` | - | Database of the connection string: `PostgreSql`, `SqlServer` or `MySql` |
+| `provider` | enum | with `connectionString` | - | Database of the connection string: `PostgreSql`, `SqlServer`, `MySql`, `AzureSynapse`, `MicrosoftFabric`, `Snowflake`, `BigQuery`, `ClickHouse`, `DuckDb` or `Databricks` |
 | `query` | string | ✅ | - | SQL query or stored procedure name |
 | `parameters` | object | - | - | Query parameters as key-value pairs |
 | `commandType` | enum | - | `Text` | Command type: `Text` or `StoredProcedure` |
@@ -188,6 +189,7 @@ When creating a job with the SQL Worker, provide the query configuration through
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `AllowConnectionStrings` | `true` | Whether jobs may bring their own connection string. Off: only `Connections` |
+| `AllowDuckDbConnectionStrings` | `false` | Whether jobs may bring their own DuckDB connection string. DuckDB runs inside the worker and opens files on its disk, so it is off; configured DuckDB connections are not affected |
 | `ConnectionStringDefaults` | a writable connection | The guardrails of those jobs, with the same fields as a connection; its own `ConnectionString` and `Provider` are not used |
 
 The worker connects wherever the connection string points, so the worker's network decides what it can reach: keep it in a network that sees only the databases it should. A reference whose secret does not exist in the job's project arrives unresolved; the job then fails permanently without connecting.
@@ -484,8 +486,102 @@ services:
 | Database | Provider | Connection String Format |
 |----------|----------|-------------------------|
 | PostgreSQL | `PostgreSql` | `Host=host;Port=5432;Database=db;Username=user;Password=pass;` |
-| SQL Server | `SqlServer` | `Server=server;Database=db;User Id=user;Password=pass;TrustServerCertificate=true;` |
+| SQL Server, Azure SQL | `SqlServer` | `Server=server;Database=db;User Id=user;Password=pass;TrustServerCertificate=true;` |
 | MySQL/MariaDB | `MySql` | `Server=host;Database=db;User=user;Password=pass;` |
+| Azure Synapse | `AzureSynapse` | `Server=tcp:<workspace>.sql.azuresynapse.net,1433;Database=<pool>;Authentication=Active Directory Service Principal;User ID=<app id>;Password=<secret>;Encrypt=True;` |
+| Microsoft Fabric | `MicrosoftFabric` | `Server=<id>.datawarehouse.fabric.microsoft.com;Database=<warehouse>;Authentication=Active Directory Service Principal;User ID=<app id>;Password=<secret>;Encrypt=True;` |
+| Snowflake | `Snowflake` | `account=<org>-<account>;user=<user>;password=<pass>;db=<db>;schema=<schema>;warehouse=<wh>;role=<role>` |
+| BigQuery | `BigQuery` | `ProjectId=<project>;Location=EU;DefaultDataset=<dataset>;CredentialsBase64=<key file in base64>` |
+| ClickHouse | `ClickHouse` | `Host=<host>;Port=8443;Protocol=https;Username=<user>;Password=<pass>;Database=<db>` |
+| DuckDB | `DuckDb` | `Data Source=/data/warehouse.duckdb` or `Data Source=:memory:` |
+| Databricks SQL | `Databricks` | `Host=https://adb-<id>.azuredatabricks.net;WarehouseId=<id>;Token=<token>;Catalog=<catalog>;Schema=<schema>` |
+
+### Data Warehouses
+
+#### Azure Synapse and Microsoft Fabric
+
+Synapse (dedicated and serverless SQL pools) and Fabric (a Warehouse, or the SQL analytics endpoint of a lakehouse) speak the SQL Server protocol, so they work like SQL Server: T-SQL, `@name` parameters, stored procedures, transactions. Their providers, `AzureSynapse` and `MicrosoftFabric`, only name them so that the worker reads the query with the T-SQL rules and leaves the isolation level of a read-only run to the warehouse (Synapse dedicated pools read uncommitted or with read committed snapshot; Fabric only has snapshot isolation).
+
+They sign in with a SQL login (Synapse) or with **Microsoft Entra ID**, chosen by the `Authentication` keyword of the connection string:
+
+| Sign-in | Connection string keywords | Where it fits |
+|---|---|---|
+| SQL login | `User ID=<login>;Password=<password>` | Synapse dedicated and serverless pools with SQL authentication |
+| Service principal (client secret) | `Authentication=Active Directory Service Principal;User ID=<application (client) id>;Password=<client secret>` | Any host; the usual choice for a scheduler |
+| Managed identity | `Authentication=Active Directory Managed Identity` (system-assigned) or `...;User ID=<client id of a user-assigned identity>` | The worker runs on Azure (VM, Container Apps, AKS) |
+| Workload identity | `Authentication=Active Directory Workload Identity;User ID=<client id>` | AKS with workload identity federation |
+| Default credential | `Authentication=Active Directory Default` | Tries environment variables, workload identity, managed identity, then the Azure CLI |
+
+Sign-ins that need a person (`Active Directory Interactive`, `Active Directory Device Code Flow`) are refused: a worker has nobody to sign in. The principal needs a database user, e.g. `CREATE USER [fulow-loader] FROM EXTERNAL PROVIDER;` with the roles it needs; in Fabric, give the service principal access to the workspace and allow service principals in the tenant settings.
+
+```json
+{
+  "SqlExecutorConfig": {
+    "Connections": {
+      "SynapseDw": {
+        "ConnectionString": "Server=tcp:acme.sql.azuresynapse.net,1433;Database=dw;Authentication=Active Directory Managed Identity;Encrypt=True;",
+        "Provider": "AzureSynapse",
+        "DefaultTimeoutSeconds": 600
+      },
+      "FabricWarehouse": {
+        "ConnectionString": "Server=x6eps4xrq2xudenlfv6naeo3i4-abc.datawarehouse.fabric.microsoft.com;Database=SalesWarehouse;Authentication=Active Directory Service Principal;User ID=00000000-0000-0000-0000-000000000000;Password=<secret>;Encrypt=True;",
+        "Provider": "MicrosoftFabric",
+        "ReadOnly": true,
+        "MaxRowsHardLimit": 10000
+      }
+    }
+  }
+}
+```
+
+A job can also keep the whole connection string in a project secret: `"connectionString": "{{secret:fabric-dw}}", "provider": "MicrosoftFabric"`.
+
+Typical jobs next to Azure Data Factory and CDC: run a stored procedure that merges the CDC staging tables into the model after the copy pipeline lands them, check row counts or freshness (`SELECT MAX(_loaded_at) ...` as a `Scalar` query a workflow branches on), and refresh aggregates on a schedule or when an event arrives.
+
+#### Snowflake
+
+`Snowflake` uses the official Snowflake.Data driver; the connection string takes its keywords (`account`, `user`, `password` or `authenticator=snowflake_jwt` with `private_key_file`, `db`, `schema`, `warehouse`, `role`). `@name` parameters are bound by position, and a `@stage` reference that is not one of the job's parameters stays as written. Procedures are called with a `Text` query: `CALL refresh_orders(@day)`. A read-only connection runs in a transaction that is rolled back and refuses `SYSTEM$` functions.
+
+#### BigQuery
+
+`BigQuery` uses Google's BigQuery client. The connection string is `key=value` (`ProjectId`, `Location`, `DefaultDataset`, `MaximumBytesBilled`, and `CredentialsBase64` or `CredentialsFile`) or a JSON object with the same names and a `credentials` object. Without credentials the worker uses Application Default Credentials (`GOOGLE_APPLICATION_CREDENTIALS`, workload identity, the metadata server). `@name` parameters are BigQuery's own named parameters. `MaximumBytesBilled` makes a query that would cost more fail instead of running. A read-only connection first runs a dry run and refuses anything BigQuery does not report as a `SELECT`. BigQuery has no transaction the worker opens, so `useTransaction` is refused; procedures are called with `CALL`.
+
+#### ClickHouse
+
+`ClickHouse` uses the official ClickHouse.Driver over HTTP(S). Parameters become ClickHouse's typed placeholders (`{id:Int64}`), with the type taken from the value. ClickHouse has no transactions: `useTransaction` is refused, and a read-only connection asks the server for `readonly=2` and refuses table functions that reach other servers or files (`url`, `s3`, `remote`, `file` and similar).
+
+#### DuckDB
+
+`DuckDb` runs DuckDB inside the worker (the native library ships in the image) on a database file of the worker or in memory, so it suits small marts, files on a mounted volume and Parquet or CSV reads (`read_parquet('s3://...')`). A read-only connection opens the file with `ACCESS_MODE=READ_ONLY`. Set `DuckDbExternalAccess` to `false` on a connection to stop its queries from reading or writing other files and URLs; a job's own DuckDB connection string is refused unless `AllowDuckDbConnectionStrings` is on, and then has no external access unless `ConnectionStringDefaults` allows it.
+
+#### Databricks SQL warehouses
+
+`Databricks` runs statements on a SQL warehouse with the Databricks SQL Statement Execution API: it submits the statement, polls it, reads the rows chunk by chunk and cancels the statement when the job is cancelled or times out. The connection string names the workspace (`Host`), the warehouse (`WarehouseId`, or `HttpPath=/sql/1.0/warehouses/<id>`), optionally `Catalog` and `Schema`, and the sign-in:
+
+| `Authentication` | Keywords |
+|---|---|
+| `Token` (default with a token) | `Token=<personal access token>` |
+| `OAuth` (Databricks service principal, machine-to-machine) | `ClientId`, `ClientSecret` |
+| `ServicePrincipal` (Microsoft Entra ID, Azure Databricks) | `TenantId`, `ClientId`, `ClientSecret` |
+| `ManagedIdentity` | optional `ClientId` of a user-assigned identity |
+| `Default` (default without a token) | the default Azure credential chain |
+
+Parameters become Databricks named parameters (`:name`). To run a Databricks *job* (notebooks, workflows) rather than a statement, use `DatabricksRunJob` of the Cloud Jobs worker.
+
+#### What each database supports
+
+| Provider | Parameters | Stored procedures | Transactions | Read-only connection |
+|---|---|---|---|---|
+| `SqlServer`, `AzureSynapse`, `MicrosoftFabric` | `@name` | `StoredProcedure` | yes | rolled-back transaction, `ApplicationIntent=ReadOnly` (SQL Server), T-SQL check |
+| `PostgreSql` | `@name` | `StoredProcedure` | yes | read-only session and transaction |
+| `MySql` | `@name` | `StoredProcedure` | yes | read-only transaction |
+| `Snowflake` | `@name` (sent as `?`) | `CALL` in a Text query | yes | rolled-back transaction, text check |
+| `BigQuery` | `@name` | `CALL` in a Text query | no | dry run must be a `SELECT` |
+| `ClickHouse` | `@name` (sent as `{name:Type}`) | none | no | server `readonly=2` |
+| `DuckDb` | `@name` (sent as `$name`) | none | yes | `ACCESS_MODE=READ_ONLY` file, rolled-back transaction |
+| `Databricks` | `@name` (sent as `:name`) | `CALL` in a Text query | no | text check |
+
+Values the drivers return in types of their own (big integers, ClickHouse decimals, DuckDB dates and lists, BigQuery numerics) are written to the result as numbers where they fit and as text otherwise.
 
 ---
 

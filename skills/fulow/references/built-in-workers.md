@@ -7,12 +7,13 @@ Ready images, `milvasoft/fulow-<name>-worker`. `list_workers` shows which are ru
 | Need | Worker | Job types |
 |---|---|---|
 | Call an HTTP API, scrape a page | HTTP | `HttpRequestSenderJob`, `WebScrapeJob` |
-| Query PostgreSQL, SQL Server, MySQL | SQL | `SqlExecutionJob` |
+| Query PostgreSQL, SQL Server, MySQL, or a warehouse: Azure Synapse, Microsoft Fabric, Snowflake, BigQuery, ClickHouse, DuckDB, Databricks SQL | SQL | `SqlExecutionJob` |
 | Send an email | Email | `SendEmailJob` |
 | Ask an AI model | AI | `AiPromptJob` |
 | Run inline code in a container | Script | `ScriptJob` |
 | Run an allow-listed program of the worker's machine | Command | `CommandExecutionJob` |
 | Run commands on a remote host | SSH | `RunSshCommandJob` |
+| Run dbt (build, run, test, seed, snapshot) | Container | `DbtRunJob` |
 | Run a container or Kubernetes work | Container | `RunContainerJob`, `StartServiceContainerJob`, `StopServiceContainerJob`, `RunKubernetesJob`, `KubectlApplyJob`, `RolloutRestartJob` |
 | SFTP, FTP, SMB, archives, PGP | File transfer | `FileListJob`, `FileDownloadJob`, `FileUploadJob`, `FileCopyJob`, `FileMoveJob`, `FileDeleteJob`, `ArchiveCompressJob`, `ArchiveDecompressJob`, `PgpEncryptJob`, `PgpDecryptJob`, `PgpSignJob`, `PgpVerifyJob` |
 | S3, Azure Blob, Google Cloud Storage | Storage | `StorageListJob`, `StorageUploadJob`, `StorageDownloadJob`, `StorageCopyJob`, `StorageMoveJob`, `StorageDeleteJob`, `StoragePresignJob` |
@@ -43,6 +44,16 @@ SQL: `connectionName` from the worker's settings, or `connectionString` (a secre
   "parameters": { "day": "2026-12-19" }, "queryType": "Reader", "maxRows": 1000 }
 ```
 `queryType`: `NonQuery` (default) → `affectedRows`, `Scalar` → `value`, `Reader` → `data`, `rowCount`. Always use `parameters`, never text put into the query.
+`provider`: `PostgreSql`, `SqlServer`, `MySql`, `AzureSynapse`, `MicrosoftFabric`, `Snowflake`, `BigQuery`, `ClickHouse`, `DuckDb`, `Databricks`. Write parameters as `@name` for every one; the worker rewrites them for the database. Synapse and Fabric take SQL Server connection strings, with Entra ID sign-in through `Authentication=Active Directory Service Principal` (client id as `User ID`, secret as `Password`), `Active Directory Managed Identity` or `Active Directory Default`. ClickHouse, BigQuery and Databricks have no `useTransaction`; Snowflake, BigQuery and Databricks call procedures with `CALL` in a Text query. The page `sql-worker` lists each connection string.
+
+dbt: a project from git (or a host folder) and the adapter's profile fields; secrets as references.
+```json
+{ "command": "Build", "adapter": "Fabric", "gitUrl": "https://github.com/acme/analytics.git", "gitToken": "{{secret:git-token}}",
+  "select": ["tag:daily"], "vars": { "run_date": "2026-01-31" },
+  "profile": { "host": "<id>.datawarehouse.fabric.microsoft.com", "database": "dw", "schema": "analytics", "authentication": "ServicePrincipal",
+               "tenant_id": "{{secret:tenant}}", "client_id": "{{secret:client}}", "client_secret": "{{secret:secret}}" } }
+```
+Adapters: `Postgres`, `Redshift`, `Snowflake`, `BigQuery`, `Databricks`, `SqlServer`, `Synapse`, `Fabric`, `ClickHouse`, `DuckDb`. Result: `success`, `summary` (`PASS= WARN= ERROR= SKIP= TOTAL=`), `statusCounts`, and `results` per node (`status`, `executionTimeSeconds`, `rowsAffected`, `failures`, `message`). A failed model or test fails the job; warnings do not.
 
 Email:
 ```json
@@ -75,4 +86,4 @@ Storage, NoSQL, messaging, cloud jobs: name a connection of the worker's configu
 
 ## Where to read more
 
-Portal pages: `http-worker`, `sql-worker`, `email-worker`, `ai-worker`, `command-worker`, `maintenance-worker`, `reporter-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.
+Portal pages: `http-worker`, `sql-worker`, `dbt`, `email-worker`, `ai-worker`, `command-worker`, `maintenance-worker`, `reporter-worker`, `browser-workflows`. The other workers are described in their README, `src/Workers/<Name>/README.md` in the repository `github.com/Milvasoft/fulow`.

@@ -10,6 +10,7 @@ Built-in Fulow worker for containers and Kubernetes, like Kestra's `docker.Run` 
 | `RunKubernetesJob` | `kubectl create job` + `logs -f` | Creates a batch Job from an image and command (or a raw manifest), streams its pods' logs, waits until it completes or fails, deletes it. |
 | `KubectlApplyJob` | `kubectl apply --server-side` | Applies one or more manifests with server-side apply. |
 | `RolloutRestartJob` | `kubectl rollout restart` + `status` | Restarts a Deployment, StatefulSet or DaemonSet and waits for the rollout. |
+| `DbtRunJob` | `dbt build` | Runs dbt build/run/test/seed/snapshot on a project from git or a host folder in the adapter's image and returns every model's and test's result from `run_results.json`. |
 
 Output lines go to the occurrence log. A line `::fulow-output::{"key": value}` on standard output (or Kestra's `::{"outputs":{...}}::`) becomes part of the job result instead, so workflow steps can use it.
 
@@ -108,6 +109,26 @@ Resource names are derived from the kind (`NetworkPolicy` → `networkpolicies`)
 
 Sets the `kubectl.kubernetes.io/restartedAt` annotation on the pod template, then waits with the rules of `kubectl rollout status`. A Deployment past its progress deadline fails the job. Result: `Kind`, `Name`, `Namespace`, `RestartedAt`, `Completed`, `Status`.
 
+### DbtRunJob
+
+```json
+{
+  "command": "Build",
+  "adapter": "Synapse",
+  "gitUrl": "https://dev.azure.com/acme/data/_git/analytics",
+  "gitToken": "{{secret:azdo-pat}}",
+  "gitUsername": "fulow",
+  "select": ["tag:daily"],
+  "vars": { "run_date": "2026-01-31" },
+  "profile": { "server": "acme.sql.azuresynapse.net", "database": "dw", "schema": "analytics", "authentication": "ServicePrincipal",
+               "tenant_id": "{{secret:tenant}}", "client_id": "{{secret:client}}", "client_secret": "{{secret:secret}}" }
+}
+```
+
+The project comes from `gitUrl` (https, shallow clone, token sent as a header) or `projectPath` (a host folder mounted read-only; needs `Docker:AllowHostMounts`). `profile` becomes a generated `profiles.yml` whose string values are read from environment variables with `env_var()`; or give `profilesYml`, or neither to use the project's own. `dbt deps` runs when the project has packages. After the run the worker reads `target/run_results.json`: the result holds a summary (`PASS= WARN= ERROR= SKIP= TOTAL=`), counts per status and each node's status, time, rows affected, failures and message. A model or test in `error`, `fail` or `runtime error` fails the job with a message naming them; warnings do not.
+
+Images: `ghcr.io/dbt-labs/dbt-<adapter>:1.9.latest` for postgres, redshift, snowflake and bigquery. Build the others (sqlserver, synapse, fabric with the ODBC driver; databricks, clickhouse, duckdb) from `build/dbt/Dockerfile` and set `ContainerWorker:Dbt:Images:<adapter>`. Full page: [dbt](../../../docs/portaldocs/64-dbt.md).
+
 ### Configuration
 
 | Setting | Default | Description |
@@ -131,6 +152,10 @@ Sets the `kubectl.kubernetes.io/restartedAt` annotation on the pod template, the
 | `Docker:DropCapabilities` | `false` | Drops every capability (some images need some). |
 | `Docker:KeepContainers` | `false` | Keeps containers for debugging. |
 | `Docker:InputFilesPath` | `/fulow/files` | Where input files go. |
+| `Dbt:Enabled` | `true` | Turns `DbtRunJob` on or off. |
+| `Dbt:Images` | dbt Labs images for postgres, redshift, snowflake, bigquery | Image per adapter. |
+| `Dbt:AllowCustomImage` | `true` | Lets job data name another image (still checked against `AllowedImagePrefixes`). |
+| `Dbt:MaxRunResultsBytes` / `MaxResultNodes` | 32 MiB / 500 | Largest `run_results.json` read; nodes listed in the result. |
 | `Kubernetes:Enabled` | `false` | Turns the Kubernetes jobs on. |
 | `Kubernetes:ConfigMode` | `Auto` | `Auto`, `InCluster` or `KubeConfig`. |
 | `Kubernetes:KubeConfigPath`, `Context` | `KUBECONFIG` / `~/.kube/config`, current context | For `KubeConfig` mode. |
