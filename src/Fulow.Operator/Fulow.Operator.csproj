@@ -14,8 +14,10 @@
 
   <ItemGroup>
     <PackageReference Include="KubernetesClient" Version="19.0.2" />
-    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.0" />
-    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.0" />
+    <!-- KubernetesClient 19 pulls YamlDotNet 16.3.0 (GHSA-r5w3-c3gf-w53h); pinned to the patched version -->
+    <PackageReference Include="YamlDotNet" Version="18.1.2" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
   </ItemGroup>
 
   <ItemGroup>
