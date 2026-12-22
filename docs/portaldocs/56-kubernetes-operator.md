@@ -223,7 +223,7 @@ Do not manage the same job with the operator and with the CLI or Terraform: each
 |---|---|---|
 | `operator.enabled` | `false` | Install the operator. |
 | `operator.installCRDs` | `true` | Install the CRDs (kept on uninstall). |
-| `operator.image.repository` / `tag` | `milvasoft/fulow-operator` / `1.0.0` | Image. |
+| `operator.image.repository` / `tag` | `milvasoft/fulow-operator` / `1.0.1` | Image. |
 | `operator.fulowUrl` | the release's API Service | Address of the Fulow API. |
 | `operator.apiKey` / `existingSecret` / `existingSecretKey` | `""` / `""` / `operator-api-key` | The API key. |
 | `operator.project` | `""` | Project the key must belong to. |

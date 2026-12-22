@@ -320,7 +320,7 @@ See [Scaling workers](https://github.com/Milvasoft/fulow/blob/master/docs/portal
 |---|---|---|
 | `operator.enabled` | `false` | Install the operator for `FulowJob`, `FulowWorkflow` and `FulowCalendar` resources. |
 | `operator.installCRDs` | `true` | Install the three CRDs. Kept on uninstall. |
-| `operator.image.repository` / `tag` | `milvasoft/fulow-operator` / `1.0.0` | Operator image (includes the fulow CLI). |
+| `operator.image.repository` / `tag` | `milvasoft/fulow-operator` / `1.0.1` | Operator image (includes the fulow CLI). |
 | `operator.fulowUrl` | the API Service | Fulow API address. |
 | `operator.apiKey` / `existingSecret` / `existingSecretKey` | `""` / `""` / `operator-api-key` | API key that manages jobs, workflows and calendars. One of the first two is required. |
 | `operator.project` | `""` | Project the key must belong to. |
