@@ -103,7 +103,7 @@
     "text": "Texte",
     "workflow": "Workflow",
     "workflowHint": {
-      "form": "Le formulaire demande l'entrée de ce workflow. Pour un job, il demande les clés texte, nombre et oui/non de ses données ; une réponse vide garde la valeur enregistrée.",
+      "form": "Le formulaire demande l'entrée de ce workflow. Pour un job, il demande les champs que vous choisissez ci-dessous ; une réponse vide garde la valeur enregistrée.",
       "button": "Le bouton lance ce workflow ou ce job. Pour un job, l'entrée remplace les données enregistrées clé par clé.",
       "runs": "La liste montre les dernières exécutions de ce workflow ou de ce job.",
       "code": "Facultatif. Le workflow ou le job que lance fulow.run({ … }), avec l'objet reçu comme entrée."
@@ -182,7 +182,16 @@
     "removeRole": "Retirer {{role}}",
     "noRoles": "Aucun rôle pour l'instant. Créez-en sous Gestion des utilisateurs > Rôles.",
     "fullPage": "Utiliser toute la fenêtre",
-    "fullPageHint": "La page s'ouvre sans son nom, ses cadres ni ses marges, comme une application à part. Un composant seul remplit la fenêtre ; plusieurs se placent bord à bord."
+    "fullPageHint": "La page s'ouvre sans son nom, ses cadres ni ses marges, comme une application à part. Un composant seul remplit la fenêtre ; plusieurs se placent bord à bord.",
+    "fields": "Champs que les visiteurs remplissent",
+    "fieldsHint": "Champs des données enregistrées du job que les visiteurs peuvent modifier ; les autres gardent leur valeur. N'ouvrez pas les adresses, requêtes et commandes : un visiteur pourrait envoyer le job, avec ses secrets, ailleurs.",
+    "addField": "Ajouter un champ",
+    "fieldsLoading": "Chargement des champs du job…",
+    "fieldsFailed": "Les champs du job n'ont pas pu être chargés.",
+    "removeField": "Retirer {{field}}",
+    "noFields": "Les données du job n'ont aucun champ texte, nombre ou oui/non à remplir.",
+    "fieldsNone": "Aucun champ n'est ouvert : les visiteurs peuvent seulement lancer le job.",
+    "fieldsSecret": "Ce job utilise un secret. Vérifiez qu'aucun de ces champs ne change sa destination."
   },
   "variants": {
     "heading": "Titre",

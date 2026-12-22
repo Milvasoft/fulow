@@ -253,6 +253,17 @@ Changing what a role grants (its permission set) or deleting a role takes effect
 
 ---
 
+## Apps That Start Jobs
+
+Whoever can open a published app can use its forms and code, without an account when the app is public. A job they start runs with its own secrets, so what a visitor may change decides where those secrets go:
+
+- **No field of a job is open by default.** The author of the app chooses the fields visitors may fill in, for each form, code component and code action. The API refuses every other key.
+- **Do not open a field that decides where data goes or what runs**: an address, a host, a query, a command, a script. The app designer shows a warning when a job that uses a secret has an open field.
+- An answer cannot contain a `{{secret:...}}` reference, and a key that holds one is never offered.
+- To let visitors pick among a few targets, use a button for each, or a workflow that maps the choice itself.
+
+See [Apps](./57-apps.md).
+
 ## Approval Links
 
 Approval messages can carry links that open an approval.

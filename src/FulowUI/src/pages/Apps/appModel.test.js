@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   pinnedComponent,
   appUrl, clampRows, cellText, chartOf, cleanComponents, clampWidth, dependents, embedFrame, applyLayout, placeComponents, settle, sortByPlace, bottomOf,
-  newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf, hasTarget, targetPatch, targetValue, startsRuns,
+  newComponent, nextId, pageProblems, readsData, rowsOf, splitList, tableOf, walkPath, workflowsOf, hasTarget, targetPatch, targetValue, startsRuns, jobFields,
 } from './appModel'
 
 describe('app components', () => {
@@ -159,6 +159,25 @@ describe('job targets', () => {
     expect(startsRuns(components[0])).toBe(true)
     expect(dependents(components, components[0]).map(c => c.id)).toEqual(['runs1', 'table1'])
     expect(pageProblems([{ id: 'b', type: 'button' }]).map(p => p.key)).toEqual(['problems.workflow'])
+  })
+
+  it('offers the typable keys of a job without those that hold a secret', () => {
+    const data = { url: 'https://api.example', count: 3, dryRun: true, token: '{{secret:db:T}}', headers: { a: 'b' }, tags: ['x'], none: null }
+
+    expect(jobFields(JSON.stringify(data))).toEqual({ keys: ['url', 'count', 'dryRun'], hasSecret: true })
+    expect(jobFields('{"headers":{"Authorization":"Bearer {{ secret:T }}"},"note":"x"}')).toEqual({ keys: ['note'], hasSecret: true })
+    expect(jobFields('{"note":"x"}').hasSecret).toBe(false)
+    for (const bad of [null, '', 'not json', '[1]']) expect(jobFields(bad)).toEqual({ keys: [], hasSecret: false })
+  })
+
+  it('saves the chosen fields, and none when the list is empty', () => {
+    const [kept, dropped] = cleanComponents([
+      { id: 'a', type: 'form', jobId: 'j1', fields: ['count'], x: 0, y: 0, width: 6, height: 2 },
+      { id: 'b', type: 'form', jobId: 'j1', fields: [], x: 6, y: 0, width: 6, height: 2 },
+    ])
+
+    expect(kept.fields).toEqual(['count'])
+    expect('fields' in dropped).toBe(false)
   })
 })
 

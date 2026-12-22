@@ -29,13 +29,13 @@ An app is a page at its own address: forms and buttons that start workflows or j
 | type | Fields |
 |---|---|
 | `text` | `text`, `variant`: heading, body or note |
-| `form` | `workflowId` or `jobId`, `label`, `confirm`, `waitForResult`, `timeoutSeconds`, `path` |
+| `form` | `workflowId` or `jobId`, `fields` (job), `label`, `confirm`, `waitForResult`, `timeoutSeconds`, `path` |
 | `button` | `workflowId` or `jobId`, `label`, `confirm`, `input` (fixed JSON object), `waitForResult`, `timeoutSeconds`, `path` |
 | `table` | `source`, `path`, `columns` |
 | `chart` | `source`, `path`, `chartType`: bar, line or pie, `xField`, `yFields` (1-8) |
 | `kv` | `namespace`, `key`, `path` |
 | `runs` | `workflowId` or `jobId`, `limit` 1-50 |
-| `code` | `code` (HTML, CSS, JS), `workflowId` or `jobId`, `source`, `path`, `actions`: [{ `name`, `workflowId` or `jobId`, `waitForResult`, `timeoutSeconds` }] |
+| `code` | `code` (HTML, CSS, JS), `workflowId` or `jobId`, `fields` (job), `source`, `path`, `actions`: [{ `name`, `workflowId` or `jobId`, `fields` (job), `waitForResult`, `timeoutSeconds` }] |
 
 Every component may have a `title`. Form, button, runs and code name a workflow or a standalone job, never both.
 
@@ -51,7 +51,7 @@ Every component may have a `title`. Form, button, runs and code name a workflow 
 
 ## Jobs on a page
 
-A button's `input` for a job is merged over the job's saved data key by key; the saved data does not change. A form for a job asks for the job data's top-level text, number and yes/no keys; an empty text answer keeps the saved value.
+A button's `input` for a job is merged over the job's saved data key by key; the saved data does not change. A form or code for a job takes only the keys named in `fields`: top-level text, number and yes/no keys of the saved data. Without `fields` it only starts the job; an empty answer keeps the saved value. Never open a key that decides where data goes or what runs (`url`, a query, a command, a script): a visitor could send the job's secrets elsewhere.
 
 ## Access
 

@@ -24,12 +24,12 @@ export default function CodePreview({ component, client }) {
     return () => clearTimeout(timer)
   }, [component.code])
 
-  const { source, workflowId, actions, height, path, waitForResult, timeoutSeconds, id } = component
+  const { source, workflowId, jobId, actions, height, path, waitForResult, timeoutSeconds, id } = component
 
   const page = useMemo(() => ({
-    definition: { components: [{ id, type: 'code', code, source, workflowId, actions, height, path, waitForResult, timeoutSeconds, width: 12 }] },
+    definition: { components: [{ id, type: 'code', code, source, workflowId, jobId, actions, height, path, waitForResult, timeoutSeconds, width: 12 }] },
     schemas: {},
-  }), [id, code, source, workflowId, actions, height, path, waitForResult, timeoutSeconds])
+  }), [id, code, source, workflowId, jobId, actions, height, path, waitForResult, timeoutSeconds])
 
   useEffect(() => {
     setLogs([])

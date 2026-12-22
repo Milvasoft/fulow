@@ -234,6 +234,30 @@ export const targetPatch = (value) => {
   return { workflowId: kind === 'w' ? id : null, jobId: kind === 'j' ? id : null }
 }
 
+const SECRET_REFERENCE = /\{\{\s*secret:/i
+
+/**
+ * What a job's saved data offers to a form: the top-level text, number and yes/no keys, without those that hold a
+ * secret, and whether the data holds a secret anywhere. The server applies the same rule.
+ */
+export function jobFields(jobData) {
+  let data
+
+  try {
+    data = typeof jobData === 'string' ? JSON.parse(jobData) : jobData
+  } catch {
+    data = null
+  }
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return { keys: [], hasSecret: false }
+
+  const keys = Object.entries(data)
+    .filter(([, value]) => ['string', 'number', 'boolean'].includes(typeof value) && !SECRET_REFERENCE.test(String(value)))
+    .map(([key]) => key)
+
+  return { keys, hasSecret: SECRET_REFERENCE.test(JSON.stringify(data)) }
+}
+
 /** Which workflows the components of a page start, read or list. */
 export function workflowsOf(components) {
   const ids = new Set()

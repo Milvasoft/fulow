@@ -372,6 +372,12 @@
   gap: 6px;
 }
 
+/* The fields of a job take a row of their own under the action. */
+.ad-action-fields {
+  grid-column: 1 / -1;
+  margin-bottom: 10px;
+}
+
 .ad-action-wait {
   margin: 0;
   white-space: nowrap;

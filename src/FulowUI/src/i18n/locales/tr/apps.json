@@ -102,7 +102,7 @@
     "text": "Metin",
     "workflow": "İş akışı",
     "workflowHint": {
-      "form": "Form bu workflow'un girdisini sorar. Job için job verisindeki metin, sayı ve evet/hayır alanlarını sorar; boş bırakılan alan kayıtlı değeri korur.",
+      "form": "Form bu workflow'un girdisini sorar. Job için aşağıda seçtiğiniz alanları sorar; boş bırakılan alan kayıtlı değeri korur.",
       "button": "Buton bu workflow'u veya job'u başlatır. Job için girdi, job'un kayıtlı verisinin üzerine alan alan yazılır.",
       "runs": "Liste bu workflow'un veya job'un son çalışmalarını gösterir.",
       "code": "İsteğe bağlı. fulow.run({ … }) çağrısının başlattığı workflow veya job; aldığı nesne girdisi olur."
@@ -181,7 +181,16 @@
     "removeRole": "{{role}} rolünü kaldır",
     "noRoles": "Henüz rol yok. Kullanıcı Yönetimi > Roller altından oluştur.",
     "fullPage": "Tüm pencereyi kullan",
-    "fullPageHint": "Sayfa adı, çerçevesi ve kenar boşluğu olmadan, kendi başına bir uygulama gibi açılır. Tek bileşen pencereyi doldurur; birden fazlaysa kenar kenara dizilir."
+    "fullPageHint": "Sayfa adı, çerçevesi ve kenar boşluğu olmadan, kendi başına bir uygulama gibi açılır. Tek bileşen pencereyi doldurur; birden fazlaysa kenar kenara dizilir.",
+    "fields": "Ziyaretçinin doldurabileceği alanlar",
+    "fieldsHint": "Job'ın kayıtlı verisinden ziyaretçinin değiştirebileceği alanlar; diğerleri kayıtlı değerinde kalır. Adres, sorgu ve komut alanlarını açmayın: ziyaretçi job'ı, içindeki gizli bilgilerle birlikte başka bir yere gönderebilir.",
+    "addField": "Alan ekle",
+    "fieldsLoading": "Job'ın alanları yükleniyor…",
+    "fieldsFailed": "Job'ın alanları yüklenemedi.",
+    "removeField": "{{field}} alanını kaldır",
+    "noFields": "Job'ın verisinde doldurulabilecek metin, sayı veya evet/hayır alanı yok.",
+    "fieldsNone": "Açık alan yok: ziyaretçi yalnızca job'ı başlatabilir.",
+    "fieldsSecret": "Bu job gizli bilgi kullanıyor. Buradaki hiçbir alanın, bilginin gönderildiği yeri değiştirmediğinden emin olun."
   },
   "variants": {
     "heading": "Başlık",

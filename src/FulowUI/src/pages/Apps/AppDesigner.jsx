@@ -22,7 +22,7 @@ import CodeEditor from '../../components/CodeEditor'
 import {
   ACCESS_KINDS, CHART_TYPES, COMPONENT_TYPES, GRID_COLUMNS, MAX_COMPONENTS, MAX_ROWS, ROW_HEIGHT, clampRows, SOURCE_KINDS, TEXT_VARIANTS, TOOL_SOURCES, pinnedComponent,
   appUrl, applyLayout, clampWidth, cleanComponents, embedFrame, newComponent, pageProblems, placeComponents,
-  removeComponent, settle, sortByPlace, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget,
+  removeComponent, settle, sortByPlace, splitList, startsRuns, targetPatch, targetValue, typeInfo, updateComponent, hasTarget, jobFields,
 } from './appModel'
 import { CODE_TEMPLATES, bridgeCompletions } from './codeFrame'
 import CodePreview from './CodePreview'
@@ -162,6 +162,54 @@ const targetsShape = PropTypes.shape({ workflows: PropTypes.array.isRequired, jo
 
 TargetSelect.propTypes = { id: PropTypes.string, item: PropTypes.object, targets: targetsShape.isRequired, onChange: PropTypes.func.isRequired }
 
+/**
+ * The keys of a job's saved data that visitors may fill in. None is open until the author chooses it: a visitor who can
+ * change an address could send the job, with its secrets, to a server of their own.
+ */
+function JobFieldsSelect({ id, jobId, fields, onChange }) {
+  const { t } = useTranslation('apps')
+  const [offer, setOffer] = useState(null)
+  const chosen = fields ?? []
+
+  useEffect(() => {
+    let active = true
+
+    setOffer(null)
+    jobService.getById(jobId)
+      .then(r => { if (active) setOffer(jobFields((r?.data ?? r)?.jobData)) })
+      .catch(() => { if (active) setOffer({ keys: [], hasSecret: false, failed: true }) })
+
+    return () => { active = false }
+  }, [jobId])
+
+  const free = (offer?.keys ?? []).filter(key => !chosen.includes(key))
+
+  return (
+    <div className="ad-roles">
+      {chosen.length > 0 && (
+        <div className="ad-role-chips">
+          {chosen.map(key => (
+            <span key={key} className="ad-role-chip">
+              {key}
+              <button type="button" onClick={() => onChange(chosen.filter(f => f !== key))} aria-label={t('settings.removeField', { field: key })} title={t('settings.removeField', { field: key })}><Icon name="close" size={14} /></button>
+            </span>
+          ))}
+        </div>
+      )}
+      <Select id={id} value="" onChange={(e) => { if (e.target.value) onChange([...chosen, e.target.value]) }} disabled={free.length === 0} aria-label={t('settings.addField')}
+        placeholder={offer === null ? t('settings.fieldsLoading') : t('settings.addField')}>
+        {free.map(key => <option key={key} value={key}>{key}</option>)}
+      </Select>
+      {offer?.failed && <p className="ad-note" role="alert"><Icon name="error" size={16} /> {t('settings.fieldsFailed')}</p>}
+      {offer && !offer.failed && offer.keys.length === 0 && <p className="ad-note"><Icon name="info" size={16} /> {t('settings.noFields')}</p>}
+      {offer && offer.keys.length > 0 && chosen.length === 0 && <p className="ad-note"><Icon name="info" size={16} /> {t('settings.fieldsNone')}</p>}
+      {offer?.hasSecret && chosen.length > 0 && <p className="ad-note"><Icon name="warning" size={16} /> {t('settings.fieldsSecret')}</p>}
+    </div>
+  )
+}
+
+JobFieldsSelect.propTypes = { id: PropTypes.string, jobId: PropTypes.string.isRequired, fields: PropTypes.arrayOf(PropTypes.string), onChange: PropTypes.func.isRequired }
+
 /** The JSON input of a button, kept as text while it is being typed. */
 function InputEditor({ value, onChange }) {
   const { t } = useTranslation('apps')
@@ -206,7 +254,7 @@ function ActionsEditor({ actions, targets, onChange }) {
         <div key={i} className="ad-action">
           <input className="form-input ad-action-name" aria-label={t('settings.actionName')} placeholder={t('settings.actionName')} maxLength={40}
             value={a.name ?? ''} onChange={(e) => change(i, { name: e.target.value.replace(/\s/g, '') })} />
-          <TargetSelect id={`appAction${i}`} item={a} targets={targets} onChange={(patch) => change(i, patch)} />
+          <TargetSelect id={`appAction${i}`} item={a} targets={targets} onChange={(patch) => change(i, { ...patch, fields: null })} />
           <label className="ad-check ad-action-wait">
             <input type="checkbox" aria-label={t('settings.wait')} checked={a.waitForResult !== false} onChange={(e) => change(i, { waitForResult: e.target.checked ? undefined : false })} />
             {t('settings.actionWait')}
@@ -214,6 +262,12 @@ function ActionsEditor({ actions, targets, onChange }) {
           <button type="button" className="ad-icon-btn" aria-label={t('settings.removeAction')} title={t('settings.removeAction')} onClick={() => onChange(list.filter((_, j) => j !== i))}>
             <Icon name="close" size={14} />
           </button>
+          {a.jobId && (
+            <div className="ad-action-fields">
+              <label htmlFor={`appActionFields${i}`}><InfoTip text={t('settings.fieldsHint')} />{t('settings.fields')}</label>
+              <JobFieldsSelect id={`appActionFields${i}`} jobId={a.jobId} fields={a.fields} onChange={(fields) => change(i, { fields })} />
+            </div>
+          )}
         </div>
       ))}
       <button type="button" className="btn-cancel ad-add-action" onClick={() => onChange([...list, { name: `action${list.length + 1}`, workflowId: null, jobId: null }])}>
@@ -286,7 +340,13 @@ function ComponentPanel({ component, components, targets, client, onChange, onRe
 
           {(c.type === 'form' || c.type === 'button' || c.type === 'runs' || c.type === 'code') && (
             <Field id="appWorkflow" label={t('settings.target')} hint={t(`settings.workflowHint.${c.type}`)}>
-              <TargetSelect id="appWorkflow" item={c} targets={targets} onChange={set} />
+              <TargetSelect id="appWorkflow" item={c} targets={targets} onChange={(patch) => set({ ...patch, fields: null })} />
+            </Field>
+          )}
+
+          {(c.type === 'form' || c.type === 'code') && c.jobId && (
+            <Field id="appFields" label={t('settings.fields')} hint={t('settings.fieldsHint')}>
+              <JobFieldsSelect id="appFields" jobId={c.jobId} fields={c.fields} onChange={(fields) => set({ fields })} />
             </Field>
           )}
 

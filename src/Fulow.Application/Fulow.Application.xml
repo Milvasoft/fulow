@@ -14119,6 +14119,9 @@
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.MaxActions">
             <summary>Most named workflows one code component may start.</summary>
         </member>
+        <member name="F:Fulow.Application.Features.Apps.AppDefinition.MaxFields">
+            <summary>Most fields of a job one component or action may open to visitors.</summary>
+        </member>
         <member name="F:Fulow.Application.Features.Apps.AppDefinition.Types">
             <summary>The kinds of component.</summary>
         </member>
@@ -14252,6 +14255,9 @@
         <member name="P:Fulow.Application.Features.Apps.AppAction.JobId">
             <summary>The job it starts; or <see cref="P:Fulow.Application.Features.Apps.AppAction.WorkflowId"/>.</summary>
         </member>
+        <member name="P:Fulow.Application.Features.Apps.AppAction.Fields">
+            <summary>The top-level keys of the job's saved data the code may send; see <see cref="P:Fulow.Application.Features.Apps.AppComponent.Fields"/>.</summary>
+        </member>
         <member name="P:Fulow.Application.Features.Apps.AppAction.WaitForResult">
             <summary>Whether <c>fulow.run</c> waits for the result. Default: yes.</summary>
         </member>
@@ -14264,7 +14270,7 @@
         <member name="T:Fulow.Application.Features.Apps.AppRunTarget">
             <summary>What a run of a component starts (a workflow, or a job when <c>JobId</c> is set) and how long the page waits for it.</summary>
         </member>
-        <member name="M:Fulow.Application.Features.Apps.AppRunTarget.#ctor(System.Nullable{System.Guid},System.Boolean,System.Int32,System.String,System.Nullable{System.Guid})">
+        <member name="M:Fulow.Application.Features.Apps.AppRunTarget.#ctor(System.Nullable{System.Guid},System.Boolean,System.Int32,System.String,System.Nullable{System.Guid},System.Collections.Generic.IReadOnlyCollection{System.String})">
             <summary>What a run of a component starts (a workflow, or a job when <c>JobId</c> is set) and how long the page waits for it.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Apps.AppSourceKinds">
@@ -14334,6 +14340,13 @@
         <member name="P:Fulow.Application.Features.Apps.AppComponent.JobId">
             <summary>Form, button, runs, code: the job; or <see cref="P:Fulow.Application.Features.Apps.AppComponent.WorkflowId"/>.</summary>
         </member>
+        <member name="P:Fulow.Application.Features.Apps.AppComponent.Fields">
+            <summary>
+            Form and code of a job: the top-level keys of the job's saved data a visitor may fill in, chosen by the author.
+            Without it a visitor only starts the job: a key left open by itself could let a visitor send the job, with the
+            secrets it holds, to an address of their own.
+            </summary>
+        </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Label">
             <summary>Form and button: text of the button.</summary>
         </member>
@@ -14393,6 +14406,9 @@
         </member>
         <member name="P:Fulow.Application.Features.Apps.AppComponent.Timeout">
             <summary>How long a form or a button waits.</summary>
+        </member>
+        <member name="M:Fulow.Application.Features.Apps.AppComponent.CheckFields(System.Collections.Generic.List{System.String},System.String,System.Nullable{System.Guid},System.Collections.Generic.List{System.String})">
+            <summary>The chosen keys of a job, each once; null when there are none or no job is started.</summary>
         </member>
         <member name="T:Fulow.Application.Features.Apps.AppDataSource">
             <summary>Where a table or a chart reads its rows.</summary>

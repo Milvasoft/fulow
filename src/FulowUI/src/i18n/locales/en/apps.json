@@ -102,7 +102,7 @@
     "text": "Text",
     "workflow": "Workflow",
     "workflowHint": {
-      "form": "The form asks for the input of this workflow. For a job, it asks for the text, number and yes/no keys of the job's data; an empty answer keeps the saved value.",
+      "form": "The form asks for the input of this workflow. For a job, it asks for the fields you choose below; an empty answer keeps the saved value.",
       "button": "The button starts this workflow or job. For a job, the input goes over the job's saved data key by key.",
       "runs": "The list shows the latest runs of this workflow or job.",
       "code": "Optional. The workflow or job fulow.run({ … }) starts, with the object it gets as input."
@@ -181,7 +181,16 @@
     "removeRole": "Remove {{role}}",
     "noRoles": "No roles exist yet. Create them under User Management > Roles.",
     "fullPage": "Use the whole window",
-    "fullPageHint": "The page opens without its name, frames and margins, like an app of its own. A single component fills the window; with several, they sit edge to edge."
+    "fullPageHint": "The page opens without its name, frames and margins, like an app of its own. A single component fills the window; with several, they sit edge to edge.",
+    "fields": "Fields visitors fill in",
+    "fieldsHint": "Fields of the job's saved data that visitors may change; the others keep their saved value. Leave out addresses, queries and commands: a visitor could send the job, with its secrets, somewhere else.",
+    "addField": "Add a field",
+    "fieldsLoading": "Loading the job's fields…",
+    "fieldsFailed": "The job's fields could not be loaded.",
+    "removeField": "Remove {{field}}",
+    "noFields": "The job's data has no text, number or yes/no field to fill in.",
+    "fieldsNone": "No field is open: visitors can only start the job.",
+    "fieldsSecret": "This job uses a secret. Make sure no field here changes where it is sent."
   },
   "variants": {
     "heading": "Heading",

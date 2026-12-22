@@ -5883,10 +5883,11 @@
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.AllowOrigin(Microsoft.AspNetCore.Http.HttpRequest,Fulow.Domain.FulowApp)">
             <summary>Lets a site that embeds the app read the answers. An app with allowed origins refuses other sites.</summary>
         </member>
-        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.RunJobAsync(Fulow.Domain.FulowApp,Fulow.Application.Features.Apps.AppRunTarget,System.Guid,System.Text.Json.Nodes.JsonObject,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.RunJobAsync(Fulow.Domain.FulowApp,Fulow.Application.Features.Apps.AppRunTarget,System.Guid,System.Text.Json.Nodes.JsonObject,System.Boolean,System.Threading.CancellationToken)">
             <summary>
             Starts the job of a component. The input goes over the job's saved data key by key; an empty answer keeps the saved
-            value, so a form need not show what the job keeps.
+            value, so a form need not show what the job keeps. The input of a button is the author's (<paramref name="authored"/>),
+            so it may set any key; a visitor's sets only the fields the author chose.
             </summary>
         </member>
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.RunStatus(Milvasoft.Fulow.Sdk.Domain.Enums.JobOccurrenceStatus)">
@@ -5895,20 +5896,31 @@
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.ParseResult(System.String)">
             <summary>The result of a job: JSON when it is JSON, else the text.</summary>
         </member>
-        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.MergeJobInput(System.String,System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonObject@)">
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.MergeJobInput(System.String,System.Text.Json.Nodes.JsonObject,System.Collections.Generic.IReadOnlyCollection{System.String},System.Text.Json.Nodes.JsonObject@)">
             <summary>
             The job data of a run started from an app: the saved data with the visitor's answers over it. Only the keys the
-            form offers (<see cref="M:Fulow.Api.Services.Apps.AppRuntimeService.JobFormSchema(System.String)"/>: the saved top-level text, number and yes/no keys) are taken, each with
-            the saved key's type; empty or blank answers keep the saved value. An answer may not hold a secret reference, so a
-            visitor cannot have a secret resolved into the run, and a key the form does not offer, a list or an object is
-            refused: a visitor changes what the author let them change, nothing else.
+            form offers (<see cref="M:Fulow.Api.Services.Apps.AppRuntimeService.JobFormSchema(System.String,System.Collections.Generic.IReadOnlyCollection{System.String})"/>: those of <paramref name="fields"/>, which the author chose, that hold
+            text, a number or yes/no) are taken, each with the saved key's type; empty or blank answers keep the saved value.
+            An answer may not hold a secret reference, so a visitor cannot have a secret resolved into the run, and a key the
+            form does not offer, a list or an object is refused: a visitor changes what the author let them change, nothing else.
             </summary>
             <returns>Null, or why the input is refused.</returns>
         </member>
-        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.JobFormSchema(System.String)">
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.MergeAuthorInput(System.String,System.Text.Json.Nodes.JsonObject,System.Text.Json.Nodes.JsonObject@)">
             <summary>
-            A form of the keys of a job's saved data that a visitor can type: text, numbers and yes/no. Text shows no saved
-            value, since job data can hold what the page must not show; numbers and yes/no start at it.
+            The job data of a run a button starts: the saved data with the button's own input over it, key by key, lists and
+            objects included. It brings in no secret reference the job does not have.
+            </summary>
+            <returns>Null, or why the input is refused.</returns>
+        </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.RefuseNewSecrets(System.String,System.Text.Json.Nodes.JsonObject)">
+            <summary>The guard the workflow path uses: the run brings in no secret reference the job's author did not write.</summary>
+        </member>
+        <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.JobFormSchema(System.String,System.Collections.Generic.IReadOnlyCollection{System.String})">
+            <summary>
+            A form of the keys of a job's saved data that the author opened to visitors (<paramref name="fields"/>; none when
+            empty) and that can be typed: text, numbers and yes/no. Text shows no saved value, since job data can hold what the
+            page must not show; numbers and yes/no start at it.
             </summary>
         </member>
         <member name="M:Fulow.Api.Services.Apps.AppRuntimeService.ReadToolAsync(Fulow.Domain.FulowApp,Fulow.Application.Features.Apps.AppComponent,System.Threading.CancellationToken)">

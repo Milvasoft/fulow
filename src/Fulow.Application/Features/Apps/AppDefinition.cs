@@ -31,6 +31,9 @@ public sealed partial class AppDefinition
     /// <summary>Most named workflows one code component may start.</summary>
     public const int MaxActions = 20;
 
+    /// <summary>Most fields of a job one component or action may open to visitors.</summary>
+    public const int MaxFields = 50;
+
     /// <summary>The kinds of component.</summary>
     public static readonly string[] Types = [AppComponentTypes.Text, AppComponentTypes.Form, AppComponentTypes.Button, AppComponentTypes.Table, AppComponentTypes.Chart, AppComponentTypes.Kv, AppComponentTypes.Runs, AppComponentTypes.Code];
 
@@ -170,6 +173,9 @@ public sealed class AppAction
     /// <summary>The job it starts; or <see cref="WorkflowId"/>.</summary>
     public Guid? JobId { get; set; }
 
+    /// <summary>The top-level keys of the job's saved data the code may send; see <see cref="AppComponent.Fields"/>.</summary>
+    public List<string> Fields { get; set; }
+
     /// <summary>Whether <c>fulow.run</c> waits for the result. Default: yes.</summary>
     public bool? WaitForResult { get; set; }
 
@@ -203,11 +209,13 @@ public sealed class AppAction
 
         if (WaitForResult != false)
             WaitForResult = null;
+
+        Fields = AppComponent.CheckFields(errors, $"{component}: The action {Name}", JobId, Fields);
     }
 }
 
 /// <summary>What a run of a component starts (a workflow, or a job when <c>JobId</c> is set) and how long the page waits for it.</summary>
-public sealed record AppRunTarget(Guid? WorkflowId, bool Wait, int TimeoutSeconds, string ResultPath, Guid? JobId = null);
+public sealed record AppRunTarget(Guid? WorkflowId, bool Wait, int TimeoutSeconds, string ResultPath, Guid? JobId = null, IReadOnlyCollection<string> Fields = null);
 
 /// <summary>Where a table or a chart reads its rows.</summary>
 public static class AppSourceKinds
@@ -282,6 +290,13 @@ public sealed class AppComponent
     /// <summary>Form, button, runs, code: the job; or <see cref="WorkflowId"/>.</summary>
     public Guid? JobId { get; set; }
 
+    /// <summary>
+    /// Form and code of a job: the top-level keys of the job's saved data a visitor may fill in, chosen by the author.
+    /// Without it a visitor only starts the job: a key left open by itself could let a visitor send the job, with the
+    /// secrets it holds, to an address of their own.
+    /// </summary>
+    public List<string> Fields { get; set; }
+
     /// <summary>Form and button: text of the button.</summary>
     public string Label { get; set; }
 
@@ -347,13 +362,13 @@ public sealed class AppComponent
                 return null;
 
             // Code gets the whole result; it picks what it needs.
-            return new AppRunTarget(WorkflowId, WaitForResult == true, Timeout, Type == AppComponentTypes.Code ? null : Path, JobId);
+            return new AppRunTarget(WorkflowId, WaitForResult == true, Timeout, Type == AppComponentTypes.Code ? null : Path, JobId, Fields);
         }
 
         var found = Type == AppComponentTypes.Code ? Actions?.Find(a => a.Name == action) : null;
 
         return found != null && (found.WorkflowId.HasValue || found.JobId.HasValue)
-            ? new AppRunTarget(found.WorkflowId, found.WaitForResult != false, found.Timeout, null, found.JobId)
+            ? new AppRunTarget(found.WorkflowId, found.WaitForResult != false, found.Timeout, null, found.JobId, found.Fields)
             : null;
     }
 
@@ -514,6 +529,8 @@ public sealed class AppComponent
         if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button or AppComponentTypes.Runs or AppComponentTypes.Code))
             WorkflowId = JobId = null;
 
+        Fields = CheckFields(errors, name, Type is AppComponentTypes.Form or AppComponentTypes.Code ? JobId : null, Fields);
+
         if (Type is not (AppComponentTypes.Form or AppComponentTypes.Button))
             Label = Confirm = null;
 
@@ -558,6 +575,24 @@ public sealed class AppComponent
 
         if (WaitForResult != true)
             WaitForResult = null;
+    }
+
+    /// <summary>The chosen keys of a job, each once; null when there are none or no job is started.</summary>
+    internal static List<string> CheckFields(List<string> errors, string name, Guid? jobId, List<string> fields)
+    {
+        if (jobId == null)
+            return null;
+
+        // Not trimmed: a key is the job's own, to the letter.
+        var kept = fields?.Where(f => !string.IsNullOrWhiteSpace(f)).Distinct(StringComparer.Ordinal).ToList();
+
+        if (kept == null || kept.Count == 0)
+            return null;
+
+        if (kept.Count > AppDefinition.MaxFields || kept.Exists(f => f.Length > 200))
+            errors.Add($"{name}: At most {AppDefinition.MaxFields} fields, each a key of at most 200 characters.");
+
+        return kept;
     }
 
     private static string Clean(string value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();

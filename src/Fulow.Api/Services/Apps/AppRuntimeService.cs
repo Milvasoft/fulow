@@ -128,7 +128,7 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
         foreach (var component in forms)
         {
             schemas[component.Id] = component.JobId.HasValue
-                ? JobFormSchema(jobs.Find(j => j.Id == component.JobId)?.JobData)
+                ? JobFormSchema(jobs.Find(j => j.Id == component.JobId)?.JobData, component.Fields)
                 : workflows.Find(w => w.Id == component.WorkflowId)?.Definition?.InputSchema?.DeepClone();
         }
 
@@ -163,7 +163,7 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
         using var scope = projectContext.EnterProjectScope(app.ProjectId);
 
         if (target.JobId is { } jobId)
-            return await RunJobAsync(app, target, jobId, input, cancellationToken);
+            return await RunJobAsync(app, target, jobId, input, component.Type == AppComponentTypes.Button, cancellationToken);
 
         var response = await mediator.Send(new TriggerWorkflowCommand
         {
@@ -393,13 +393,16 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
     /// <summary>
     /// Starts the job of a component. The input goes over the job's saved data key by key; an empty answer keeps the saved
-    /// value, so a form need not show what the job keeps.
+    /// value, so a form need not show what the job keeps. The input of a button is the author's (<paramref name="authored"/>),
+    /// so it may set any key; a visitor's sets only the fields the author chose.
     /// </summary>
-    private async Task<IResult> RunJobAsync(FulowApp app, AppRunTarget target, Guid jobId, JsonObject input, CancellationToken cancellationToken)
+    private async Task<IResult> RunJobAsync(FulowApp app, AppRunTarget target, Guid jobId, JsonObject input, bool authored, CancellationToken cancellationToken)
     {
         var saved = await dbContext.ScheduledJobs.AsNoTracking().Where(j => j.Id == jobId).Select(j => j.JobData).FirstOrDefaultAsync(cancellationToken);
 
-        if (MergeJobInput(saved, input, out var data) is { } refused)
+        var refused = authored ? MergeAuthorInput(saved, input, out var data) : MergeJobInput(saved, input, target.Fields, out data);
+
+        if (refused != null)
             return Error(StatusCodes.Status400BadRequest, refused);
 
         var response = await mediator.Send(new TriggerScheduledJobCommand
@@ -496,23 +499,23 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
 
     /// <summary>
     /// The job data of a run started from an app: the saved data with the visitor's answers over it. Only the keys the
-    /// form offers (<see cref="JobFormSchema"/>: the saved top-level text, number and yes/no keys) are taken, each with
-    /// the saved key's type; empty or blank answers keep the saved value. An answer may not hold a secret reference, so a
-    /// visitor cannot have a secret resolved into the run, and a key the form does not offer, a list or an object is
-    /// refused: a visitor changes what the author let them change, nothing else.
+    /// form offers (<see cref="JobFormSchema"/>: those of <paramref name="fields"/>, which the author chose, that hold
+    /// text, a number or yes/no) are taken, each with the saved key's type; empty or blank answers keep the saved value.
+    /// An answer may not hold a secret reference, so a visitor cannot have a secret resolved into the run, and a key the
+    /// form does not offer, a list or an object is refused: a visitor changes what the author let them change, nothing else.
     /// </summary>
     /// <returns>Null, or why the input is refused.</returns>
-    public static string MergeJobInput(string savedJobData, JsonObject input, out JsonObject data)
+    public static string MergeJobInput(string savedJobData, JsonObject input, IReadOnlyCollection<string> fields, out JsonObject data)
     {
         data = ParseObject(savedJobData) ?? [];
-        var fields = JobFormSchema(savedJobData)["properties"]!.AsObject();
+        var offered = JobFormSchema(savedJobData, fields)["properties"]!.AsObject();
 
         foreach (var (key, value) in input ?? [])
         {
             if (value is null)
                 continue;
 
-            if (fields[key] is not JsonObject field)
+            if (offered[key] is not JsonObject field)
                 return $"'{key}' is not a field of this form.";
 
             if (value is not JsonValue answer)
@@ -556,7 +559,30 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
             }
         }
 
-        // The guard the workflow path uses: the run brings in no secret reference the author did not write.
+        return RefuseNewSecrets(savedJobData, data);
+    }
+
+    /// <summary>
+    /// The job data of a run a button starts: the saved data with the button's own input over it, key by key, lists and
+    /// objects included. It brings in no secret reference the job does not have.
+    /// </summary>
+    /// <returns>Null, or why the input is refused.</returns>
+    public static string MergeAuthorInput(string savedJobData, JsonObject input, out JsonObject data)
+    {
+        data = ParseObject(savedJobData) ?? [];
+
+        foreach (var (key, value) in input ?? [])
+        {
+            if (value != null)
+                data[key] = value.DeepClone();
+        }
+
+        return RefuseNewSecrets(savedJobData, data);
+    }
+
+    /// <summary>The guard the workflow path uses: the run brings in no secret reference the job's author did not write.</summary>
+    private static string RefuseNewSecrets(string savedJobData, JsonObject data)
+    {
         try
         {
             MappedSecretGuard.CheckJobData(savedJobData ?? "{}", data.ToJsonString());
@@ -570,15 +596,19 @@ public sealed class AppRuntimeService(FulowDbContext dbContext,
     }
 
     /// <summary>
-    /// A form of the keys of a job's saved data that a visitor can type: text, numbers and yes/no. Text shows no saved
-    /// value, since job data can hold what the page must not show; numbers and yes/no start at it.
+    /// A form of the keys of a job's saved data that the author opened to visitors (<paramref name="fields"/>; none when
+    /// empty) and that can be typed: text, numbers and yes/no. Text shows no saved value, since job data can hold what the
+    /// page must not show; numbers and yes/no start at it.
     /// </summary>
-    public static JsonObject JobFormSchema(string jobData)
+    public static JsonObject JobFormSchema(string jobData, IReadOnlyCollection<string> fields)
     {
         var properties = new JsonObject();
 
         foreach (var (key, value) in ParseObject(jobData) ?? [])
         {
+            if (fields?.Contains(key) != true)
+                continue;
+
             // A key that holds a secret reference is the author's; a visitor may not replace it.
             if (value is not JsonValue v || (v.GetValueKind() == JsonValueKind.String && SecretReferences.ContainsReference(v.GetValue<string>())))
                 continue;

@@ -204,7 +204,7 @@ public class AppDefinitionTests
     [Fact]
     public void JobFormSchema_ShouldShowTypableKeysWithoutTheSavedText()
     {
-        var schema = AppRuntimeService.JobFormSchema("""{ "customer": "secret-key", "count": 3, "rate": 1.5, "dryRun": true, "tags": ["a"], "options": { "x": 1 } }""");
+        var schema = AppRuntimeService.JobFormSchema("""{ "customer": "secret-key", "count": 3, "rate": 1.5, "dryRun": true, "tags": ["a"], "options": { "x": 1 } }""", ["customer", "count", "rate", "dryRun", "tags", "options", "missing"]);
         var properties = schema["properties"].AsObject();
 
         properties.Select(p => p.Key).Should().Equal("customer", "count", "rate", "dryRun");
@@ -215,8 +215,8 @@ public class AppDefinitionTests
         properties["rate"]["type"].GetValue<string>().Should().Be("number");
         properties["dryRun"]["default"].GetValue<bool>().Should().BeTrue();
 
-        AppRuntimeService.JobFormSchema("not json")["properties"].AsObject().Should().BeEmpty();
-        AppRuntimeService.JobFormSchema(null)["properties"].AsObject().Should().BeEmpty();
+        AppRuntimeService.JobFormSchema("not json", ["a"])["properties"].AsObject().Should().BeEmpty();
+        AppRuntimeService.JobFormSchema(null, ["a"])["properties"].AsObject().Should().BeEmpty();
     }
 
     // GHSA-c495-258h-rxmq: a visitor changes only the form's own fields, and brings in no secret.
@@ -230,7 +230,7 @@ public class AppDefinitionTests
     [InlineData("""{ "token": "x" }""", "not a field")]
     public void MergeJobInput_ShouldRefuseWhatTheFormDoesNotOffer(string input, string reason)
     {
-        var refused = AppRuntimeService.MergeJobInput(SavedJob, JsonNode.Parse(input).AsObject(), out _);
+        var refused = AppRuntimeService.MergeJobInput(SavedJob, JsonNode.Parse(input).AsObject(), _allFields, out _);
 
         refused.Should().Contain(reason);
     }
@@ -238,7 +238,7 @@ public class AppDefinitionTests
     [Fact]
     public void MergeJobInput_ShouldTakeFormFields_AndKeepSavedValuesForBlanks()
     {
-        var refused = AppRuntimeService.MergeJobInput(SavedJob, JsonNode.Parse("""{ "url": "https://api.example/v2", "method": "   ", "timeoutSeconds": 30, "dryRun": false }""").AsObject(), out var data);
+        var refused = AppRuntimeService.MergeJobInput(SavedJob, JsonNode.Parse("""{ "url": "https://api.example/v2", "method": "   ", "timeoutSeconds": 30, "dryRun": false }""").AsObject(), _allFields, out var data);
 
         refused.Should().BeNull();
         data["url"].GetValue<string>().Should().Be("https://api.example/v2");
@@ -251,7 +251,82 @@ public class AppDefinitionTests
 
     [Fact]
     public void JobFormSchema_ShouldNotOfferKeysThatHoldASecret()
-        => AppRuntimeService.JobFormSchema(SavedJob)["properties"].AsObject().Select(p => p.Key).Should().Equal("url", "method", "timeoutSeconds", "dryRun");
+        => AppRuntimeService.JobFormSchema(SavedJob, _allFields)["properties"].AsObject().Select(p => p.Key).Should().Equal("url", "method", "timeoutSeconds", "dryRun");
+
+    // A visitor who may change the address of a job sends its secrets there, so no key is open until the author opens it.
+    [Theory]
+    [InlineData("url", "\"https://evil.example\"")]
+    [InlineData("method", "\"POST\"")]
+    [InlineData("dryRun", "false")]
+    public void MergeJobInput_ShouldRefuseAFieldTheAuthorDidNotOpen(string key, string value)
+    {
+        var input = $$"""{ "{{key}}": {{value}} }""";
+
+        foreach (var fields in new string[][] { null, [], ["timeoutSeconds"] })
+        {
+            AppRuntimeService.MergeJobInput(SavedJob, JsonNode.Parse(input).AsObject(), fields, out _).Should().Contain("not a field");
+            AppRuntimeService.JobFormSchema(SavedJob, fields)["properties"].AsObject().Should().NotContainKey(key);
+        }
+    }
+
+    [Fact]
+    public void MergeJobInput_WithNoFieldsOpen_ShouldRunTheJobAsSaved()
+    {
+        AppRuntimeService.MergeJobInput(SavedJob, [], null, out var data).Should().BeNull();
+
+        JsonNode.DeepEquals(data, JsonNode.Parse(SavedJob)).Should().BeTrue();
+    }
+
+    [Fact]
+    public void MergeAuthorInput_ShouldSetAnyKeyOfAButton_ButBringInNoSecret()
+    {
+        AppRuntimeService.MergeAuthorInput(SavedJob, JsonNode.Parse("""{ "url": "https://api.example/v2", "headers": { "X": "1" }, "ids": [1, 2] }""").AsObject(), out var data).Should().BeNull();
+
+        data["url"].GetValue<string>().Should().Be("https://api.example/v2");
+        data["headers"]["X"].GetValue<string>().Should().Be("1");
+        data["ids"].AsArray().Should().HaveCount(2);
+        data["method"].GetValue<string>().Should().Be("GET");
+
+        AppRuntimeService.MergeAuthorInput(SavedJob, JsonNode.Parse("""{ "url": "https://x.example/{{secret:db:OTHER}}" }""").AsObject(), out _).Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Fields_ShouldBeKeptForFormsAndCodeOfAJobOnly()
+    {
+        const string job = "33333333-3333-3333-3333-333333333333";
+
+        var page = Parse(Page($$"""
+            { "id": "form", "type": "form", "jobId": "{{job}}", "fields": ["count", "", "count", "note"] },
+            { "id": "empty", "type": "form", "jobId": "{{job}}", "fields": [] },
+            { "id": "flow", "type": "form", "workflowId": "{{_workflow}}", "fields": ["count"] },
+            { "id": "button", "type": "button", "jobId": "{{job}}", "fields": ["count"] },
+            { "id": "code", "type": "code", "code": "<p></p>", "jobId": "{{job}}", "fields": ["note"], "actions": [
+                { "name": "go", "jobId": "{{job}}", "fields": ["count"] },
+                { "name": "flow", "workflowId": "{{_workflow}}", "fields": ["count"] } ] }
+            """), out var errors);
+
+        errors.Should().BeEmpty();
+        page.Find("form").RunTarget(null).Fields.Should().Equal("count", "note");
+        page.Find("empty").RunTarget(null).Fields.Should().BeNull();
+        page.Find("flow").Fields.Should().BeNull();
+        page.Find("button").Fields.Should().BeNull();
+        page.Find("code").RunTarget(null).Fields.Should().Equal("note");
+        page.Find("code").RunTarget("go").Fields.Should().Equal("count");
+        page.Find("code").RunTarget("flow").Fields.Should().BeNull();
+
+        AppDefinition.Read(page.ToJson()).Find("form").Fields.Should().Equal("count", "note");
+    }
+
+    [Fact]
+    public void Fields_WhenTooMany_ShouldBeRefused()
+    {
+        var fields = string.Join(", ", Enumerable.Range(1, AppDefinition.MaxFields + 1).Select(i => $"\"f{i}\""));
+
+        Parse(Page($$"""{ "id": "a", "type": "form", "jobId": "33333333-3333-3333-3333-333333333333", "fields": [ {{fields}} ] }"""), out var errors).Should().BeNull();
+        errors.Should().Contain(e => e.Contains("fields"));
+    }
+
+    private static readonly string[] _allFields = ["url", "method", "timeoutSeconds", "dryRun", "token", "headers"];
 
     private const string SavedJob = """{ "url": "https://api.example/v1", "method": "GET", "timeoutSeconds": 10, "dryRun": true, "token": "{{secret:db:API_TOKEN}}", "headers": { "Accept": "application/json" } }""";
 
