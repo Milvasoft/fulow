@@ -1,0 +1,50 @@
+.logo-loader {
+  --logo-ink: #F9F3EF;
+  --logo-dot: #6BA3BE;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  /* What loads at once shows no flash of the logo. */
+  animation: logo-loader-in 200ms ease 150ms both;
+}
+
+[data-theme="light"] .logo-loader { --logo-ink: #1B3C53; }
+
+/* The drawings carry the light theme's colours; these follow the theme. */
+.logo-loader .fulow-ink,
+.logo-loader .fulow-ink path { fill: var(--logo-ink); }
+.logo-loader .fulow-dot,
+.logo-loader .fulow-dot path { fill: var(--logo-dot); }
+
+.logo-loader-mark { display: block; flex: none; }
+.logo-loader-mark svg,
+.logo-loader-stage { display: block; width: 100%; height: 100%; }
+.logo-loader-stage[hidden] { display: none; }
+
+.logo-loader--page { width: 100%; height: 100%; min-height: min(420px, 60vh); }
+/* Before the layout is there: the whole window. */
+.logo-loader--screen { min-height: 100vh; }
+.logo-loader--page .logo-loader-mark { width: 128px; height: 56px; }
+
+.logo-loader--panel { flex-direction: column; gap: var(--space-3); padding: var(--space-6) var(--space-4); text-align: center; }
+.logo-loader--panel .logo-loader-mark { width: 80px; height: 35px; }
+
+.logo-loader--inline { justify-content: flex-start; gap: var(--space-2); }
+.logo-loader--inline .logo-loader-mark { width: 26px; height: 18.2px; }
+
+.logo-loader-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes logo-loader-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-loader { animation: none; }
+}

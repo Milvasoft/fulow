@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
 import { reportToTour } from '../../utils/tour'
@@ -507,7 +508,7 @@ function WorkflowList() {
       {viewMode === 'card' && (
         <>
           <div ref={sentinelRef} className="wv-sentinel" />
-          {loadingMore && <div className="wv-list-more">{t('list.loadingMore')}</div>}
+          {loadingMore && <LogoLoader className="wv-list-more" label={t('list.loadingMore')} />}
           {!cardHasMore && cardWorkflows.length > 0 && (
             <div className="wv-list-more">{t('list.allLoaded', { total: totalCount })}</div>
           )}

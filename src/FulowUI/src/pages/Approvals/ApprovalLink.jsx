@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import approvalLinkService from '../../services/approvalLinkService'
 import authService from '../../services/authService'
 import Icon from '../../components/Icon'
@@ -88,7 +89,7 @@ export default function ApprovalLink() {
       <div className="login-container approval-link">
         <div className="login-card">
           <div className="login-form-panel">
-            {loading && <p>{t('common:state.loading')}</p>}
+            {loading && <LogoLoader />}
 
             {answer && (
               <div className="login-form-header">

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../../components/LogoLoader'
 import workflowService from '../../../services/workflowService'
 import signalRService from '../../../services/signalRService'
 import Icon from '../../../components/Icon'
@@ -465,7 +466,7 @@ function WorkflowWorkspace() {
     }
 
     if (dockTab === 'runs') {
-      if (runs === null) return <div className="wsx-empty">{t('detail.runs.loading')}</div>
+      if (runs === null) return <LogoLoader label={t('detail.runs.loading')} />
       if (runs.length === 0) return <div className="wsx-empty">{t('detail.runs.empty')}</div>
 
       return (
@@ -502,7 +503,7 @@ function WorkflowWorkspace() {
 
     if (dockTab === 'triggers') return <WorkflowTriggers workflowId={id} showConfirm={showConfirm} showError={showError} addRequest={triggerAdd} />
 
-    if (!workflow) return <div className="wsx-empty">{t('detail.runs.loading')}</div>
+    if (!workflow) return <LogoLoader label={t('detail.runs.loading')} />
 
     return (
       <>

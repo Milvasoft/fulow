@@ -1,14 +1,5 @@
 /* ── TriggerWorkflowModal ─────────────────────────────────── */
 
-.twm-fetch-loading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  justify-content: center;
-  padding: 2rem;
-  color: var(--text-muted);
-}
-
 .twm-modal {
   width: 660px;
   max-width: 95vw;

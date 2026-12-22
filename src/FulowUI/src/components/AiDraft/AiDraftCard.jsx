@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../LogoLoader'
 import Icon from '../Icon'
 import './AiDraft.css'
 
@@ -18,7 +19,7 @@ function AiDraftCard({ draft, onAccept, onDiscard, onCorrect, busy = false }) {
       <div className="aid-card-head"><Icon name="auto_awesome" size={16} />{t(`card.${draft.status}`, { editor: draft.label })}</div>
       {draft.explanation && <div className="aid-explanation">{draft.explanation}</div>}
 
-      {draft.status === 'checking' && <p className="aid-note"><Icon name="progress_activity" size={16} className="mv-spin" /> {t('checking')}</p>}
+      {draft.status === 'checking' && <LogoLoader size="inline" className="aid-note" label={t('checking')} />}
 
       {draft.summary}
 

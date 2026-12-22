@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation, Trans } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import workerService from '../../services/workerService'
 import jobService from '../../services/jobService'
 import Icon from '../../components/Icon'
@@ -357,7 +358,7 @@ function WorkerDetail() {
                 )}
               </div>
               {jobs === undefined ? (
-                <div className="wk-panel-b wk-muted">{t('common:state.loading')}</div>
+                <LogoLoader />
               ) : jobs === null ? (
                 <div className="wk-panel-b wk-muted">{t('detail.jobsUnavailable')}</div>
               ) : jobs.length === 0 ? (

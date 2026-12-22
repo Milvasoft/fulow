@@ -284,12 +284,6 @@
     gap: 1rem;
   }
 
-  .user-list-page .roles-loading {
-    padding: 1.5rem;
-    text-align: center;
-    color: var(--text-muted);
-  }
-
   .user-list-page .roles-list {
     max-height: 200px;
     overflow-y: auto;

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from './LogoLoader'
 import Icon from './Icon'
 import assistantService from '../services/assistantService'
 import { subjectIcon, subjectSections } from '../utils/assistantSubject'
@@ -38,7 +39,7 @@ function AssistantSubject({ file, conversationId }) {
       {open && (
         <div className="as-subject-body">
           {failed && <p className="as-note">{t('subject.loadFailed')}</p>}
-          {!failed && !sections && <p className="as-note">{t('common:state.loading')}</p>}
+          {!failed && !sections && <LogoLoader size="inline" className="as-note" />}
           {sections?.map(section => (
             <section key={section.name}>
               <h4>{t(`subject.sections.${section.name.replace(' ', '_')}`)}</h4>

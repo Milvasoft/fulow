@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import { t as translate } from '../../i18n'
 import userService from '../../services/userService'
 import roleService from '../../services/roleService'
@@ -562,7 +563,7 @@ function UserList() {
                 </label>
 
                 {rolesLoading ? (
-                  <div className="roles-loading">{t('users.form.loadingRoles')}</div>
+                  <LogoLoader label={t('users.form.loadingRoles')} />
                 ) : (
                   <div className="roles-list">
                     {/* Project roles are given through the members of a project, not here. */}

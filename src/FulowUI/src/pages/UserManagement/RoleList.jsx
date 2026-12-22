@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import { t as translate } from '../../i18n'
 import roleService from '../../services/roleService'
 import permissionService from '../../services/permissionService'
@@ -426,7 +427,7 @@ function RoleList() {
                 </label>
 
                 {permissionsLoading ? (
-                  <div className="permissions-loading">{t('roles.form.loadingPermissions')}</div>
+                  <LogoLoader label={t('roles.form.loadingPermissions')} />
                 ) : (
                   <>
                     <div className="permission-search">

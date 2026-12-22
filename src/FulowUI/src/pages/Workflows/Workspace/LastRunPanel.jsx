@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../../components/LogoLoader'
 import Icon from '../../../components/Icon'
 import { formatDurationMs } from '../../../utils/dateUtils'
 import RunTimeline from '../RunTimeline'
@@ -34,7 +35,7 @@ function LastRunPanel({ run, detail, runPath }) {
         </Link>
       </div>
 
-      {!detail && <div className="wsx-empty">{t('detail.runs.loading')}</div>}
+      {!detail && <LogoLoader label={t('detail.runs.loading')} />}
       {detail && (
         <RunTimeline
           run={detail}

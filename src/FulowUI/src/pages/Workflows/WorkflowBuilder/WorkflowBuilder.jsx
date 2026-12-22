@@ -14,6 +14,7 @@ import {
   ReactFlowProvider,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
+import LogoLoader from '../../../components/LogoLoader'
 import workflowService from '../../../services/workflowService'
 import jobService from '../../../services/jobService'
 import workerService from '../../../services/workerService'
@@ -1653,7 +1654,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
       return (
         <div className="wfb-page">
           <div className="wfb-canvas-wrapper">
-            <Skeleton variant="rectangular" width="100%" height="100%" />
+            <LogoLoader size="page" />
           </div>
         </div>
       )
@@ -1672,7 +1673,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
           </div>
         </div>
         <div className="wfb-canvas-wrapper">
-          <Skeleton variant="rectangular" width="100%" height="100%" />
+          <LogoLoader size="page" />
         </div>
       </div>
     )

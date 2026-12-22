@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import api from '../../services/api'
 import settingsService from '../../services/settingsService'
 import { afterSignInPath } from '../../services/approvalLinkService'
@@ -68,7 +69,7 @@ export default function AuthCallback() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '2rem', textAlign: 'center' }}>
-      {error ? t('callback.failed') : t('callback.signingIn')}
+      {error ? t('callback.failed') : <LogoLoader label={t('callback.signingIn')} />}
     </div>
   )
 }

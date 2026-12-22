@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import { intlLocale } from '../../i18n'
 import workflowService from '../../services/workflowService'
 import Icon from '../../components/Icon'
@@ -550,7 +551,7 @@ function WorkflowDetail() {
                 <WorkflowRunStrip workflowId={id} summary={summary} size="lg" />
               </div>
               {runs.length === 0
-                ? <div className="wv-empty">{runsLoading ? t('detail.runs.loading') : t('detail.runs.empty')}</div>
+                ? (runsLoading ? <LogoLoader label={t('detail.runs.loading')} /> : <div className="wv-empty">{t('detail.runs.empty')}</div>)
                 : (
                   <div className="wv-table-scroll">
                     <table className="wv-table">
@@ -628,7 +629,7 @@ function WorkflowDetail() {
         <BackfillPanel workflowId={id} refreshKey={`${backfillKey}-${lastRefreshTime}`} onChanged={() => loadRuns()} confirm={showConfirm} showError={showError} />
         <div className="wv-card">
           {runsLoading && runs.length === 0 ? (
-            <div className="wv-empty">{t('detail.runs.loading')}</div>
+            <LogoLoader label={t('detail.runs.loading')} />
           ) : runs.length === 0 ? (
             <div className="wv-empty">{t('detail.runs.empty')}</div>
           ) : (

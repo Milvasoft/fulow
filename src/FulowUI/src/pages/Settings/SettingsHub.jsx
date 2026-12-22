@@ -1,9 +1,9 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { NavLink, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import Icon from '../../components/Icon'
 import Select from '../../components/Select'
-import { SkeletonCard } from '../../components/Skeleton'
 import { userCan } from '../../utils/permissions'
 import { SettingsHubContext } from './settingsHubContext'
 import { findSettingsSection, settingsPath, visibleSettingsGroups } from './settingsSections'
@@ -116,7 +116,7 @@ function SettingsHub() {
           </header>
 
           <SettingsHubContext.Provider value={hub}>
-            <Suspense fallback={<SkeletonCard lines={6} />}>
+            <Suspense fallback={<LogoLoader size="page" />}>
               {/* Keyed so a section's state never carries over to the next one. */}
               <SectionPage key={requested.id} />
             </Suspense>

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react'
-import { SkeletonCard } from './components/Skeleton'
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import LogoLoader from './components/LogoLoader'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { BrandingProvider } from './contexts/BrandingContext'
 import Layout from './components/Layout'
@@ -81,7 +81,7 @@ const AppDesigner = lazy(() => import('./pages/Apps/AppDesigner'))
 function PageFallback() {
   return (
     <div className="page">
-      <SkeletonCard lines={6} />
+      <LogoLoader size="page" />
     </div>
   )
 }

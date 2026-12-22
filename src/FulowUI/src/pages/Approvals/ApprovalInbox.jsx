@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Trans, useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import Icon from '../../components/Icon'
 import workflowService from '../../services/workflowService'
 import { formatDate } from '../../utils/dateUtils'
@@ -101,7 +102,7 @@ export default function ApprovalInbox() {
         </div>
       ))}
 
-      {approvals === null && !error && <p className="apv-empty">{t('common:state.loading')}</p>}
+      {approvals === null && !error && <LogoLoader />}
 
       {approvals?.length === 0 && (
         <div className="apv-empty">

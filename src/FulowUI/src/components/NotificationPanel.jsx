@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from './LogoLoader'
 import Icon from './Icon'
 import notificationService from '../services/notificationService'
 import { formatDateIntl, formatDateTimeIntl } from '../i18n/format'
@@ -210,10 +211,7 @@ function NotificationPanel({ isOpen, onClose }) {
 
         <div className="notification-panel-body">
           {loading && notifications.length === 0 ? (
-            <div className="notification-empty">
-              <Icon name="hourglass_empty" size={40} />
-              <p>{t('common:state.loading')}</p>
-            </div>
+            <LogoLoader />
           ) : notifications.length === 0 ? (
             <div className="notification-empty">
               <Icon name="notifications_none" size={40} />

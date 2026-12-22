@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../../components/LogoLoader'
 import occurrenceService from '../../../services/occurrenceService'
 import { formatDate, parseApiInstant } from '../../../utils/dateUtils'
 import { formatTimeIntl } from '../../../i18n/format'
@@ -81,7 +82,7 @@ function RunLogsPanel({ run, detail, runPath }) {
         <Link to={runPath(run.id)} className="wsx-last-run-open">{t('workspace.dock.lastRunOpen')}</Link>
       </div>
 
-      {state.loading && <div className="wsx-empty">{t('detail.runs.loading')}</div>}
+      {state.loading && <LogoLoader label={t('detail.runs.loading')} />}
       {state.error && <div className="wsx-empty">{t('workspace.dock.lastRunFailed')}</div>}
       {!state.loading && !state.error && shown.length === 0 && <div className="wsx-empty">{t('run.logs.empty')}</div>}
 

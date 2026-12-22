@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import { t as translate } from '../../i18n'
 import workflowService from '../../services/workflowService'
 import occurrenceService from '../../services/occurrenceService'
@@ -883,7 +884,7 @@ function WorkflowRunDetail({ embedded = false, runId: runIdProp = null, onOpenRu
                       {!selectedRun.occurrenceId
                         ? <div className="wv-empty">{t('run.logs.noJob')}</div>
                         : stepLogs.loading
-                          ? <div className="wv-empty">{t('run.logs.loading')}</div>
+                          ? <LogoLoader label={t('run.logs.loading')} />
                           : stepLogs.error
                             ? <div className="wv-empty">{stepLogs.error}</div>
                             : stepLogs.lines.length === 0

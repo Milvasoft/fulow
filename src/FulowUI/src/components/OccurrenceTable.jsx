@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
+import LogoLoader from './LogoLoader'
 import Pagination from './Pagination'
 import {
   TableToolbar,
@@ -89,7 +90,7 @@ function OccurrenceTable({
   const maxMs = Math.max(0, ...occurrences.map(o => occurrenceDurationMs(o, now) ?? 0))
   const columnCount = showJobName ? 8 : 7
 
-  if (loading) return <div className="loading">{t('occurrences.loading')}</div>
+  if (loading) return <LogoLoader label={t('occurrences.loading')} />
 
   return (
     <div className="mv-table-card">

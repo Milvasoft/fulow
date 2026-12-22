@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import PropTypes from 'prop-types'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import appService from '../../services/appService'
 import workflowService from '../../services/workflowService'
 import { jobService } from '../../services/jobService'
@@ -932,7 +933,7 @@ export default function AppDesigner() {
   if (!app) {
     return (
       <div className="page role-list api-key-list app-designer">
-        {error ? <div className="error">{error}</div> : <p className="ad-muted">{t('common:state.loading')}</p>}
+        {error ? <div className="error">{error}</div> : <LogoLoader size="page" />}
       </div>
     )
   }

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../LogoLoader'
 import api from '../../services/api'
 import Icon from '../../components/Icon'
 import { formatDateTimeIntl, formatNumber } from '../../i18n/format'
@@ -154,7 +155,7 @@ const loadTableBloat = async () => {
     return (
       <div className="stats-body">
                 <div className="card-content">
-          <div className="loading-spinner">{t('common:state.loading')}</div>
+          <LogoLoader />
         </div>
       </div>
     )

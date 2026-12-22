@@ -1,6 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import workerService from '../../services/workerService'
 import Icon from '../../components/Icon'
 import { formatNumber } from '../../i18n/format'
@@ -983,7 +984,7 @@ function SystemMap({ stats, checks = [], refresh }) {
               )}
             </span>
 
-            {workers == null && !workersError && <p className="sm-note">{t('workers.loading')}</p>}
+            {workers == null && !workersError && <LogoLoader size="inline" className="sm-note" label={t('workers.loading')} />}
             {workersError && workers == null && <p className="sm-note">{t('workers.error')}</p>}
             {workers != null && workerModel.length === 0 && <p className="sm-note">{t('workers.none')}</p>}
 

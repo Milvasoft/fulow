@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import LogoLoader from '../components/LogoLoader'
 import projectService from '../services/projectService'
 import signalRService from '../services/signalRService'
 import { applyMyProjects, getProjectState, landingPathAfterSwitch, selectProject, subscribeProjects } from '../services/projectState'
@@ -45,7 +46,7 @@ export function ProjectProvider({ children }) {
     await signalRService.switchProject()
   }, [navigate, location.pathname])
 
-  if (!ready) return null
+  if (!ready) return <LogoLoader size="page" className="logo-loader--screen" />
 
   return (
     <ProjectContext.Provider value={{ ...state, switchTo, reload }}>

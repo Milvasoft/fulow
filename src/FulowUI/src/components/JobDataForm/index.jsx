@@ -1,6 +1,7 @@
 import { Suspense, useCallback, useMemo, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../LogoLoader'
 import Icon from '../Icon'
 import SchemaForm from './SchemaForm'
 import { formFor } from './forms/registry'
@@ -62,7 +63,7 @@ function JobDataPanel({ schema, value, onChange, disabled = false, jsonView, job
       ) : (
         <div className="jdf-form">
           {CustomForm ? (
-            <Suspense fallback={<div className="jdf-loading">{t('loading')}</div>}>
+            <Suspense fallback={<LogoLoader label={t('loading')} />}>
               <CustomForm schema={parsedSchema} data={data} onChange={handleData} disabled={disabled} />
             </Suspense>
           ) : (

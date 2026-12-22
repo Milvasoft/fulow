@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from '../../components/LogoLoader'
 import Icon from '../../components/Icon'
 import Select from '../../components/Select'
 import projectService from '../../services/projectService'
@@ -146,7 +147,7 @@ function ProjectMembersModal({ project, canEdit, onClose, inline = false }) {
         <p className="field-hint">{t('members.noRoles')}</p>
       )}
 
-      {loading ? <p className="field-hint">{t('common:state.loading')}</p> : members.length === 0 ? (
+      {loading ? <LogoLoader /> : members.length === 0 ? (
         <p className="projects-empty">
           {project.slug === 'default' ? t('members.emptyDefault') : t('members.emptyOther')}
         </p>

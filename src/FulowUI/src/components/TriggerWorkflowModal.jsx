@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
+import LogoLoader from './LogoLoader'
 import Icon from './Icon'
 import { reportToTour } from '../utils/tour'
 import DateTimePicker from './DateTimePicker'
@@ -242,7 +243,7 @@ export default function TriggerWorkflowModal({ workflowId, workflow: workflowPro
         {/* Body */}
         <div className="modal-body twm-body" data-tour-scope="workflow.run-form">
           {fetchLoading ? (
-            <div className="twm-fetch-loading"><Icon name="hourglass_empty" size={20} /> {t('common:state.loading')}</div>
+            <LogoLoader />
           ) : (<>
           <div className="twm-field">
             <label className="twm-label">{t('triggerWorkflow.reason')}</label>

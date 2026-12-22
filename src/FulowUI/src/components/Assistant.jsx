@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import PropTypes from 'prop-types'
 import { Trans, useTranslation } from 'react-i18next'
+import LogoLoader from './LogoLoader'
 import assistantService from '../services/assistantService'
 import Icon from './Icon'
 import Select from './Select'
@@ -775,7 +776,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
               ))}
             </div>
           ))}
-          {busy && <p className="as-note"><Icon name="progress_activity" size={16} className="mv-spin" /> {t('working')}</p>}
+          {busy && <LogoLoader size="inline" className="as-note" label={t('working')} />}
           {note && <p className="as-note">{note}</p>}
           {/* The last word is the user's and nothing is working on it: the server stopped (a restart) before answering. */}
           {!busy && !error && messages.length > 0 && messages[messages.length - 1].role === 0 && messages[messages.length - 1].text && (

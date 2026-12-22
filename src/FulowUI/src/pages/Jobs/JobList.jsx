@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import LogoLoader from '../../components/LogoLoader'
 import jobService from '../../services/jobService'
 import workerService from '../../services/workerService'
 import useInfiniteScroll from '../../hooks/useInfiniteScroll'
@@ -969,10 +970,7 @@ function JobList() {
               {/* Infinite scroll sentinel */}
               <div ref={sentinelRef} className="infinite-scroll-sentinel" />
               {loadingMore && (
-                <div className="infinite-scroll-loading">
-                  <span className="loading-spinner" />
-                  <span>{t('list.loadingMore')}</span>
-                </div>
+                <LogoLoader className="infinite-scroll-loading" label={t('list.loadingMore')} />
               )}
               {!cardHasMore && cardJobs.length > 0 && (
                 <div className="infinite-scroll-end">

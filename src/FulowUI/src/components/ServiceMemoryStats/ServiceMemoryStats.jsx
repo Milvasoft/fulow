@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
+import LogoLoader from '../LogoLoader'
 import api from '../../services/api'
 import Icon from '../Icon'
 import { formatNumber, formatTimeIntl } from '../../i18n/format'
@@ -70,10 +71,7 @@ function ServiceMemoryStats() {
     return (
       <div className="stats-body">
                 <div className="card-content">
-          <div className="memory-stats-loading">
-            <div className="spinner"></div>
-            <span>{t('memory.loading')}</span>
-          </div>
+          <LogoLoader label={t('memory.loading')} />
         </div>
       </div>
     )
