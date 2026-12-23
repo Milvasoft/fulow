@@ -11,7 +11,7 @@ import './DetailHeader.css'
  *      Worker        Job type       Schedule        Next run      Tags
  *      command-01    CommandJob     Every hour      in 34 min     a  b
  *
- * It stands on the page, without a card of its own. The facts are optional. The state of the
+ * The name stands on the page, the facts in a panel under it. The facts are optional. The state of the
  * item is said by its first badge; `icon` and `tone` are still accepted and not drawn.
  */
 

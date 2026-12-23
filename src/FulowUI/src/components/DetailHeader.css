@@ -1,6 +1,6 @@
 /* ── Detail header ──────────────────────────────────────────────────────────────────
-   Name, state and actions on one line, and under them the facts the item runs by. It sits on
-   the page itself: the first panel below is the content, not the header. */
+   Name, state and actions on one line, and under them, in a panel of their own, the facts
+   the item runs by. The panel is the same as the figures panel (Figures.css), so the two line up. */
 .dh {
   margin-bottom: 20px;
   /* The app root is centred; a header always reads from the left. */
@@ -65,8 +65,15 @@
   display: flex;
   flex-wrap: wrap;
   gap: 14px 40px;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
+  padding: 14px 20px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--card-shadow);
 }
+
+.dh:has(> .dh-facts) { margin-bottom: 16px; }
 
 .dh-fact { min-width: 0; max-width: 340px; }
 
