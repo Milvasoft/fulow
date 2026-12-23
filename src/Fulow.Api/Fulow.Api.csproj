@@ -13,6 +13,13 @@
 
 	<Import Project="../Fulow.Version.props" />
 
+	<!-- Thread pool threads spin before they sleep. With the frequent small wake-ups of an idle API (worker long polls,
+	     queue polls, heartbeats) that spinning alone used about one CPU core. DOTNET_ThreadPool_UnfairSemaphoreSpinLimit
+	     does the same from outside. -->
+	<ItemGroup>
+		<RuntimeHostConfigurationOption Include="System.Threading.ThreadPool.UnfairSemaphoreSpinLimit" Value="0" />
+	</ItemGroup>
+
 	<PropertyGroup Condition="'$(Configuration)' == 'Debug'">
 		<Nullable>disable</Nullable>
 	</PropertyGroup>
