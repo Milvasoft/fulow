@@ -954,7 +954,13 @@
 }
 
 .jl-card-name:hover { color: var(--accent-text); }
-.jl-card-actions { display: flex; flex-shrink: 0; }
+.jl-card-actions { display: flex; flex-shrink: 0; opacity: 0; transition: opacity var(--transition-fast); }
+.jl-card:hover .jl-card-actions,
+.jl-card:focus-within .jl-card-actions { opacity: 1; }
+@media (hover: none) { .jl-card-actions { opacity: 1; } }
+
+.jl-card-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.jl-card-dot.is-on { background: var(--success-color); }
 
 .jl-card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .jl-card-badges .external-badge,
@@ -966,7 +972,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 2.8em;
-  margin: 10px 0 12px;
+  margin: 6px 0 12px;
   color: var(--text-secondary);
   font-size: .875rem;
   line-height: 1.4;
@@ -974,13 +980,36 @@
 
 .jl-card-desc.is-empty { color: var(--text-muted); }
 
-.jl-card-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: auto 0 0; }
-.jl-card-facts > div { min-width: 0; }
-.jl-card-facts dt { color: var(--text-muted); font-size: .75rem; }
-.jl-card-facts dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8125rem; font-weight: 500; }
+/* What runs the job. */
+.jl-card-meta { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; margin-bottom: 12px; }
 
-.jl-card-foot { margin-top: 12px; }
-.jl-card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.jl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(var(--overlay-rgb), .055);
+  color: var(--text-secondary);
+  font-size: .75rem;
+  font-weight: 500;
+}
+
+.jl-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jl-chip .icon { flex: none; color: var(--text-muted); }
+.jl-chip.is-mono { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 400; }
+
+/* When it runs, and its tags. */
+.jl-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.jl-card-schedule,
+.jl-card-policy { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: .8125rem; }
+.jl-card-schedule { color: var(--text-primary); font-weight: 500; }
+.jl-card-policy { color: var(--text-muted); }
+.jl-card-schedule .icon,
+.jl-card-policy .icon { flex: none; color: var(--text-muted); }
+.jl-card-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; margin-left: auto; }
 
 .jl-tag {
   max-width: 130px;

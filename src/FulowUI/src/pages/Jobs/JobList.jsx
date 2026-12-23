@@ -870,6 +870,10 @@ function JobList() {
                     onClick={() => navigate(`/jobs/${job.id}`)}
                   >
                     <header className="jl-card-head">
+                      <span
+                        className={'jl-card-dot' + (job.isActive ? ' is-on' : '')}
+                        title={job.isActive ? t('common:values.active') : t('common:values.inactive')}
+                      />
                       <Link
                         to={`/jobs/${job.id}`}
                         className="jl-card-name"
@@ -901,47 +905,44 @@ function JobList() {
                       </div>
                     </header>
 
-                    <div className="jl-card-badges">
-                      <span className={'mv-status tone-' + (job.isActive ? 'success' : 'idle')}>
-                        <Icon name={job.isActive ? 'check_circle' : 'cancel'} size={14} />
-                        {job.isActive ? t('common:values.active') : t('common:values.inactive')}
-                      </span>
-                      {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
-                      {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
-                      {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
-                      <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
-                    </div>
+                    {(!job.isActive || job.isExternal || job.completedAt || job.ownerWorkflowId || unservedReason(unserved, job.workerId)) && (
+                      <div className="jl-card-badges">
+                        {!job.isActive && (
+                          <span className="mv-status tone-idle"><Icon name="cancel" size={14} />{t('common:values.inactive')}</span>
+                        )}
+                        {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
+                        {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
+                        {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
+                        <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
+                      </div>
+                    )}
 
                     <p className={'jl-card-desc' + (job.description ? '' : ' is-empty')} title={job.description || undefined}>
                       {job.description || t('list.noDescription')}
                     </p>
 
-                    <dl className="jl-card-facts">
-                      <div>
-                        <dt>{t('filters.schedule')}</dt>
-                        <dd><CronDisplay expression={job.cronExpression} showTooltip={false} /></dd>
-                      </div>
-                      <div>
-                        <dt>{t('common:fields.type')}</dt>
-                        <dd title={job.jobType}>{job.jobType}</dd>
-                      </div>
+                    <div className="jl-card-meta">
+                      <span className="jl-chip is-mono" title={job.jobType}>
+                        <Icon name="code" size={13} /><span>{job.jobType}</span>
+                      </span>
                       {job.workerId && (
-                        <div>
-                          <dt>{t('filters.worker')}</dt>
-                          <dd title={job.workerId}>{job.workerId}</dd>
-                        </div>
+                        <span className="jl-chip" title={job.workerId}>
+                          <Icon name="dns" size={13} /><span>{job.workerId}</span>
+                        </span>
                       )}
-                      <div>
-                        <dt title={t('list.concurrentPolicy')}>{t('list.columns.concurrency')}</dt>
-                        <dd>
-                          {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
-                            job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
-                        </dd>
-                      </div>
-                    </dl>
+                    </div>
 
-                    {tags.length > 0 && (
-                      <footer className="jl-card-foot">
+                    <footer className="jl-card-foot">
+                      <span className="jl-card-schedule">
+                        <Icon name={job.cronExpression ? 'schedule' : 'event'} size={15} />
+                        <CronDisplay expression={job.cronExpression} showTooltip={false} />
+                      </span>
+                      <span className="jl-card-policy" title={t('list.concurrentPolicy')}>
+                        <Icon name={job.concurrentExecutionPolicy === 1 ? 'queue' : 'skip_next'} size={14} />
+                        {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
+                          job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
+                      </span>
+                      {tags.length > 0 && (
                         <span className="jl-card-tags">
                           {tags.slice(0, 3).map(tag => (
                             <button
@@ -956,8 +957,8 @@ function JobList() {
                           ))}
                           {tags.length > 3 && <span className="jl-tag is-more">+{tags.length - 3}</span>}
                         </span>
-                      </footer>
-                    )}
+                      )}
+                    </footer>
                   </article>
                 )
               })}
