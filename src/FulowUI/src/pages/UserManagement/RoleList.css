@@ -82,7 +82,7 @@
   background: var(--bg-secondary);
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .role-list .page-btn:hover:not(:disabled) {
@@ -140,7 +140,7 @@
   border-radius: 8px;
   cursor: pointer;
   font-weight: 500;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .role-list .empty-action-btn:hover {
@@ -213,7 +213,7 @@
   background: rgba(211, 47, 47, 0.1);
   border: 1px solid rgba(211, 47, 47, 0.3);
   border-radius: 8px;
-  color: #dc2626;
+  color: var(--error-color);
   font-size: 0.875rem;
   margin-bottom: 1rem;
 }
@@ -246,7 +246,7 @@
   background: var(--bg-secondary);
   color: var(--text-primary);
   font-size: 0.9375rem;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .role-list .form-input:focus {
@@ -298,11 +298,9 @@
 }
 
 .role-list .group-name {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.8125rem;
   color: var(--text-primary);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 
 .role-list .group-description {
@@ -366,7 +364,7 @@
   color: var(--text-primary);
   cursor: pointer;
   font-size: 0.9375rem;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .role-list .btn-cancel:hover {
@@ -382,7 +380,7 @@
   cursor: pointer;
   font-weight: 500;
   font-size: 0.9375rem;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .role-list .btn-submit:hover:not(:disabled) {

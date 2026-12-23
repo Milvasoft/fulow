@@ -282,19 +282,6 @@ function Dashboard() {
         title={t('title')}
         // The window every figure below is measured over, unless it says otherwise.
         meta={<span>{t('period.title')}</span>}
-        actions={
-          <AutoRefreshIndicator
-            enabled={autoRefresh}
-            onToggle={() => {
-              const next = !autoRefresh
-
-              setAutoRefresh(next)
-              localStorage.setItem('dashboard_autoRefresh', String(next))
-            }}
-            lastRefreshTime={lastRefresh}
-            intervalSeconds={10}
-          />
-        }
       />
 
       {/* What happened to everything that ran, and beside it whether the system is up. */}
@@ -421,6 +408,19 @@ function Dashboard() {
 
       {/* The whole architecture at a glance, live. */}
       <SystemMap stats={stats} checks={checks} refresh={load} />
+
+      {/* Auto-refresh, always in the same corner. */}
+      <AutoRefreshIndicator
+        enabled={autoRefresh}
+        onToggle={() => {
+          const next = !autoRefresh
+
+          setAutoRefresh(next)
+          localStorage.setItem('dashboard_autoRefresh', String(next))
+        }}
+        lastRefreshTime={lastRefresh}
+        intervalSeconds={10}
+      />
     </div>
   )
 }

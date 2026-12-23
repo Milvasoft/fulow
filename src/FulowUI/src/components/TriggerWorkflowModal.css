@@ -27,11 +27,9 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 
 .twm-hint {
@@ -170,9 +168,8 @@
 .twm-prop-type {
   border-radius: 3px;
   padding: 0 5px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .twm-type-string  { background: #1e6a4a22; color: #2ecc71; }
@@ -183,11 +180,9 @@
 .twm-type-object  { background: #6a4a1a22; color: #e5c07b; }
 
 .twm-prop-required {
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--color-failed);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .twm-prop-enum {

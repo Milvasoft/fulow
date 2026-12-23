@@ -175,7 +175,7 @@ body .modal-overlay.modal-overlay-dialog {
 }
 
 .modal-btn-confirm {
-  background: var(--accent-gradient);
+  background: var(--accent-color);
   color: white;
   border-color: transparent;
 }
@@ -186,57 +186,36 @@ body .modal-overlay.modal-overlay-dialog {
 }
 
 .modal-btn-error {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: var(--error-color);
   color: white;
   border-color: transparent;
 }
 
 .modal-btn-error:hover {
   opacity: 0.9;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+  box-shadow: 0 0 0 3px rgba(var(--error-color-rgb), 0.25);
 }
 
 .modal-btn-warning {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  background: var(--warning-color);
   color: white;
   border-color: transparent;
 }
 
 .modal-btn-warning:hover {
   opacity: 0.9;
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+  box-shadow: 0 0 0 3px rgba(var(--warning-color-rgb), 0.25);
 }
 
 .modal-btn-success {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: var(--success-color);
   color: white;
   border-color: transparent;
 }
 
 .modal-btn-success:hover {
   opacity: 0.9;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
-}
-
-/* Type-specific borders */
-.modal-info {
-  border-left: 4px solid #3b82f6;
-}
-
-.modal-success {
-  border-left: 4px solid #10b981;
-}
-
-.modal-warning {
-  border-left: 4px solid #f59e0b;
-}
-
-.modal-error {
-  border-left: 4px solid #ef4444;
-}
-
-.modal-confirm {
-  border-left: 4px solid var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(var(--success-color-rgb), 0.25);
 }
 
 @media (max-width: 768px) {

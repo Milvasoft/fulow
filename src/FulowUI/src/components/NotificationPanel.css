@@ -111,7 +111,7 @@
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
 .confirm-btn.cancel {
@@ -124,7 +124,7 @@
 }
 
 .confirm-btn.delete {
-  background: #dc2626;
+  background: var(--error-color);
   color: white;
 }
 
@@ -212,7 +212,7 @@
 
   .notification-icon.warning {
     background: color-mix(in srgb, #f59e0b 15%, transparent);
-    color: #f59e0b;
+    color: var(--warning-color);
   }
 
   .notification-icon.error {
@@ -270,7 +270,7 @@
   background: transparent;
   color: var(--text-tertiary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
   .notification-action-btn:hover {
@@ -294,7 +294,7 @@
   color: var(--text-secondary);
   cursor: pointer;
   font-size: 0.85rem;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 }
 
   .notification-load-more:hover {

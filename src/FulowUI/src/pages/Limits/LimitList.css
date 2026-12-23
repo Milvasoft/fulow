@@ -101,11 +101,11 @@
 }
 
 .limit-usage.is-busy .limit-usage-fill {
-  background: #d97706;
+  background: var(--warning-color);
 }
 
 .limit-usage.is-full .limit-usage-fill {
-  background: #dc2626;
+  background: var(--error-color);
 }
 
 .limit-usage-text {

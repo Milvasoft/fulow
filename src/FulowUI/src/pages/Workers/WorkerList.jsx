@@ -42,6 +42,9 @@ function store(key, value) {
   } catch { /* ignore */ }
 }
 
+/** The mark at the start of a worker's row (table.css). */
+const ROW_TONE = { healthy: 'tone-success', problem: 'tone-warning', offline: 'tone-danger' }
+
 function WorkerList() {
   const { t } = useTranslation('workerView')
   const navigate = useNavigate()
@@ -204,6 +207,10 @@ function WorkerList() {
       title={t('workers:title')}
       meta={!loading && !error && <>
         <span>{t('list.workers', { count: workers.length })} · {t('list.instances', { count: summary.instances })}</span>
+        {lastRefreshTime && <span>{t('list.refreshed', { time: formatTimeSince(lastRefreshTime) })}</span>}
+        <span className={`wk-live${autoRefreshEnabled ? ' is-on' : ''}`}>
+          <span className="wk-dot" />{autoRefreshEnabled ? t('list.live') : t('list.paused')}
+        </span>
       </>}
       actions={<>
         {showAllToggle && (
@@ -216,16 +223,6 @@ function WorkerList() {
             </button>
           </div>
         )}
-        <AutoRefreshIndicator
-          enabled={autoRefreshEnabled}
-          onToggle={() => {
-            const newValue = !autoRefreshEnabled
-            setAutoRefreshEnabled(newValue)
-            store('workers_autoRefresh', newValue.toString())
-          }}
-          lastRefreshTime={lastRefreshTime}
-          intervalSeconds={REFRESH_SECONDS}
-        />
         <button onClick={loadWorkers} className="dtl-btn dtl-btn--secondary" disabled={refreshing}>
           <Icon name="refresh" size={18} />
           {t('common:actions.refresh')}
@@ -393,7 +390,7 @@ function WorkerList() {
                 </thead>
                 <tbody>
                   {visible.map(({ worker, health }) => (
-                    <tr key={worker.workerId} className="mv-table-row is-clickable" onClick={() => navigate(workerPath(worker.workerId))}>
+                    <tr key={worker.workerId} className={`mv-table-row is-clickable ${ROW_TONE[health.tone]}`} onClick={() => navigate(workerPath(worker.workerId))}>
                       <td className="is-lead">
                         <Link to={workerPath(worker.workerId)} className="wk-row-link" data-tour="workers.open" onClick={e => e.stopPropagation()}>{worker.workerId}</Link>
                         <span className="mv-table-muted">{[worker.version, t('list.jobTypes', { count: worker.jobNames?.length ?? 0 })].filter(Boolean).join(' · ')}</span>
@@ -417,6 +414,18 @@ function WorkerList() {
           )}
         </>
       )}
+
+      {/* Auto-refresh, always in the same corner. */}
+      <AutoRefreshIndicator
+        enabled={autoRefreshEnabled}
+        onToggle={() => {
+          const newValue = !autoRefreshEnabled
+          setAutoRefreshEnabled(newValue)
+          store('workers_autoRefresh', newValue.toString())
+        }}
+        lastRefreshTime={lastRefreshTime}
+        intervalSeconds={REFRESH_SECONDS}
+      />
     </div>
   )
 }

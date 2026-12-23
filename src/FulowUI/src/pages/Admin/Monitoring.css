@@ -17,9 +17,9 @@
 /* ── Verdict ─────────────────────────────────────────────────────────────── */
 
 /*
- * Colour is carried by a thick left edge and a wash, not by a solid fill. A fully
- * saturated banner across the top of a page that is usually healthy trains people to stop
- * seeing it; this is legible at a glance and still recedes once read.
+ * Colour is carried by the icon and a light wash, not by a solid fill. A fully saturated
+ * banner across the top of a page that is usually healthy trains people to stop seeing it;
+ * this is legible at a glance and still recedes once read.
  */
 .mvm-verdict {
   display: flex;
@@ -27,7 +27,6 @@
   gap: 1rem;
   padding: 1.125rem 1.25rem;
   border: 1px solid var(--border-color);
-  border-left: 4px solid var(--border-color);
   border-radius: var(--radius-lg);
   background: var(--bg-card);
   box-shadow: var(--card-shadow);
@@ -60,23 +59,18 @@
   flex-shrink: 0;
 }
 
-.mvm-verdict.tone-success {
-  border-left-color: var(--success-color);
-  background: linear-gradient(90deg, rgba(var(--success-color-rgb), 0.07), transparent 55%), var(--bg-card);
-}
-
 .mvm-verdict.tone-success .mvm-verdict-icon { color: var(--success-color); }
 
 .mvm-verdict.tone-warning {
-  border-left-color: var(--warning-color);
-  background: linear-gradient(90deg, rgba(var(--warning-color-rgb), 0.09), transparent 55%), var(--bg-card);
+  border-color: rgba(var(--warning-color-rgb), 0.35);
+  background: color-mix(in srgb, var(--warning-color) 7%, var(--bg-card));
 }
 
 .mvm-verdict.tone-warning .mvm-verdict-icon { color: var(--warning-color); }
 
 .mvm-verdict.tone-danger {
-  border-left-color: var(--error-color);
-  background: linear-gradient(90deg, rgba(var(--error-color-rgb), 0.1), transparent 55%), var(--bg-card);
+  border-color: rgba(var(--error-color-rgb), 0.35);
+  background: color-mix(in srgb, var(--error-color) 7%, var(--bg-card));
 }
 
 .mvm-verdict.tone-danger .mvm-verdict-icon { color: var(--error-color); }
@@ -92,7 +86,7 @@
   align-items: center;
   gap: 0.45rem;
   padding: 0.6rem 1rem;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -186,8 +180,6 @@
   font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /*
@@ -390,8 +382,6 @@
 .mvm-facts dt {
   font-size: 0.75rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .mvm-facts dd {
@@ -413,7 +403,7 @@
   margin: 0.875rem 0 0;
   padding: 0.7rem 0.85rem;
   background: var(--surface-2);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   font-size: 0.875rem;
   line-height: 1.5;
   color: var(--text-secondary);
@@ -512,7 +502,7 @@
   padding: 0.6rem 0.75rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 0.9rem;

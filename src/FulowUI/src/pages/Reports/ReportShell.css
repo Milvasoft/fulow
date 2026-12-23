@@ -16,7 +16,7 @@
   color: var(--text-secondary); cursor: pointer; transition: background var(--motion-fast, 140ms), color var(--motion-fast, 140ms), border-color var(--motion-fast, 140ms);
 }
 .rp-icon-btn:hover:not(:disabled) { color: var(--text-primary); background: rgba(var(--overlay-rgb), .05); }
-.rp-icon-btn.is-danger:hover:not(:disabled) { color: var(--error-color); border-color: rgba(239, 68, 68, .35); background: rgba(239, 68, 68, .08); }
+.rp-icon-btn.is-danger:hover:not(:disabled) { color: var(--error-color); border-color: rgba(var(--error-color-rgb), .35); background: rgba(var(--error-color-rgb), .08); }
 .rp-icon-btn:disabled { opacity: .5; cursor: default; }
 
 /* Figure tiles */
@@ -86,10 +86,10 @@
 /* Pill for a state inside a table or card */
 .rp-pill { display: inline-flex; align-items: center; gap: 5px; font-size: .7rem; font-weight: 500; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-color); color: var(--text-secondary); white-space: nowrap; }
 .rp-pill::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.rp-pill.is-good { color: var(--success-color); background: rgba(34, 197, 94, .1); border-color: rgba(34, 197, 94, .25); }
-.rp-pill.is-warn { color: var(--warning-color); background: rgba(245, 158, 11, .1); border-color: rgba(245, 158, 11, .25); }
-.rp-pill.is-bad { color: var(--error-color); background: rgba(239, 68, 68, .1); border-color: rgba(239, 68, 68, .25); }
-.rp-pill.is-run { color: var(--info-color, #3b82f6); background: rgba(59, 130, 246, .1); border-color: rgba(59, 130, 246, .25); }
+.rp-pill.is-good { color: var(--success-color); background: rgba(var(--success-color-rgb), .1); border-color: rgba(var(--success-color-rgb), .25); }
+.rp-pill.is-warn { color: var(--warning-color); background: rgba(var(--warning-color-rgb), .1); border-color: rgba(var(--warning-color-rgb), .25); }
+.rp-pill.is-bad { color: var(--error-color); background: rgba(var(--error-color-rgb), .1); border-color: rgba(var(--error-color-rgb), .25); }
+.rp-pill.is-run { color: var(--info-color, #3b82f6); background: rgba(var(--info-color-rgb), .1); border-color: rgba(var(--info-color-rgb), .25); }
 
 /* Cards in a grid (job health, workflow success) */
 .rp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }

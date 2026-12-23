@@ -49,7 +49,7 @@
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 0.78rem;
-  color: #f59e0b;
+  color: var(--warning-color);
   background: #f59e0b1a;
   white-space: nowrap;
 }
@@ -140,7 +140,7 @@
 }
 
 .apv-answered .icon {
-  color: #22c55e;
+  color: var(--success-color);
 }
 
 /* The run page shows the decision inside the step inspector. */

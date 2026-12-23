@@ -82,7 +82,7 @@
 }
 
 .error {
-  color: #dc2626;
+  color: var(--error-color);
 }
 
 .execution-list .empty-state {

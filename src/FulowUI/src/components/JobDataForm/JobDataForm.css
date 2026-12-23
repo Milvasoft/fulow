@@ -11,7 +11,7 @@
 .jdf-panel-note { font-size: .76rem; color: var(--text-muted); }
 
 .jdf-form { display: flex; flex-direction: column; gap: 16px; }
-.jdf-invalid { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid rgba(245,158,11,.35); border-radius: 10px; background: rgba(245,158,11,.06); color: var(--text-secondary); font-size: .82rem; }
+.jdf-invalid { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid rgba(var(--warning-color-rgb),.35); border-radius: 10px; background: rgba(var(--warning-color-rgb),.06); color: var(--text-secondary); font-size: .82rem; }
 .jdf-invalid .icon { color: var(--warning-color); }
 .jdf-invalid .btn { margin-left: auto; }
 
@@ -89,7 +89,7 @@
 .jdf-kv { display: flex; flex-direction: column; border: 1px solid var(--border-color); border-radius: 10px; overflow: visible; background: var(--bg-secondary); }
 .jdf-kv-head, .jdf-kv-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) 34px; }
 .jdf-kv-head { padding: 6px 0; border-bottom: 1px solid var(--border-color); background: var(--surface-2, var(--bg-secondary)); border-radius: 10px 10px 0 0; }
-.jdf-kv-head span { padding: 0 10px; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.jdf-kv-head span { padding: 0 10px; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
 .jdf-kv-row + .jdf-kv-row { border-top: 1px solid var(--border-color); }
 .jdf-kv-row > * + * { border-left: 1px solid var(--border-color); }
 .jdf-kv-row .jdf-input { border: 0; border-radius: 0; background: transparent; min-height: 34px; }

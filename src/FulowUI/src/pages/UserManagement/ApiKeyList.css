@@ -24,14 +24,14 @@
 
 .api-key-list .status-badge.active {
   color: var(--success, #22c55e);
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.25);
+  background: rgba(var(--success-color-rgb), 0.12);
+  border: 1px solid rgba(var(--success-color-rgb), 0.25);
 }
 
 .api-key-list .status-badge.revoked {
   color: var(--danger, #ef4444);
-  background: rgba(239, 68, 68, 0.12);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+  background: rgba(var(--error-color-rgb), 0.12);
+  border: 1px solid rgba(var(--error-color-rgb), 0.25);
 }
 
 .api-key-list .status-badge.expired {

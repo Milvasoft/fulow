@@ -22,7 +22,7 @@
 .wk-table tbody tr:last-child td { border-bottom: 0; }
 .wk-table tbody tr.is-clickable { cursor: pointer; }
 .wk-table tbody tr.is-clickable:hover { background: rgba(var(--overlay-rgb),.03); }
-.wk-table tr.is-warn { background: rgba(245,158,11,.04); }
+.wk-table tr.is-warn { background: rgba(var(--warning-color-rgb),.04); }
 .wk-table tr.is-off { opacity: .7; }
 .wk-table .wk-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .wk-table td:nth-last-child(-n+2) { white-space: nowrap; }

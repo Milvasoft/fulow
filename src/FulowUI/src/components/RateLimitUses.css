@@ -40,6 +40,6 @@
 
 .rl-use-warning {
   grid-column: 1 / -1;
-  color: #d97706;
+  color: var(--warning-color);
   font-size: 0.8125rem;
 }

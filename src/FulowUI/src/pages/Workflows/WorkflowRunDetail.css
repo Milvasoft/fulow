@@ -18,13 +18,13 @@
 }
 
 .wfr-status-pending { background: var(--bg-secondary); color: var(--text-secondary); }
-.wfr-status-running { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
-.wfr-status-completed { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-.wfr-status-failed { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.wfr-status-running { background: rgba(var(--info-color-rgb), 0.15); color: var(--info-color); }
+.wfr-status-completed { background: rgba(var(--success-color-rgb), 0.15); color: var(--success-color); }
+.wfr-status-failed { background: rgba(var(--error-color-rgb), 0.15); color: var(--error-color); }
 .wfr-status-skipped { background: rgba(156, 163, 175, 0.15); color: #9ca3af; }
 .wfr-status-cancelled { background: rgba(124, 58, 237, 0.15); color: #7c3aed; }
-.wfr-status-delayed { background: rgba(245, 158, 11, 0.15); color: #f59e0b; }
-.wfr-status-partial { background: rgba(16, 185, 129, 0.15); color: #10b981 }
+.wfr-status-delayed { background: rgba(var(--warning-color-rgb), 0.15); color: var(--warning-color); }
+.wfr-status-partial { background: rgba(var(--success-color-rgb), 0.15); color: var(--success-color) }
 
 .wfr-error-cell {
   max-width: 200px;
@@ -202,12 +202,12 @@
 }
 
 .wfr-foreach-bar-ok {
-  background: #22c55e;
+  background: var(--success-color);
   transition: width 0.4s ease;
 }
 
 .wfr-foreach-bar-failed {
-  background: #ef4444;
+  background: var(--error-color);
   transition: width 0.4s ease;
 }
 
@@ -284,7 +284,7 @@
 .agt-item--tool { border-left-color: #0ea5e9; margin-left: 18px; }
 .agt-item--start { border-left-color: #94a3b8; }
 .agt-status--awaitingapproval { border-color: #8b5cf6; box-shadow: 0 0 0 1px #8b5cf633; }
-.agt-status--failed, .agt-status--refused { border-left-color: #ef4444; }
+.agt-status--failed, .agt-status--refused { border-left-color: var(--error-color); }
 
 .agt-head {
   display: flex;
@@ -353,9 +353,9 @@
 }
 
 .agt-badge--awaitingapproval { color: #8b5cf6; background: #8b5cf61a; }
-.agt-badge--done { color: #22c55e; background: #22c55e1a; }
-.agt-badge--failed, .agt-badge--refused { color: #ef4444; background: #ef44441a; }
-.agt-badge--running, .agt-badge--waiting { color: #3b82f6; background: #3b82f61a; }
+.agt-badge--done { color: var(--success-color); background: #22c55e1a; }
+.agt-badge--failed, .agt-badge--refused { color: var(--error-color); background: #ef44441a; }
+.agt-badge--running, .agt-badge--waiting { color: var(--info-color); background: #3b82f61a; }
 
 .agt-decide {
   display: flex;

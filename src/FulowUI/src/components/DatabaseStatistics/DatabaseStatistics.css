@@ -31,7 +31,7 @@
   padding: 0.5rem;
   cursor: pointer;
   color: var(--text-muted);
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -56,7 +56,7 @@
 }
 
 .error-message {
-  color: #ef4444;
+  color: var(--error-color);
 }
 
 /* Summary Section */
@@ -164,27 +164,27 @@
 }
 
 .badge-success {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
-  border: 1px solid rgba(76, 175, 80, 0.3);
+  background: rgba(var(--success-color-rgb), 0.12);
+  color: var(--success-color);
+  border: 1px solid rgba(var(--success-color-rgb), 0.3);
 }
 
 .badge-error {
-  background: rgba(244, 67, 54, 0.15);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: rgba(var(--error-color-rgb), 0.15);
+  color: var(--error-color);
+  border: 1px solid rgba(var(--error-color-rgb), 0.2);
 }
 
 .badge-warning {
-  background: rgba(255, 152, 0, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background: rgba(var(--warning-color-rgb), 0.15);
+  color: var(--warning-color);
+  border: 1px solid rgba(var(--warning-color-rgb), 0.2);
 }
 
 .badge-info {
-  background: rgba(59, 130, 246, 0.12);
-  color: #3b82f6;
-  border: 1px solid rgba(33, 150, 243, 0.3);
+  background: rgba(var(--info-color-rgb), 0.12);
+  color: var(--info-color);
+  border: 1px solid rgba(var(--info-color-rgb), 0.3);
 }
 
 .badge-secondary {
@@ -230,15 +230,15 @@
 }
 
 .progress-success {
-  background: linear-gradient(90deg, #10b981 0%, #66bb6a 100%);
+  background: var(--success-color);
 }
 
 .progress-info {
-  background: linear-gradient(90deg, #3b82f6 0%, #42a5f5 100%);
+  background: var(--info-color);
 }
 
 .progress-warning {
-  background: linear-gradient(90deg, #f59e0b 0%, #f59e0b 100%);
+  background: var(--warning-color);
 }
 
 .cache-details {
@@ -319,13 +319,13 @@
 }
 
 .bloat-item.bloat-critical {
-  border-left: 3px solid #ef4444;
-  background: rgba(244, 67, 54, 0.05);
+  border-left: 3px solid var(--error-color);
+  background: rgba(var(--error-color-rgb), 0.05);
 }
 
 .bloat-item.bloat-warning {
-  border-left: 3px solid #f59e0b;
-  background: rgba(255, 152, 0, 0.05);
+  border-left: 3px solid var(--warning-color);
+  background: rgba(var(--warning-color-rgb), 0.05);
 }
 
 .bloat-header {
@@ -396,9 +396,9 @@
 }
 
 .recommendation-urgent {
-  background: rgba(239, 68, 68, 0.1);
-  border-color: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
+  background: rgba(var(--error-color-rgb), 0.1);
+  border-color: rgba(var(--error-color-rgb), 0.2);
+  color: var(--error-color);
 }
 
 /* Responsive */

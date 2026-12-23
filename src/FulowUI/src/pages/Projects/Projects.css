@@ -74,7 +74,7 @@
 
 .projects-chip.is-active {
   border-color: color-mix(in srgb, #10b981 40%, transparent);
-  color: #10b981;
+  color: var(--success-color);
 }
 
 .projects-chip.is-archived {

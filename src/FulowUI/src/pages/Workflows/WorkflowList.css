@@ -36,8 +36,9 @@
 @media (max-width: 720px) {
   .wv-page .wv-table:has(.wv-col-name), .wv-page .wv-table:has(.wv-col-name) tbody { display: block; }
   .wv-page .wv-table:has(.wv-col-name) thead { display: none; }
-  .wv-page .wv-table:has(.wv-col-name) tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
+  .wv-page .wv-table:has(.wv-col-name) tr { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
   .wv-page .wv-table:has(.wv-col-name) td { display: block; width: auto; padding: 0; border: 0; }
+  .wv-page .wv-table:has(.wv-col-name) td:first-child { position: static; }
   .wv-page .wv-table:has(.wv-col-name) td.wv-col-name { flex: 1 1 100%; max-width: 100%; }
   .wv-page .wv-table:has(.wv-col-name) td.wv-col-schedule { flex: 1; min-width: 150px; }
   .wv-page .wv-table:has(.wv-col-name) td.is-actions { margin-left: auto; }

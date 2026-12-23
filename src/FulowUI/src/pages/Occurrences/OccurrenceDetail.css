@@ -11,7 +11,7 @@
   margin-bottom: 1rem;
   padding: 0.5rem 1rem;
   border-radius: 8px;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   background-color: var(--bg-secondary);
   border: 1px solid transparent;
 }
@@ -20,7 +20,6 @@
     color: var(--accent-text);
     border-color: var(--accent-color);
     background-color: var(--bg-hover);
-    transform: translateX(-4px);
   }
 
   .back-link .back-icon {
@@ -29,7 +28,6 @@
   }
 
   .back-link:hover .back-icon {
-    transform: translateX(-2px);
   }
 
 .occurrence-detail .page-header {
@@ -64,7 +62,7 @@
   color: var(--text-muted);
   text-decoration: none;
   font-size: 1.2rem;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   flex-shrink: 0;
   cursor: pointer;
 }
@@ -73,7 +71,6 @@
     color: var(--accent-text);
     border-color: var(--accent-color);
     background-color: var(--bg-hover);
-    transform: translateX(-2px);
   }
 
 .header-actions {
@@ -93,7 +90,7 @@
   font-size: 0.95rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   text-decoration: none;
   white-space: nowrap;
   box-sizing: border-box;
@@ -106,18 +103,16 @@
 }
 
   .occurrence-detail .btn-primary:hover {
-    transform: translateY(-2px);
     box-shadow: 0 4px 12px var(--accent-glow);
   }
 
 .occurrence-detail .btn-danger {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: var(--error-color);
   color: white;
 }
 
   .occurrence-detail .btn-danger:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.25);
+    box-shadow: 0 4px 12px rgba(var(--error-color-rgb), 0.25);
   }
 
 .signalr-status {
@@ -128,20 +123,20 @@
   border-radius: 8px;
   font-size: 0.85rem;
   font-weight: 500;
-  transition: all 0.3s ease;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease;
   white-space: nowrap;
 }
 
   .signalr-status.connected {
-    background-color: rgba(16, 185, 129, 0.1);
-    color: #10b981;
-    border: 1px solid rgba(76, 175, 80, 0.3);
+    background-color: rgba(var(--success-color-rgb), 0.1);
+    color: var(--success-color);
+    border: 1px solid rgba(var(--success-color-rgb), 0.3);
   }
 
   .signalr-status.reconnecting {
-    background-color: rgba(245, 158, 11, 0.1);
-    color: #f59e0b;
-    border: 1px solid rgba(245, 158, 11, 0.2);
+    background-color: rgba(var(--warning-color-rgb), 0.1);
+    color: var(--warning-color);
+    border: 1px solid rgba(var(--warning-color-rgb), 0.2);
   }
 
   .signalr-status.disconnected {
@@ -159,11 +154,11 @@
 }
 
 .signalr-status.connected .status-dot {
-  background-color: #10b981;
+  background-color: var(--success-color);
 }
 
 .signalr-status.reconnecting .status-dot {
-  background-color: #f59e0b;
+  background-color: var(--warning-color);
 }
 
 .signalr-status.disconnected .status-dot {
@@ -219,8 +214,6 @@
 
 .info-item label {
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
@@ -243,8 +236,6 @@
   color: var(--text-muted);
   font-size: 0.8rem;
   margin-bottom: 0.5rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .info-item span {
@@ -263,26 +254,26 @@
 }
 
   .occurrence-status.success {
-    background-color: rgba(16, 185, 129, 0.14);
-    color: #10b981;
-    border: 1px solid rgba(16, 185, 129, 0.25);
+    background-color: rgba(var(--success-color-rgb), 0.14);
+    color: var(--success-color);
+    border: 1px solid rgba(var(--success-color-rgb), 0.25);
   }
 
   .occurrence-status.failed {
-    background-color: rgba(239, 68, 68, 0.14);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.25);
+    background-color: rgba(var(--error-color-rgb), 0.14);
+    color: var(--error-color);
+    border: 1px solid rgba(var(--error-color-rgb), 0.25);
   }
 
   .occurrence-status.running {
-    background-color: rgba(59, 130, 246, 0.14);
-    color: #3b82f6;
-    border: 1px solid rgba(33, 150, 243, 0.4);
+    background-color: rgba(var(--info-color-rgb), 0.14);
+    color: var(--info-color);
+    border: 1px solid rgba(var(--info-color-rgb), 0.4);
   }
 
   .occurrence-status.queued {
     background-color: rgba(255, 193, 7, 0.2);
-    color: #f59e0b;
+    color: var(--warning-color);
     border: 1px solid rgba(255, 193, 7, 0.4);
   }
 
@@ -315,7 +306,7 @@
   text-decoration: none;
   font-weight: 500;
   font-size: 0.95rem;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   margin: auto;
 }
 
@@ -337,8 +328,8 @@
 }
 
 .error-box {
-  background-color: rgba(244, 67, 54, 0.05);
-  border-left: 4px solid #ef4444;
+  background-color: rgba(var(--error-color-rgb), 0.05);
+  border-left: 4px solid var(--error-color);
   padding: 1rem;
   border-radius: 8px;
 }
@@ -350,9 +341,9 @@
     overflow-x: auto;
     font-size: 0.85rem;
     line-height: 1.5;
-    color: #ef4444;
+    color: var(--error-color);
     margin: 0.5rem 0 0 0;
-    border: 1px solid rgba(239, 68, 68, 0.2);
+    border: 1px solid rgba(var(--error-color-rgb), 0.2);
   }
 
 .result-data {
@@ -457,18 +448,18 @@
   }
 
   .log-entry.log-error {
-    border-left-color: #ef4444;
-    background-color: rgba(244, 67, 54, 0.03);
+    border-left-color: var(--error-color);
+    background-color: rgba(var(--error-color-rgb), 0.03);
   }
 
   .log-entry.log-warning {
-    border-left-color: #f59e0b;
-    background-color: rgba(255, 152, 0, 0.03);
+    border-left-color: var(--warning-color);
+    background-color: rgba(var(--warning-color-rgb), 0.03);
   }
 
   .log-entry.log-information,
   .log-entry.log-info {
-    border-left-color: #3b82f6;
+    border-left-color: var(--info-color);
   }
 
   .log-entry.log-debug {
@@ -486,12 +477,10 @@
 }
 
 .log-level {
-  font-weight: 600;
-  text-transform: uppercase;
-  font-size: 0.7rem;
+  font-weight: 500;
+  font-size: 0.75rem;
   padding: 0.3rem 0.6rem;
   border-radius: 6px;
-  letter-spacing: 0.5px;
   white-space: nowrap;
   flex-shrink: 0;
   width: 110px;
@@ -503,22 +492,22 @@
 }
 
 .level-error {
-  background-color: rgba(244, 67, 54, 0.15);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background-color: rgba(var(--error-color-rgb), 0.15);
+  color: var(--error-color);
+  border: 1px solid rgba(var(--error-color-rgb), 0.2);
 }
 
 .level-warning {
-  background-color: rgba(255, 152, 0, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background-color: rgba(var(--warning-color-rgb), 0.15);
+  color: var(--warning-color);
+  border: 1px solid rgba(var(--warning-color-rgb), 0.2);
 }
 
 .level-information,
 .level-info {
-  background-color: rgba(59, 130, 246, 0.12);
-  color: #3b82f6;
-  border: 1px solid rgba(33, 150, 243, 0.3);
+  background-color: rgba(var(--info-color-rgb), 0.12);
+  color: var(--info-color);
+  border: 1px solid rgba(var(--info-color-rgb), 0.3);
 }
 
 .level-debug {
@@ -547,7 +536,7 @@
     font-size: 0.75rem;
     user-select: none;
     padding: 0.3rem 0.6rem;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
     border-radius: 6px;
     background-color: var(--accent-glow);
     border: 1px solid rgba(var(--accent-color-rgb), 0.14);
@@ -655,7 +644,7 @@
   border-radius: 8px;
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
-  transition: all 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
   position: relative;
   padding-left: 4rem;
   z-index: 1;
@@ -858,10 +847,10 @@
   border-radius: var(--radius-lg);
 }
 
-.occ-summary--success { --occ-tone: #22c55e; }
-.occ-summary--danger  { --occ-tone: #ef4444; }
-.occ-summary--running { --occ-tone: #3b82f6; }
-.occ-summary--warning { --occ-tone: #f59e0b; }
+.occ-summary--success { --occ-tone: var(--success-color); }
+.occ-summary--danger  { --occ-tone: var(--error-color); }
+.occ-summary--running { --occ-tone: var(--info-color); }
+.occ-summary--warning { --occ-tone: var(--warning-color); }
 .occ-summary--idle    { --occ-tone: #6b7280; }
 
 .occ-summary-status {
@@ -878,7 +867,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full);
   background: var(--bg-tertiary);
-  color: #f59e0b;
+  color: var(--warning-color);
   font-size: var(--text-xs);
 }
 
@@ -899,8 +888,6 @@
 
 .occ-summary-stat label {
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
@@ -937,7 +924,7 @@
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid color-mix(in srgb, #ef4444 22%, transparent);
-  color: #ef4444;
+  color: var(--error-color);
   font-size: var(--text-sm);
 }
 
@@ -996,9 +983,9 @@
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-.occ-log-level--error       { color: #ef4444; }
-.occ-log-level--warning     { color: #f59e0b; }
-.occ-log-level--information { color: #3b82f6; }
+.occ-log-level--error       { color: var(--error-color); }
+.occ-log-level--warning     { color: var(--warning-color); }
+.occ-log-level--information { color: var(--info-color); }
 .occ-log-level--debug       { color: var(--text-muted); }
 
 .occ-log-level-count {

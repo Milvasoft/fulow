@@ -14,7 +14,7 @@ import { formatPercent } from '../../i18n/format'
 import WorkflowRunStrip, { AverageDuration } from './WorkflowRunStrip'
 import useWorkflowListStats from './useWorkflowListStats'
 import { RECENT_RUNS, listHasRuns, nextRun, nextRunFromList, summaryFromList } from './workflowListStats'
-import { newestRun, rateTone, successOf, workflowState } from './workflowView'
+import { newestRun, rateTone, runRowTone, successOf, workflowState } from './workflowView'
 import { RelativeTime, RunStatusBadge } from './WorkflowViewParts'
 import './WorkflowList.css'
 import './WorkflowView.css'
@@ -458,7 +458,7 @@ function WorkflowList() {
                   return (
                     <tr
                       key={workflow.id}
-                      className={'is-clickable' + (workflow.isActive ? '' : ' is-idle')}
+                      className={`is-clickable ${runRowTone(newestRun(summary))}${workflow.isActive ? '' : ' is-idle'}`}
                       onClick={() => navigate(`/workflows/${workflow.id}`)}
                     >
                       <td className="wv-col-name">

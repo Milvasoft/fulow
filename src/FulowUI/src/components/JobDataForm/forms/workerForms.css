@@ -15,7 +15,7 @@
 /* Shared: placeholders matched with values */
 .wkf-ph { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px dashed var(--border-color); border-radius: 10px; background: var(--surface-2, var(--bg-secondary)); }
 .wkf-ph-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
-.wkf-ph-label { display: inline-flex; align-items: center; gap: 4px; font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.wkf-ph-label { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
 .wkf-ph-row.is-warning .wkf-ph-label { color: var(--warning-color); }
 .wkf-ph-chips { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .wkf-ph-chip { display: inline-flex; align-items: center; gap: 3px; max-width: 100%; padding: 2px 8px; border: 1px solid var(--border-color); border-radius: 999px; background: var(--surface-1, var(--bg-card)); color: var(--text-primary); font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace); font-size: .74rem; overflow-wrap: anywhere; }
@@ -56,7 +56,7 @@
 .cmdf-move:hover:not(:disabled) { color: var(--accent-color); }
 
 .cmdf-preview { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-3, var(--bg-tertiary)); }
-.cmdf-preview-label { font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted); }
+.cmdf-preview-label { font-size: 0.75rem; font-weight: 500; color: var(--text-muted); }
 .cmdf-preview code { font-family: var(--font-mono, ui-monospace, monospace); font-size: .78rem; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cmdf-preview code::before { content: "$ "; color: var(--text-muted); }
 

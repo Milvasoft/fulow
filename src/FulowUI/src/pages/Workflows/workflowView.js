@@ -7,6 +7,11 @@ import { parseApiInstant } from '../../utils/dateUtils'
 /** Run statuses (WorkflowStatus) by the tone their badge and bar are drawn in. */
 export const RUN_TONE = { 0: 'idle', 1: 'run', 2: 'good', 3: 'bad', 4: 'idle', 5: 'warn' }
 
+/** The mark at the start of a run's row (table.css), by the tone of its status. */
+const ROW_TONE = { idle: 'tone-idle', run: 'tone-active', good: 'tone-success', bad: 'tone-danger', warn: 'tone-warning' }
+
+export const runRowTone = (run) => (run ? ROW_TONE[RUN_TONE[run.status] ?? 'idle'] : 'tone-idle')
+
 /** Step colours of the run page (stepStatusColors and "waiting") by tone. */
 export const STEP_TONE = { pending: 'idle', running: 'run', completed: 'good', failed: 'bad', skipped: 'idle', cancelled: 'idle', delayed: 'warn', waiting: 'warn' }
 

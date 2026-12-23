@@ -27,8 +27,8 @@
  * 1. The card is the surface. Toolbar, table and footer live inside one border with
  *    dividers between them - no floating boxes stacked with guessed margins.
  *
- * 2. Status is an icon and a word in its colour, in a column near the start of the row.
- *    A run that went as it should is drawn quietly, so the ones that did not stand out.
+ * 2. Status is carried by a coloured mark at the start of the row, not only by a word.
+ *    Finding the failures in a screenful becomes peripheral vision rather than reading.
  */
 
 /* ── Card ────────────────────────────────────────────────────────────────── */
@@ -352,6 +352,40 @@ a.mv-table-primary:hover {
 .mv-table tbody tr:hover td {
   background-color: var(--bg-hover);
 }
+
+/*
+ * The status mark: a rounded bar at the start of the row, held off the lines above and below
+ * so a column of them reads as separate marks. What went as it should is drawn softly, what
+ * did not in full colour. It fills the height of the row that is pointed at.
+ */
+tr[class*='tone-'] > td:first-child {
+  position: relative;
+}
+
+tr[class*='tone-'] > td:first-child::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 4px;
+  margin: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--row-mark, transparent);
+  transition: top var(--transition-fast), bottom var(--transition-fast);
+}
+
+tr[class*='tone-']:hover > td:first-child::before {
+  top: 0;
+  bottom: 1px;
+}
+
+tr.tone-success { --row-mark: var(--run-good); }
+tr.tone-danger { --row-mark: var(--error-color); }
+tr.tone-warning { --row-mark: var(--warning-color); }
+tr.tone-active { --row-mark: var(--accent-color); }
+tr.tone-info { --row-mark: var(--info-color); }
+tr.tone-idle { --row-mark: var(--run-idle); }
 
 /* A row that just streamed in: comes in dim with a faint accent tint, then settles to normal
    right away, so the eye catches that it is new. */
@@ -762,6 +796,7 @@ a.mv-table-primary:hover {
   }
 
   .mv-table.is-stacked tbody tr {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -808,6 +843,11 @@ a.mv-table-primary:hover {
     margin-right: 6px;
     color: var(--text-muted);
     font-size: 0.8125rem;
+  }
+
+  /* The mark runs along the whole block, not along its first cell. */
+  .mv-table.is-stacked tbody tr[class*='tone-'] > td:first-child {
+    position: static;
   }
 
   .mv-table.is-stacked .mv-col-open {

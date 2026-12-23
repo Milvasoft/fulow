@@ -58,8 +58,6 @@
   font-weight: 500;
   color: var(--text-muted);
   font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   margin-bottom: 0.5rem;
 }
 
@@ -110,7 +108,7 @@
 /* Auto-Disabled Status Badge */
 .job-status-badge.auto-disabled {
   background-color: rgba(255, 193, 7, 0.2);
-  color: #f59e0b;
+  color: var(--warning-color);
   border: 2px solid rgba(255, 193, 7, 0.4);
 }
 
@@ -126,9 +124,9 @@
 }
 
 .auto-disable-card .info-value.badge.enabled {
-  background-color: rgba(16, 185, 129, 0.14);
-  color: #10b981;
-  border: 1px solid rgba(16, 185, 129, 0.25);
+  background-color: rgba(var(--success-color-rgb), 0.14);
+  color: var(--success-color);
+  border: 1px solid rgba(var(--success-color-rgb), 0.25);
 }
 
 .auto-disable-card .info-value.badge.disabled {
@@ -138,12 +136,12 @@
 }
 
 .auto-disable-card .info-value.warning {
-  color: #f59e0b;
+  color: var(--warning-color);
   font-weight: 600;
 }
 
 .auto-disable-card .info-value.danger {
-  color: #ef4444;
+  color: var(--error-color);
   font-weight: 600;
 }
 
@@ -187,7 +185,7 @@
   color: var(--text-muted);
   text-decoration: none;
   font-size: 1.2rem;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   flex-shrink: 0;
   cursor: pointer;
   margin-top: 0px !important;
@@ -197,7 +195,6 @@
   color: var(--accent-text);
   border-color: var(--accent-color);
   background-color: var(--bg-hover);
-  transform: translateX(-2px);
 }
 
 .title-content {
@@ -226,9 +223,9 @@
 }
 
 .job-status-badge.active {
-  background-color: rgba(16, 185, 129, 0.14);
-  color: #10b981;
-  border: 2px solid rgba(16, 185, 129, 0.25);
+  background-color: rgba(var(--success-color-rgb), 0.14);
+  color: var(--success-color);
+  border: 2px solid rgba(var(--success-color-rgb), 0.25);
 }
 
 .job-status-badge.inactive {
@@ -267,13 +264,12 @@
   font-size: 0.85rem;
   font-weight: 500;
   text-decoration: none;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .tag-badge:hover {
   background-color: var(--accent-glow);
   border-color: var(--accent-color);
-  transform: translateY(-1px);
 }
 
 /* Content Grid */
@@ -360,8 +356,6 @@
   font-size: 0.85rem;
   color: var(--text-muted);
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   text-align: left;
 }
 
@@ -421,8 +415,6 @@
   font-size: 0.85rem;
   color: var(--text-muted);
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 .job-detail .stat-value {
@@ -432,15 +424,15 @@
 }
 
 .job-detail .stat-value.success {
-  color: #10b981;
+  color: var(--success-color);
 }
 
 .job-detail .stat-value.warning {
-  color: #f59e0b;
+  color: var(--warning-color);
 }
 
 .job-detail .stat-value.danger {
-  color: #ef4444;
+  color: var(--error-color);
 }
 
 /* Occurrences Card */
@@ -465,12 +457,11 @@
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .status-chip:hover {
   border-color: var(--accent-color);
-  transform: translateY(-1px);
 }
 
 .status-chip.active {
@@ -486,27 +477,27 @@
 }
 
 .status-chip.running.active {
-  background-color: rgba(59, 130, 246, 0.14);
-  border-color: #3b82f6;
-  color: #3b82f6;
+  background-color: rgba(var(--info-color-rgb), 0.14);
+  border-color: var(--info-color);
+  color: var(--info-color);
 }
 
 .status-chip.success.active {
-  background-color: rgba(16, 185, 129, 0.14);
-  border-color: #10b981;
-  color: #10b981;
+  background-color: rgba(var(--success-color-rgb), 0.14);
+  border-color: var(--success-color);
+  color: var(--success-color);
 }
 
 .status-chip.failed.active {
-  background-color: rgba(239, 68, 68, 0.14);
-  border-color: #ef4444;
-  color: #ef4444;
+  background-color: rgba(var(--error-color-rgb), 0.14);
+  border-color: var(--error-color);
+  color: var(--error-color);
 }
 
 .status-chip.cancelled.active {
-  background-color: rgba(245, 158, 11, 0.14);
-  border-color: #f59e0b;
-  color: #f59e0b;
+  background-color: rgba(var(--warning-color-rgb), 0.14);
+  border-color: var(--warning-color);
+  color: var(--warning-color);
 }
 
 .status-chip.skipped.active {
@@ -536,11 +527,11 @@
 }
 
 .signalr-indicator.connected .indicator-dot {
-  background-color: #10b981;
+  background-color: var(--success-color);
 }
 
 .signalr-indicator.disconnected .indicator-dot {
-  background-color: #ef4444;
+  background-color: var(--error-color);
 }
 
 @keyframes pulse {
@@ -561,7 +552,6 @@
 }
 
 .trigger-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
   box-shadow: 0 4px 12px var(--accent-glow);
 }
 
@@ -582,22 +572,20 @@
 .edit-btn:hover {
   background-color: var(--bg-hover);
   border-color: var(--accent-color);
-  transform: translateY(-2px);
 }
 
 .delete-btn {
-  background-color: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background-color: rgba(var(--error-color-rgb), 0.1);
+  color: var(--error-color);
+  border: 1px solid rgba(var(--error-color-rgb), 0.2);
   min-height: 40px;
   min-width: 150px;
 }
 
 .delete-btn:hover {
-  background-color: rgba(239, 68, 68, 0.14);
-  border-color: #ef4444;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+  background-color: rgba(var(--error-color-rgb), 0.14);
+  border-color: var(--error-color);
+  box-shadow: 0 4px 12px rgba(var(--error-color-rgb), 0.2);
 }
 
 .btn-icon {
@@ -624,9 +612,9 @@
 }
 
 .job-detail .schedule-type-badge.one-time {
-  background-color: rgba(255, 152, 0, 0.15);
-  color: #f59e0b;
-  border: 1px solid rgba(245, 158, 11, 0.2);
+  background-color: rgba(var(--warning-color-rgb), 0.15);
+  color: var(--warning-color);
+  border: 1px solid rgba(var(--warning-color-rgb), 0.2);
 }
 
 /* Version Badge */
@@ -657,7 +645,7 @@
   font-size: 0.8125rem;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .job-detail .version-history-btn:hover {
@@ -1093,8 +1081,6 @@
 
 .jd-summary-metric label {
   font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--text-muted);
 }
 
@@ -1119,9 +1105,9 @@
   color: var(--text-muted);
 }
 
-.jd-summary-metric--good .jd-summary-value { color: #22c55e; }
-.jd-summary-metric--warn .jd-summary-value { color: #f59e0b; }
-.jd-summary-metric--bad  .jd-summary-value { color: #ef4444; }
+.jd-summary-metric--good .jd-summary-value { color: var(--success-color); }
+.jd-summary-metric--warn .jd-summary-value { color: var(--warning-color); }
+.jd-summary-metric--bad  .jd-summary-value { color: var(--error-color); }
 
 /* Secondary detail inside an info value, e.g. a zone offset. */
 .info-value .info-muted {

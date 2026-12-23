@@ -34,5 +34,5 @@
 
 .unserved-worker-banner > :first-child {
   flex-shrink: 0;
-  color: #d97706;
+  color: var(--warning-color);
 }

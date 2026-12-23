@@ -24,7 +24,6 @@
 }
 
 .failed-job-list .stat-card:hover {
-  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
@@ -136,7 +135,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -276,7 +275,7 @@
   color: var(--text-secondary);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   font-size: 0.875rem;
   font-weight: 500;
   display: inline-flex;
@@ -393,7 +392,7 @@
 }
 
 .error {
-  color: #ef4444;
+  color: var(--error-color);
 }
 
 .failure-type-badge {

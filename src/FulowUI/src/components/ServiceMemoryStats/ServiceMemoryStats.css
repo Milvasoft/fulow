@@ -25,7 +25,7 @@
   border-radius: 6px;
   font-size: 0.8rem;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .service-memory-stats .refresh-btn-small:hover {
@@ -48,22 +48,21 @@
   background-color: var(--surface-2);
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .memory-stat-box:hover {
   border-color: var(--accent-color);
-  transform: translateY(-2px);
 }
 
 .memory-stat-box.warning {
-  border-color: rgba(255, 152, 0, 0.5);
-  background: rgba(255, 152, 0, 0.05);
+  border-color: rgba(var(--warning-color-rgb), 0.5);
+  background: rgba(var(--warning-color-rgb), 0.05);
 }
 
 .memory-stat-box.error {
-  border-color: rgba(244, 67, 54, 0.5);
-  background: rgba(244, 67, 54, 0.05);
+  border-color: rgba(var(--error-color-rgb), 0.5);
+  background: rgba(var(--error-color-rgb), 0.05);
 }
 
 .memory-stat-value {
@@ -75,18 +74,16 @@
 }
 
 .memory-stat-value.primary { color: var(--accent-text); }
-.memory-stat-value.success { color: #10b981; }
-.memory-stat-value.warning { color: #f59e0b; }
-.memory-stat-value.error { color: #ef4444; }
-.memory-stat-value.info { color: #3b82f6; }
+.memory-stat-value.success { color: var(--success-color); }
+.memory-stat-value.warning { color: var(--warning-color); }
+.memory-stat-value.error { color: var(--error-color); }
+.memory-stat-value.info { color: var(--info-color); }
 .memory-stat-value.secondary { color: var(--text-muted); }
 
 .memory-stat-label {
   display: block;
   font-size: 0.75rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
 }
 
 /* Section Title */
@@ -121,18 +118,17 @@ gap: 0.5rem;
   border: 1px solid var(--border-color);
   border-radius: 10px;
   overflow: hidden;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
 
 .service-card:hover {
   border-color: var(--accent-color);
-  transform: translateY(-2px);
   box-shadow: var(--shadow-md);
 }
 
 .service-card.has-leak {
-  border-color: rgba(244, 67, 54, 0.5);
-  background: linear-gradient(135deg, var(--surface-2) 0%, rgba(244, 67, 54, 0.05) 100%);
+  border-color: rgba(var(--error-color-rgb), 0.5);
+  background: linear-gradient(135deg, var(--surface-2) 0%, rgba(var(--error-color-rgb), 0.05) 100%);
 }
 
 .service-card-header {
@@ -171,8 +167,8 @@ gap: 0.5rem;
 }
 
 .status-dot.running {
-  background-color: #10b981;
-  box-shadow: 0 0 8px rgba(76, 175, 80, 0.5);
+  background-color: var(--success-color);
+  box-shadow: 0 0 8px rgba(var(--success-color-rgb), 0.5);
 }
 
 .status-dot.stopped {
@@ -209,10 +205,8 @@ gap: 0.5rem;
 }
 
 .service-stat-item .stat-label {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   margin-bottom: 0.25rem;
 }
 
@@ -223,11 +217,11 @@ gap: 0.5rem;
 }
 
 .service-stat-item .stat-value.growth-positive {
-  color: #ef4444;
+  color: var(--error-color);
 }
 
 .service-stat-item .stat-value.growth-negative {
-  color: #10b981;
+  color: var(--success-color);
 }
 
 .service-stat-item .stat-value.growth-neutral {
@@ -261,15 +255,15 @@ gap: 0.5rem;
   height: 100%;
   border-radius: 4px;
   transition: width 0.5s ease;
-  background: linear-gradient(90deg, #10b981 0%, #8bc34a 100%);
+  background: var(--success-color);
 }
 
 .memory-bar-fill.warning {
-  background: linear-gradient(90deg, #f59e0b 0%, #f59e0b 100%);
+  background: var(--warning-color);
 }
 
 .memory-bar-fill.error {
-  background: linear-gradient(90deg, #ef4444 0%, #e91e63 100%);
+  background: var(--error-color);
 }
 
 /* GC Stats */
@@ -282,10 +276,8 @@ gap: 0.5rem;
 }
 
 .gc-stats-title {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   margin-bottom: 0.5rem;
 }
 
@@ -309,9 +301,8 @@ gap: 0.5rem;
 }
 
 .gc-stat-label {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--text-muted);
-  text-transform: uppercase;
 }
 
 /* Leak Warning */
@@ -321,10 +312,10 @@ gap: 0.5rem;
   gap: 0.5rem;
   margin-top: 0.75rem;
   padding: 0.5rem 0.75rem;
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: rgba(var(--error-color-rgb), 0.1);
+  border: 1px solid rgba(var(--error-color-rgb), 0.2);
   border-radius: 6px;
-  color: #ef4444;
+  color: var(--error-color);
   font-size: 0.8rem;
   font-weight: 500;
 }

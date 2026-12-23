@@ -11,4 +11,4 @@
 .wt-needs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .wt-needs li { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); font-size: .72rem; color: var(--text-secondary); }
 .wt-empty { color: var(--text-secondary); }
-.wt-error { padding: 10px 14px; border: 1px solid rgba(239, 68, 68, .35); border-radius: var(--radius-md); color: var(--error-color); }
+.wt-error { padding: 10px 14px; border: 1px solid rgba(var(--error-color-rgb), .35); border-radius: var(--radius-md); color: var(--error-color); }

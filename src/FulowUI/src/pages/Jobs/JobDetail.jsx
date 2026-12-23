@@ -752,20 +752,10 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
             {job.totalExecutions > 0 && <span className="jv-n">{formatNumber(job.totalExecutions)}</span>}
           </button>
         </div>
-        <div className="jv-tabbar mv-refresh-slot">
+        <div className="jv-tabbar">
           <span className={`jv-live ${signalRConnected ? 'is-on' : ''}`}>
             <span className="jv-dot" />{signalRConnected ? t('detail.live') : t('detail.reconnecting')}
           </span>
-          <AutoRefreshIndicator
-            enabled={autoRefreshEnabled}
-            onToggle={() => {
-              const newValue = !autoRefreshEnabled
-              setAutoRefreshEnabled(newValue)
-              localStorage.setItem('jobDetail_autoRefresh', newValue.toString())
-            }}
-            lastRefreshTime={lastRefreshTime}
-            intervalSeconds={10}
-          />
         </div>
       </div>
 
@@ -795,7 +785,7 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
                       const st = statusOf(run.status)
                       const ms = occurrenceDurationMs(run)
                       return (
-                        <tr key={run.id} className="mv-table-row is-clickable" onClick={() => navigate(`/occurrences/${run.id}`)}>
+                        <tr key={run.id} className={`mv-table-row is-clickable tone-${st.tone}`} onClick={() => navigate(`/occurrences/${run.id}`)}>
                           <td><StatusCell status={st} /></td>
                           <td className="is-lead"><Link to={`/occurrences/${run.id}`} className="mv-table-primary" onClick={(e) => e.stopPropagation()}>{formatDate(run.startTime || run.createdAt)}</Link></td>
                           <td>{ms != null ? formatDurationMs(ms) : '—'}</td>
@@ -936,6 +926,18 @@ const { modalProps: deleteModalProps, showConfirm, showSuccess, showError } = us
           />
         </div>
       )}
+
+      {/* Auto-refresh, always in the same corner. */}
+      <AutoRefreshIndicator
+        enabled={autoRefreshEnabled}
+        onToggle={() => {
+          const newValue = !autoRefreshEnabled
+          setAutoRefreshEnabled(newValue)
+          localStorage.setItem('jobDetail_autoRefresh', newValue.toString())
+        }}
+        lastRefreshTime={lastRefreshTime}
+        intervalSeconds={10}
+      />
     </div>
   )
 }

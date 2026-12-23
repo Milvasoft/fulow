@@ -31,7 +31,7 @@ import VersionHistory from './VersionHistory'
 import WorkflowRunStrip, { AverageDuration } from './WorkflowRunStrip'
 import useWorkflowListStats from './useWorkflowListStats'
 import { nextRun } from './workflowListStats'
-import { jobsOfSteps, newestRun, parseVersions, rateTone, slowestStep, successOf } from './workflowView'
+import { jobsOfSteps, newestRun, parseVersions, rateTone, runRowTone, slowestStep, successOf } from './workflowView'
 import { RelativeTime, RunStatusBadge, StatTile } from './WorkflowViewParts'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { reportToTour } from '../../utils/tour'
@@ -317,7 +317,7 @@ function WorkflowDetail() {
     // do here could not be done with the keyboard; the View link at the end stays for that reason.
     <tr
       key={run.id}
-      className="is-clickable"
+      className={`is-clickable ${runRowTone(run)}`}
       onClick={() => openRun(run)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {

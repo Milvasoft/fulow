@@ -66,7 +66,6 @@
 .wk-card:hover,
 .wv-wfcard:hover,
 .ds-card-hover:hover {
-  transform: translateY(-2px);
 }
 
 /* Buttons give a little when pressed. */

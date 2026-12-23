@@ -359,11 +359,11 @@
 }
 
 .as-diff .is-removed {
-  background: rgba(239, 68, 68, 0.16);
+  background: rgba(var(--error-color-rgb), 0.16);
 }
 
 .as-diff .is-added {
-  background: rgba(34, 197, 94, 0.16);
+  background: rgba(var(--success-color-rgb), 0.16);
 }
 
 .as-confirm summary {
@@ -593,7 +593,6 @@
 }
 
 .as-send:hover:not(:disabled) {
-  transform: translateY(-1px);
 }
 
 .as-send:disabled {

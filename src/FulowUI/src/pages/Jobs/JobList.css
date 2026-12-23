@@ -98,8 +98,6 @@
   font-weight: 500;
   color: var(--text-muted);
   font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
   margin-bottom: 0.5rem;
 }
 
@@ -198,7 +196,7 @@
 }
 
 .clear-search-btn:hover {
-  color: #ef4444;
+  color: var(--error-color);
 }
 
 /* Tag filtresi artık filtre şeridinin içinde bir çip olarak duruyor; ayrı bir
@@ -231,10 +229,8 @@
 }
 
 .job-filter label {
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 0.75rem;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -356,8 +352,8 @@
 }
 
 .clear-filter-btn:hover {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.1);
+  color: var(--error-color);
+  background: rgba(var(--error-color-rgb), 0.1);
 }
 
 .create-job-btn {

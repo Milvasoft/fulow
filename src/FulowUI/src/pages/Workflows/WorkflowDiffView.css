@@ -10,10 +10,8 @@
 .wfdiff h4 {
   margin: 0 0 0.4rem;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .wfdiff-empty {
@@ -37,14 +35,13 @@
 .wfdiff-change {
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
-.wfdiff-change.is-added { background: rgba(34, 197, 94, 0.16); color: var(--success-color, #16a34a); }
-.wfdiff-change.is-removed { background: rgba(239, 68, 68, 0.16); color: var(--error-color, #dc2626); }
-.wfdiff-change.is-changed { background: rgba(245, 158, 11, 0.16); color: var(--warning-color, #d97706); }
+.wfdiff-change.is-added { background: rgba(var(--success-color-rgb), 0.16); color: var(--success-color, #16a34a); }
+.wfdiff-change.is-removed { background: rgba(var(--error-color-rgb), 0.16); color: var(--error-color, #dc2626); }
+.wfdiff-change.is-changed { background: rgba(var(--warning-color-rgb), 0.16); color: var(--warning-color, #d97706); }
 
 .wfdiff-fields {
   display: flex;

@@ -78,6 +78,9 @@
 }
 
 /* ---------- Workers, 2026-12 layout (wk-) ---------- */
+.wk-live { display: inline-flex; align-items: center; gap: 6px; color: var(--text-muted); }
+.wk-live.is-on { color: var(--success-color); }
+
 .wk-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; flex: none; }
 .wk-muted { color: var(--text-secondary); }
 .wk-small { font-size: .8125rem; }

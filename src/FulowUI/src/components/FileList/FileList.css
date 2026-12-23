@@ -2,7 +2,7 @@
 .mfl-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border-color); }
 .mfl-head h3 { display: flex; align-items: center; gap: 7px; margin: 0; font-size: .85rem; font-weight: 600; }
 .mfl-count { margin-left: 4px; padding: 0 7px; border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); font-size: .72rem; font-weight: 500; line-height: 1.6; }
-.mfl-error { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: #ef4444; font-size: .8rem; }
+.mfl-error { display: flex; align-items: center; gap: 8px; padding: 14px 16px; color: var(--error-color); font-size: .8rem; }
 .mfl-scroll { overflow-x: auto; }
 .mfl-table { width: 100%; border-collapse: collapse; font-size: .8rem; }
 .mfl-table th { padding: 8px 16px; text-align: left; font-weight: 500; color: var(--text-secondary); white-space: nowrap; border-bottom: 1px solid var(--border-color); }
@@ -15,7 +15,7 @@
 .mfl-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 2px; padding: 0; border: 1px solid transparent; border-radius: var(--radius-sm, 6px); background: transparent; color: var(--text-secondary); cursor: pointer; }
 .mfl-btn:hover { border-color: var(--border-color); background: var(--surface-2); color: var(--text-primary); }
 .mfl-btn:focus-visible { outline: 2px solid var(--accent-color); outline-offset: 1px; }
-.mfl-btn.is-danger:hover { color: #ef4444; }
+.mfl-btn.is-danger:hover { color: var(--error-color); }
 
 /* File picker of a job data field */
 .mfp { display: flex; flex-direction: column; gap: 6px; }
@@ -24,7 +24,7 @@
 .mfp-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mfp-ref { font-family: var(--font-mono, ui-monospace, monospace); font-size: .72rem; color: var(--text-secondary); overflow-wrap: anywhere; }
 .mfp-note { font-size: .72rem; color: var(--text-secondary); }
-.mfp-error { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: #ef4444; }
+.mfp-error { display: flex; align-items: center; gap: 6px; font-size: .75rem; color: var(--error-color); }
 .mfp-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .mfp-progress { height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
 .mfp-progress > span { display: block; height: 100%; background: var(--accent-color); transition: width .2s; }

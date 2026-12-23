@@ -17,7 +17,7 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   text-decoration: none;
   white-space: nowrap;
   border: none;
@@ -39,13 +39,13 @@
 }
 
 .wfd-btn-danger {
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  background: var(--error-color);
   color: white;
 }
 
 .wfd-btn-danger:hover:not(:disabled) {
   opacity: 0.9;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+  box-shadow: 0 0 0 3px rgba(var(--error-color-rgb), 0.25);
 }
 
 .wfd-btn-secondary {
@@ -94,11 +94,11 @@
 /* Scoped with the badge above them. `.status-running` and friends are names any page
    could reasonably use, and every stylesheet here loads globally. */
 .workflow-detail-page .status-pending { background: var(--bg-secondary); color: var(--text-secondary); }
-.workflow-detail-page .status-running { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
-.workflow-detail-page .status-completed { background: rgba(16, 185, 129, 0.15); color: #10b981; }
-.workflow-detail-page .status-failed { background: rgba(239, 68, 68, 0.15); color: #ef4444; }
+.workflow-detail-page .status-running { background: rgba(var(--info-color-rgb), 0.15); color: var(--info-color); }
+.workflow-detail-page .status-completed { background: rgba(var(--success-color-rgb), 0.15); color: var(--success-color); }
+.workflow-detail-page .status-failed { background: rgba(var(--error-color-rgb), 0.15); color: var(--error-color); }
 .workflow-detail-page .status-cancelled { background: rgba(124, 58, 237, 0.15); color: #7c3aed; }
-.workflow-detail-page .status-partial { background: rgba(16, 185, 129, 0.15); color: #10b981; }
+.workflow-detail-page .status-partial { background: rgba(var(--success-color-rgb), 0.15); color: var(--success-color); }
 
 /* Pagination */
 .pagination {
@@ -149,7 +149,7 @@
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
-  transition: all 0.2s;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, opacity 0.2s;
   box-shadow: var(--card-shadow);
 }
 
@@ -165,7 +165,7 @@
   color: var(--error-color);
   border-color: rgba(var(--error-color-rgb), 0.4);
   padding: 1rem;
-  background-color: rgba(220, 38, 38, 0.05);
+  background-color: rgba(var(--error-color-rgb), 0.05);
 }
 
 .error-details {
@@ -385,7 +385,7 @@
   border: 1px solid var(--border-color);
   border-radius: 6px;
   padding: 0.75rem;
-  transition: all 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s;
 }
 
 .version-step:hover {
@@ -620,12 +620,12 @@
 }
 
 .wft-error {
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(var(--error-color-rgb), 0.12);
   color: var(--error-color, #dc2626);
 }
 
 .wft-warning {
-  background: rgba(245, 158, 11, 0.12);
+  background: rgba(var(--warning-color-rgb), 0.12);
   color: var(--text-primary);
 }
 
@@ -709,12 +709,12 @@
 }
 
 .wft-state.tone-active {
-  background: rgba(34, 197, 94, 0.14);
+  background: rgba(var(--success-color-rgb), 0.14);
   color: var(--success-color, #16a34a);
 }
 
 .wft-state.tone-error {
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(var(--error-color-rgb), 0.12);
   color: var(--error-color, #dc2626);
 }
 
@@ -800,7 +800,7 @@
   padding: 0.5rem 0.65rem;
   border-radius: 6px;
   font-size: 0.85rem;
-  background: rgba(34, 197, 94, 0.12);
+  background: rgba(var(--success-color-rgb), 0.12);
   color: var(--success-color, #16a34a);
 }
 

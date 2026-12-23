@@ -95,9 +95,7 @@
   margin: 0 0 0.35rem;
   color: var(--text-secondary);
   font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 .ad-palette-item {
@@ -155,9 +153,7 @@
 
 .ad-cell-type {
   flex: 1;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-weight: 500;
 }
 
 .ad-cell-size {
@@ -670,9 +666,7 @@
 }
 
 .ad-toolbar-type {
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-weight: 500;
 }
 
 .ad-toolbar .ad-icon-btn {

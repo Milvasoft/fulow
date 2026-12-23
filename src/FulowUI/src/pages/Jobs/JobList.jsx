@@ -131,7 +131,7 @@ function JobList() {
   const [lastRefreshTime, setLastRefreshTime] = useState(null)
   const [viewMode, setViewMode] = useState(() => {
     const savedViewMode = localStorage.getItem('jobListViewMode')
-    return savedViewMode || 'table'
+    return savedViewMode || 'list'
   })
 
   // Card view infinite scroll state
@@ -656,16 +656,6 @@ function JobList() {
         title={t('list.title')}
         meta={<span>{t('list.total', { count: totalCount })}</span>}
         actions={<>
-          <AutoRefreshIndicator
-            enabled={autoRefreshEnabled}
-            onToggle={() => {
-              const newValue = !autoRefreshEnabled
-              setAutoRefreshEnabled(newValue)
-              localStorage.setItem('jobList_autoRefresh', newValue.toString())
-            }}
-            lastRefreshTime={lastRefreshTime}
-            intervalSeconds={30}
-          />
           <ImportButton />
           <Link to="/jobs/new" className="dtl-btn dtl-btn--primary" data-tour="jobs.new">
             <Icon name="add" size={18} />
@@ -1048,7 +1038,7 @@ function JobList() {
                   {jobs.map((job) => (
                     <tr
                       key={job.id}
-                      className={'mv-table-row is-clickable' + (job.isActive && !job.completedAt ? '' : ' is-idle')}
+                      className={'mv-table-row is-clickable' + (job.isActive && !job.completedAt ? '' : ' is-idle tone-idle')}
                       onClick={() => navigate(`/jobs/${job.id}`)}
                     >
                       <td className="mv-col-check job-select-cell" onClick={(e) => e.stopPropagation()}>
@@ -1140,6 +1130,18 @@ function JobList() {
         </>
       )}
 
+
+      {/* Auto-refresh, always in the same corner. */}
+      <AutoRefreshIndicator
+        enabled={autoRefreshEnabled}
+        onToggle={() => {
+          const newValue = !autoRefreshEnabled
+          setAutoRefreshEnabled(newValue)
+          localStorage.setItem('jobList_autoRefresh', newValue.toString())
+        }}
+        lastRefreshTime={lastRefreshTime}
+        intervalSeconds={30}
+      />
     </div>
   )
 }

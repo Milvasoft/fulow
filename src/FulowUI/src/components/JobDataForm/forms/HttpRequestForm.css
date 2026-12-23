@@ -81,7 +81,7 @@
 
 /* Headers the worker adds */
 .http-auto { border: 1px solid var(--border-color); border-radius: 10px; background: var(--surface-2, var(--bg-secondary)); }
-.http-auto-title { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.http-auto-title { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); font-size: 0.75rem; font-weight: 500; }
 .http-auto-title .icon { color: var(--accent-color); }
 .http-auto-rows { display: flex; flex-direction: column; }
 .http-auto-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: 10px; align-items: center; padding: 6px 12px; font-family: var(--font-mono, ui-monospace, monospace); font-size: .76rem; }

@@ -27,8 +27,8 @@
 .fo-idlink > .icon { opacity: .7; }
 
 /* Resolution card */
-.fo-resolution.is-resolved { border-color: rgba(34,197,94,.3); }
-.fo-resolution.is-resolved .ov-card-h { background: rgba(34,197,94,.05); border-bottom-color: rgba(34,197,94,.2); }
+.fo-resolution.is-resolved { border-color: rgba(var(--success-color-rgb),.3); }
+.fo-resolution.is-resolved .ov-card-h { background: rgba(var(--success-color-rgb),.05); border-bottom-color: rgba(var(--success-color-rgb),.2); }
 .fo-resolution.is-resolved .ov-card-h h3 { color: var(--ov-good); }
 .fo-resolution.is-open .ov-card-h h3 { color: var(--ov-warn); }
 .fo-open { display: grid; gap: 12px; justify-items: start; }
