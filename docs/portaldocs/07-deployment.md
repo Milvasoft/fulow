@@ -169,7 +169,7 @@ services:
       retries: 5
 
   fulow-api:
-    image: milvasoft/fulow-api:2.16.0
+    image: milvasoft/fulow-api:2.17.0
     container_name: fulow-api
     restart: always
     ports:
@@ -296,7 +296,7 @@ spec:
     spec:
       containers:
         - name: api
-          image: milvasoft/fulow-api:2.16.0
+          image: milvasoft/fulow-api:2.17.0
           ports:
             - containerPort: 5000
           env:
