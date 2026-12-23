@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupTemplates, workflowOf } from './workflowTemplates'
+import { groupTemplates, workflowOf } from './templateGallery'
 
 const template = (id, category, extra = {}) => ({ id, category, name: id, description: '', needs: [], ...extra })
 

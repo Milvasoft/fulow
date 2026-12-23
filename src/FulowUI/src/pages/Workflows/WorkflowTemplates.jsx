@@ -11,7 +11,7 @@ import { ListHeader, ListSearch, ListToolbar } from '../../components/ListPage'
 import { SkeletonGrid } from '../../components/Skeleton'
 import { getApiErrorMessage } from '../../utils/errorUtils'
 import { reportToTour } from '../../utils/tour'
-import { groupTemplates, workflowOf } from './workflowTemplates'
+import { groupTemplates, workflowOf } from './templateGallery'
 import './WorkflowTemplates.css'
 
 /** What the project has to fill a template with. Somebody who may not read a list gets the template's own values. */
