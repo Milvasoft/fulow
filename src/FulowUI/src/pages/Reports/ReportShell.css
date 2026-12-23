@@ -1,6 +1,8 @@
 /* Report pages: the shared frame (ReportShell) and building blocks (ReportKit). Prefix rp-. */
 
 .rp { display: flex; flex-direction: column; gap: 16px; text-align: left; }
+/* The gap above already parts the header from the figures. */
+.rp > .dh { margin-bottom: 0; }
 .rp-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; animation: rp-in var(--motion-base, 220ms) var(--ease-out-soft, ease-out) backwards; }
 
 @keyframes rp-in {
