@@ -8,6 +8,7 @@ import ViewToggle from '../../components/ViewToggle'
 import CronDisplay from '../../components/CronDisplay'
 import Modal from '../../components/Modal'
 import Icon from '../../components/Icon'
+import KindTile from '../../components/KindTile'
 import Pagination from '../../components/Pagination'
 import { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
@@ -872,18 +873,30 @@ function JobList() {
                     onClick={() => navigate(`/jobs/${job.id}`)}
                   >
                     <header className="jl-card-head">
-                      <span
-                        className={'jl-card-dot' + (job.isActive ? ' is-on' : '')}
-                        title={job.isActive ? t('common:values.active') : t('common:values.inactive')}
+                      <KindTile
+                        names={[job.jobType]}
+                        workerId={job.workerId}
+                        fallback="work"
+                        mark={job.isActive ? 'good' : 'paused'}
+                        label={job.isActive ? t('common:values.active') : t('common:values.inactive')}
                       />
-                      <Link
-                        to={`/jobs/${job.id}`}
-                        className="jl-card-name"
-                        title={job.displayName || job.name}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {job.displayName || job.name}
-                      </Link>
+                      <div className="jl-card-title">
+                        <Link
+                          to={`/jobs/${job.id}`}
+                          className="jl-card-name"
+                          title={[job.displayName || job.name, job.jobType, job.workerId].filter(Boolean).join('\n')}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          {job.displayName || job.name}
+                        </Link>
+                        <div className="jl-card-sub">
+                          {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
+                          {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
+                          {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
+                          <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
+                          <span className="jl-card-desc" title={job.description || undefined}>{job.description || job.jobType}</span>
+                        </div>
+                      </div>
 
                       <div className="jl-card-actions" onClick={(e) => e.stopPropagation()}>
                         <ActionButton
@@ -906,33 +919,6 @@ function JobList() {
                         />
                       </div>
                     </header>
-
-                    {(!job.isActive || job.isExternal || job.completedAt || job.ownerWorkflowId || unservedReason(unserved, job.workerId)) && (
-                      <div className="jl-card-badges">
-                        {!job.isActive && (
-                          <span className="mv-status tone-idle"><Icon name="cancel" size={14} />{t('common:values.inactive')}</span>
-                        )}
-                        {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
-                        {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
-                        {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
-                        <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
-                      </div>
-                    )}
-
-                    <p className={'jl-card-desc' + (job.description ? '' : ' is-empty')} title={job.description || undefined}>
-                      {job.description || t('list.noDescription')}
-                    </p>
-
-                    <div className="jl-card-meta">
-                      <span className="jl-chip is-mono" title={job.jobType}>
-                        <Icon name="code" size={13} /><span>{job.jobType}</span>
-                      </span>
-                      {job.workerId && (
-                        <span className="jl-chip" title={job.workerId}>
-                          <Icon name="dns" size={13} /><span>{job.workerId}</span>
-                        </span>
-                      )}
-                    </div>
 
                     <footer className="jl-card-foot">
                       <span className="jl-card-schedule">

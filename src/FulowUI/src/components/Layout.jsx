@@ -437,7 +437,10 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                   <span className="nav-group-label">{t(item.labelKey)}</span>
                   <Icon name="expand_more" size={16} className={'nav-group-chevron' + (open ? ' is-open' : '')} />
                 </button>
-                {open && <ul className="nav-submenu">{item.children.map(navLink)}</ul>}
+                {/* Stays in the page while closed, so that closing is animated too; the CSS hides it from the keyboard and screen readers. */}
+                <div className={'nav-group-panel' + (open ? ' is-open' : '')}>
+                  <ul className="nav-submenu">{item.children.map(navLink)}</ul>
+                </div>
               </li>
             )
           })}

@@ -7,6 +7,7 @@ import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
 import ViewToggle from '../../components/ViewToggle'
 import Select from '../../components/Select'
 import Figures from '../../components/Figures'
+import KindTile from '../../components/KindTile'
 import { ListHeader, ListToolbar, ListSearch, SegmentedFilter, FilterPanel, FilterField, ClearFilters, ToolbarEnd } from '../../components/ListPage'
 import { SkeletonGrid } from '../../components/Skeleton'
 import { formatTimeSince, formatDurationMs } from '../../utils/dateUtils'
@@ -17,14 +18,16 @@ import { t as translate } from '../../i18n'
 import { useProjects } from '../../contexts/ProjectContext'
 import { userCan } from '../../utils/permissions'
 import { canSeeAllWorkers } from './workerProjects'
-import { workerHealth, routingPatternList, formatBytes, formatCpu, responseTime, isDataStale, REFRESH_SECONDS } from './workerHealth'
+import { workerHealth, formatBytes, formatCpu, responseTime, isDataStale, REFRESH_SECONDS } from './workerHealth'
 import { InstanceSquares, CapacityBar, HealthBadge, ConnectionBadge, StaleNote } from './WorkerParts'
 import { useLiveRefresh, useClock } from './useLiveRefresh'
 import useDataChanged from '../../hooks/useDataChanged'
 import './WorkerList.css'
 
 const MAX_ATTENTION = 3
-const MAX_CHIPS = 3
+
+/** The state in the corner of a worker's picture. */
+const CARD_MARK = { healthy: 'good', problem: 'warn', offline: 'bad' }
 
 const workerPath = (workerId) => `/workers/${encodeURIComponent(workerId)}`
 
@@ -127,7 +130,6 @@ function WorkerList() {
     const cpuAverage = cpuValues.length ? cpuValues.reduce((a, b) => a + b, 0) / cpuValues.length : null
     const memory = onlineInstances.reduce((sum, i) => sum + (i.memoryBytes || 0), 0)
     const busiest = liveRows.reduce((top, r) => (top === null || (r.worker.cpuUsagePercent ?? 0) > (top.worker.cpuUsagePercent ?? 0) ? r : top), null)
-    const withConnection = workers.filter(w => w.connectsThrough)
 
     return {
       instances: instances.length,
@@ -139,10 +141,7 @@ function WorkerList() {
       cpuAverage,
       memory,
       busiest: busiest && liveRows.length > 1 ? busiest.worker : null,
-      active: rows.filter(r => r.health.tone !== 'offline').length,
-      broker: withConnection.filter(w => w.connectsThrough !== 'Gateway').length,
-      gateway: withConnection.filter(w => w.connectsThrough === 'Gateway').length,
-      hasConnection: withConnection.length > 0,
+      hasConnection: workers.some(w => w.connectsThrough),
     }
   }, [rows, workers])
 
@@ -207,7 +206,6 @@ function WorkerList() {
       title={t('workers:title')}
       meta={!loading && !error && <>
         <span>{t('list.workers', { count: workers.length })} · {t('list.instances', { count: summary.instances })}</span>
-        {lastRefreshTime && <span>{t('list.refreshed', { time: formatTimeSince(lastRefreshTime) })}</span>}
         <span className={`wk-live${autoRefreshEnabled ? ' is-on' : ''}`}>
           <span className="wk-dot" />{autoRefreshEnabled ? t('list.live') : t('list.paused')}
         </span>
@@ -253,21 +251,15 @@ function WorkerList() {
           label={t('workers:title')}
           items={[
             {
-              key: 'workers',
-              label: t('workers:stats.totalWorkers'),
-              value: formatNumber(workers.length),
-              foot: t('stats.activeWorkers', { count: summary.active }),
-            },
-            {
               key: 'instances',
               label: t('stats.onlineInstances'),
               value: formatNumber(summary.online),
               unit: `/ ${formatNumber(summary.instances)}`,
+              tone: summary.silent > 0 || summary.offline > 0 ? 'warn' : undefined,
+              meter: summary.instances ? (summary.online / summary.instances) * 100 : 0,
               foot: summary.silent > 0
-                ? <span className="wk-warn">{t('stats.silent', { count: summary.silent })}</span>
-                : summary.offline > 0
-                  ? <span className="wk-warn">{t('stats.offline', { count: summary.offline })}</span>
-                  : t('stats.allReporting'),
+                ? t('stats.silent', { count: summary.silent })
+                : summary.offline > 0 ? t('stats.offline', { count: summary.offline }) : null,
             },
             {
               key: 'capacity',
@@ -275,22 +267,16 @@ function WorkerList() {
               value: formatNumber(summary.running),
               unit: summary.maxSlots ? t('card.ofSlots', { max: formatNumber(summary.maxSlots) }) : null,
               meter: summary.maxSlots ? (summary.running / summary.maxSlots) * 100 : null,
-              foot: summary.maxSlots ? null : t('stats.runningOn', { count: summary.online }),
             },
             {
               key: 'resources',
               label: t('stats.resources'),
               value: summary.cpuAverage !== null ? formatPercent(summary.cpuAverage / 100) : '—',
               unit: `· ${formatBytes(summary.memory)}`,
-              foot: summary.busiest
+              meter: summary.cpuAverage,
+              title: summary.busiest
                 ? t('stats.busiest', { worker: summary.busiest.workerId, cpu: formatCpu(summary.busiest.cpuUsagePercent) })
-                : t('stats.resourcesSub'),
-            },
-            summary.hasConnection && {
-              key: 'connection',
-              label: t('stats.connection'),
-              value: <span className="wk-figure-text">{t('stats.connectionValue', { broker: summary.broker, gateway: summary.gateway })}</span>,
-              foot: t('stats.connectionSub'),
+                : undefined,
             },
           ]}
         />
@@ -476,76 +462,63 @@ function AttentionItem({ item }) {
   )
 }
 
-/** A worker in the card grid. */
+/**
+ * A worker in the card grid: what it does (the picture), how full it is and what it uses. A healthy worker says no
+ * more than that; the versions, the connection and the job types are on hover and on its page.
+ */
 function WorkerCard({ worker, health }) {
   const { t } = useTranslation('workerView')
   const language = getWorkerLanguage(health.metadata)
   const isExternal = health.metadata?.isExternal || health.metadata?.IsExternal
   const jobNames = worker.jobNames ?? []
-  const patterns = routingPatternList(worker.routingPatterns)
-  const subtitle = [
+  const versions = [
     language ? `${language.label}${language.sdkVersion ? ` ${language.sdkVersion}` : ''}` : null,
     worker.version ? `v${String(worker.version).replace(/^v/i, '')}` : null,
-    t('list.instances', { count: health.total }),
+    t('card.lastHeartbeat', { time: formatTimeSince(worker.lastHeartbeat) }),
   ].filter(Boolean).join(' · ')
 
   return (
-    <Link to={workerPath(worker.workerId)} className="wk-card" data-tour="workers.open">
+    <Link to={workerPath(worker.workerId)} className={`wk-card is-${health.tone}`} data-tour="workers.open">
       <div className="wk-card-h">
-        <div className="wk-card-title">
-          <div className="wk-card-name" title={worker.workerId}>{worker.workerId}</div>
-          <div className="wk-card-sub" title={subtitle}>{subtitle}</div>
+        <KindTile names={jobNames} workerId={worker.workerId} fallback="dns" mark={CARD_MARK[health.tone]} label={t(`health.${health.tone}`)} />
+        <div className="wk-card-title" title={versions}>
+          <div className="wk-card-name">{worker.workerId}</div>
+          {/* What is wrong takes the place of the description, so that all cards keep one height. */}
+          <div className="wk-card-sub">
+            {health.silent.length > 0 ? (
+              <span className="wk-warn">{t('card.silentFooter', { count: health.silent.length, age: formatDurationMs((health.silent[0].heartbeatAge ?? 0) * 1000) })}</span>
+            ) : health.tone === 'offline' ? (
+              <span className="wk-bad">{t('health.offline')} · {formatTimeSince(worker.lastHeartbeat)}</span>
+            ) : health.tone === 'problem' ? (
+              <span className="wk-warn">{t(health.online < health.total ? 'health.instancesHealthy' : 'health.problem', { online: health.online, total: health.total })}</span>
+            ) : (
+              <>
+                {language && <span>{language.label}</span>}
+                <span title={jobNames.join(', ')}>{t('list.jobTypes', { count: jobNames.length })}</span>
+              </>
+            )}
+          </div>
         </div>
-        <HealthBadge health={health} />
+        {isExternal && (
+          <span className="wk-badge" title={t('workers:card.externalScheduler', { name: health.metadata?.externalScheduler || health.metadata?.ExternalScheduler || t('common:state.unknown') })}>
+            <Icon name="cloud_sync" size={16} />{t('workers:card.external')}
+          </span>
+        )}
+        {health.total > 1 && <InstanceSquares instances={health.instances} small />}
       </div>
 
-      <div className="wk-card-b">
-        {health.capacity
-          ? <CapacityBar capacity={health.capacity} />
-          : null}
-
-        <div className="wk-metrics">
-          <div className="wk-metric">{t('workers:details.columns.cpu')}<b>{formatCpu(worker.cpuUsagePercent)}</b></div>
-          <div className="wk-metric">{t('workers:details.columns.memory')}<b>{formatBytes(worker.memoryBytes)}</b></div>
-          <div className="wk-metric" title={health.instances.map(i => `${i.instanceId}: ${i.state}`).join('\n')}>
-            {t('card.instancesLabel')}<b>{t('card.online', { online: health.online, total: health.total })}</b>
-          </div>
-        </div>
-
-        <div className="wk-card-tags">
-          <ConnectionBadge worker={worker} />
-          {isExternal && (
-            <span className="wk-badge" title={t('workers:card.externalScheduler', { name: health.metadata?.externalScheduler || health.metadata?.ExternalScheduler || t('common:state.unknown') })}>
-              <Icon name="cloud_sync" size={14} />{t('workers:card.external')}
-            </span>
-          )}
-        </div>
-
-        {jobNames.length > 0 && (
-          <div className="wk-chips" title={jobNames.join(', ')}>
-            {jobNames.slice(0, MAX_CHIPS).map(name => <span key={name} className="wk-chip">{name}</span>)}
-            {jobNames.length > MAX_CHIPS && <span className="wk-chip">{t('card.more', { count: jobNames.length - MAX_CHIPS })}</span>}
-          </div>
-        )}
-
-        {patterns.length > 0 && (
-          <div className="wk-patterns" title={patterns.join(', ')}>
-            <Icon name="alt_route" size={14} />
-            <span className="wk-mono">{patterns.slice(0, MAX_CHIPS).join(' · ')}{patterns.length > MAX_CHIPS ? ' …' : ''}</span>
-          </div>
-        )}
-      </div>
+      {health.capacity && <CapacityBar capacity={health.capacity} label={false} />}
 
       <div className="wk-card-f">
-        {health.silent.length > 0 ? (
-          <span className="wk-warn">{t('card.silentFooter', { count: health.silent.length, age: formatDurationMs((health.silent[0].heartbeatAge ?? 0) * 1000) })}</span>
-        ) : health.tone === 'offline' ? (
-          <span className="wk-bad">{t('health.offline')} · {formatTimeSince(worker.lastHeartbeat)}</span>
-        ) : (
-          <span>{t('card.lastHeartbeat', { time: formatTimeSince(worker.lastHeartbeat) })}</span>
-        )}
-        <span className="wk-card-f-end">{t('card.running', { count: worker.currentJobs || 0 })}</span>
+        <span className="wk-card-load">
+          {health.capacity
+            ? <><b>{formatNumber(health.capacity.used)}</b> {t('card.ofSlots', { max: formatNumber(health.capacity.max) })}</>
+            : t('card.running', { count: worker.currentJobs || 0 })}
+        </span>
+        <span className="wk-card-use" title={t('workers:details.columns.cpu')}><Icon name="memory" size={15} />{formatCpu(worker.cpuUsagePercent)}</span>
+        <span className="wk-card-use" title={t('workers:details.columns.memory')}><Icon name="memory_alt" size={15} />{formatBytes(worker.memoryBytes)}</span>
       </div>
+
     </Link>
   )
 }

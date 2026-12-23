@@ -6,26 +6,20 @@
     "instances_other": "{{count}} instances",
     "jobTypes_one": "{{count}} job type",
     "jobTypes_other": "{{count}} job types",
-    "refreshed": "refreshed {{time}}",
     "live": "Live",
     "paused": "Paused"
   },
   "stats": {
-    "activeWorkers": "{{count}} with an online instance",
     "onlineInstances": "Online instances",
     "silent_one": "{{count}} instance is silent",
     "silent_other": "{{count}} instances are silent",
     "offline_one": "{{count}} instance is offline",
     "offline_other": "{{count}} instances are offline",
-    "allReporting": "All sending heartbeats",
     "runningOn_one": "on {{count}} online instance",
     "runningOn_other": "on {{count}} online instances",
     "resources": "CPU / memory",
     "busiest": "highest: {{worker}} {{cpu}}",
-    "resourcesSub": "of the online instances",
-    "connection": "Connection",
-    "connectionValue": "{{broker}} broker · {{gateway}} gateway",
-    "connectionSub": "a gateway worker serves its key's project"
+    "connection": "Connection"
   },
   "attention": {
     "silent": "<b>{{instance}}</b> of {{worker}} has sent no heartbeat for {{age}}. Fulow drops an instance after {{timeout}} without one.",
@@ -67,7 +61,6 @@
     "capacity": "Capacity",
     "ofSlots": "/ {{max}} slots",
     "online": "{{online}}/{{total}} online",
-    "more": "+{{count}}",
     "running_one": "{{count}} job running",
     "running_other": "{{count}} jobs running",
     "silentFooter_one": "{{count}} instance silent · {{age}}",
