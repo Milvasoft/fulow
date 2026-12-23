@@ -5,8 +5,8 @@
   gap: 8px;
   padding: 10px 16px;
   border-bottom: 1px solid var(--border-color);
-  background: rgba(245, 158, 11, .06);
-  font-size: .82rem;
+  background: rgba(var(--warning-color-rgb), .06);
+  font-size: .875rem;
 }
 
 .dur .dur-wait > .icon { color: var(--ov-warn); }
@@ -18,11 +18,11 @@
   gap: 6px;
   margin: 0;
   padding: 8px 16px;
-  font-size: .8rem;
+  font-size: .875rem;
   color: var(--text-secondary);
 }
 
-.dur .dur-note > .icon { color: #10b981; }
+.dur .dur-note > .icon { color: var(--success-color); }
 
 .dur .dur-list { list-style: none; margin: 0; padding: 6px 0; max-height: 420px; overflow: auto; }
 
@@ -56,29 +56,29 @@
 }
 
 .dur .is-done .dur-ico,
-.dur .is-received .dur-ico { background: rgba(16, 185, 129, .12); color: #10b981; }
-.dur .is-timedOut .dur-ico { background: rgba(245, 158, 11, .12); color: var(--ov-warn); }
+.dur .is-received .dur-ico { background: rgba(var(--success-color-rgb), .12); color: var(--success-color); }
+.dur .is-timedOut .dur-ico { background: rgba(var(--warning-color-rgb), .12); color: var(--ov-warn); }
 .dur .is-waiting .dur-ico,
-.dur .is-sleeping .dur-ico { background: rgba(59, 130, 246, .12); color: #3b82f6; }
+.dur .is-sleeping .dur-ico { background: rgba(var(--accent-color-rgb), .12); color: var(--accent-text); }
 
 .dur .dur-body { min-width: 0; flex: 1; }
-.dur .dur-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .82rem; }
+.dur .dur-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .875rem; }
 .dur .dur-seq { color: var(--text-secondary); }
 .dur .dur-name { font-weight: 600; overflow-wrap: anywhere; }
 
 .dur .dur-state {
   padding: 1px 8px;
   border-radius: 999px;
-  font-size: .7rem;
+  font-size: .75rem;
   background: var(--bg-secondary);
   color: var(--text-secondary);
 }
 
 .dur .dur-state.is-received,
-.dur .dur-state.is-done { color: #10b981; }
+.dur .dur-state.is-done { color: var(--success-color); }
 .dur .dur-state.is-timedOut { color: var(--ov-warn); }
 .dur .dur-state.is-waiting,
-.dur .dur-state.is-sleeping { color: #3b82f6; }
+.dur .dur-state.is-sleeping { color: var(--accent-text); }
 
 .dur .dur-toggle {
   display: inline-flex;
@@ -88,7 +88,7 @@
   border: 0;
   background: none;
   color: var(--text-secondary);
-  font-size: .74rem;
+  font-size: .8125rem;
   cursor: pointer;
 }
 

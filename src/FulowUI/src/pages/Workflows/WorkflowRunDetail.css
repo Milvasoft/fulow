@@ -48,13 +48,13 @@
 }
 
 .wfr-log-time  { color: var(--text-secondary); white-space: nowrap; }
-.wfr-log-level { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; font-size: 10px; letter-spacing: 0.03em; }
+.wfr-log-level { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; }
 .wfr-log-message { white-space: pre-wrap; word-break: break-word; }
 
-.wfr-log-line--information .wfr-log-level { color: #3b82f6; }
-.wfr-log-line--warning     .wfr-log-level { color: #f59e0b; }
-.wfr-log-line--error       .wfr-log-level { color: #ef4444; }
-.wfr-log-line--error       .wfr-log-message { color: #ef4444; }
+.wfr-log-line--information .wfr-log-level { color: var(--text-muted); }
+.wfr-log-line--warning     .wfr-log-level { color: var(--warning-color); }
+.wfr-log-line--error       .wfr-log-level { color: var(--error-color); }
+.wfr-log-line--error       .wfr-log-message { color: var(--error-color); }
 .wfr-log-line--debug       .wfr-log-level { color: var(--text-secondary); }
 
 .wfr-rerun {

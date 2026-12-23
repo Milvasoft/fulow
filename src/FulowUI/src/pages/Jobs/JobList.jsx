@@ -13,7 +13,7 @@ import { ActionButton } from '../../components/TableActions'
 import { TableFooter } from '../../components/TableParts'
 import JsonEditor from '../../components/JsonEditor'
 import AutoRefreshIndicator from '../../components/AutoRefreshIndicator'
-import { SkeletonGrid, SkeletonJobList } from '../../components/Skeleton'
+import { SkeletonGrid, SkeletonJobList, SkeletonTable } from '../../components/Skeleton'
 import { useModal } from '../../hooks/useModal'
 import { useTriggerJob } from '../../hooks/useTriggerJob'
 import { getApiErrorMessage } from '../../utils/errorUtils'
@@ -131,7 +131,7 @@ function JobList() {
   const [lastRefreshTime, setLastRefreshTime] = useState(null)
   const [viewMode, setViewMode] = useState(() => {
     const savedViewMode = localStorage.getItem('jobListViewMode')
-    return savedViewMode || 'list'
+    return savedViewMode || 'table'
   })
 
   // Card view infinite scroll state
@@ -587,11 +587,6 @@ function JobList() {
     }
   }
 
-  const truncateText = (text, maxLength = 50) => {
-    if (!text || text.length <= maxLength) return text
-    return text.substring(0, maxLength) + '...'
-  }
-
   const displayJobs = viewMode === 'list' ? cardJobs : jobs
 
   // Only before anything was shown: later the page stays, so that the search box keeps its focus.
@@ -661,6 +656,16 @@ function JobList() {
         title={t('list.title')}
         meta={<span>{t('list.total', { count: totalCount })}</span>}
         actions={<>
+          <AutoRefreshIndicator
+            enabled={autoRefreshEnabled}
+            onToggle={() => {
+              const newValue = !autoRefreshEnabled
+              setAutoRefreshEnabled(newValue)
+              localStorage.setItem('jobList_autoRefresh', newValue.toString())
+            }}
+            lastRefreshTime={lastRefreshTime}
+            intervalSeconds={30}
+          />
           <ImportButton />
           <Link to="/jobs/new" className="dtl-btn dtl-btn--primary" data-tour="jobs.new">
             <Icon name="add" size={18} />
@@ -836,12 +841,10 @@ function JobList() {
       {error ? (
         <div className="error">{error}</div>
       ) : loading && displayJobs.length === 0 ? (
-        <SkeletonGrid cards={6} lines={3} />
+        viewMode === 'list' ? <SkeletonGrid cards={6} lines={3} /> : <SkeletonTable rows={8} columns={6} />
       ) : displayJobs.length === 0 ? (
-        <div className="empty-state-card">
-          <div className="empty-icon">
-            <Icon name="assignment" size={64} />
-          </div>
+        <div className="mv-empty">
+          <Icon name="assignment" size={28} />
           <h3>{t('list.emptyTitle')}</h3>
           <p>
             {/* Offering "create your first job" to someone who has simply filtered
@@ -851,13 +854,13 @@ function JobList() {
               : t('list.emptyFirst')}
           </p>
           {activeFilterCount > 0 && (
-            <button className="empty-action-btn" onClick={clearFilters}>
-              <Icon name="filter_alt_off" size={20} />
+            <button type="button" className="dtl-btn dtl-btn--secondary" onClick={clearFilters}>
+              <Icon name="filter_alt_off" size={18} />
               {t('common:actions.clearFilters')}
             </button>
           )}
           {activeFilterCount === 0 && !debouncedSearchTerm && (
-            <Link to="/jobs/new" className="empty-action-btn">
+            <Link to="/jobs/new" className="dtl-btn dtl-btn--primary">
               {t('list.createFirst')}
             </Link>
           )}
@@ -877,10 +880,6 @@ function JobList() {
                     onClick={() => navigate(`/jobs/${job.id}`)}
                   >
                     <header className="jl-card-head">
-                      <span
-                        className={'jl-card-dot' + (job.isActive ? ' is-on' : '')}
-                        title={job.isActive ? t('common:values.active') : t('common:values.inactive')}
-                      />
                       <Link
                         to={`/jobs/${job.id}`}
                         className="jl-card-name"
@@ -912,42 +911,47 @@ function JobList() {
                       </div>
                     </header>
 
-                    {(!job.isActive || job.isExternal || job.completedAt || job.ownerWorkflowId || unservedReason(unserved, job.workerId)) && (
-                      <div className="jl-card-badges">
-                        {!job.isActive && <span className="jl-pill is-off">{t('common:values.inactive')}</span>}
-                        {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
-                        {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
-                        {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
-                        <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
-                      </div>
-                    )}
+                    <div className="jl-card-badges">
+                      <span className={'mv-status tone-' + (job.isActive ? 'success' : 'idle')}>
+                        <Icon name={job.isActive ? 'check_circle' : 'cancel'} size={14} />
+                        {job.isActive ? t('common:values.active') : t('common:values.inactive')}
+                      </span>
+                      {job.ownerWorkflowId && <span className="external-badge" title={t('inlineTasks:jobs.badgeTitle')}>{t('inlineTasks:jobs.badge')}</span>}
+                      {job.isExternal && <span className="external-badge" title={t('badges.externalTitle')}>{t('badges.external')}</span>}
+                      {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
+                      <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
+                    </div>
 
                     <p className={'jl-card-desc' + (job.description ? '' : ' is-empty')} title={job.description || undefined}>
                       {job.description || t('list.noDescription')}
                     </p>
 
-                    <div className="jl-card-meta">
-                      <span className="jl-chip is-mono" title={job.jobType}>
-                        <Icon name="code" size={13} />{job.jobType}
-                      </span>
+                    <dl className="jl-card-facts">
+                      <div>
+                        <dt>{t('filters.schedule')}</dt>
+                        <dd><CronDisplay expression={job.cronExpression} showTooltip={false} /></dd>
+                      </div>
+                      <div>
+                        <dt>{t('common:fields.type')}</dt>
+                        <dd title={job.jobType}>{job.jobType}</dd>
+                      </div>
                       {job.workerId && (
-                        <span className="jl-chip" title={job.workerId}>
-                          <Icon name="dns" size={13} />{job.workerId}
-                        </span>
+                        <div>
+                          <dt>{t('filters.worker')}</dt>
+                          <dd title={job.workerId}>{job.workerId}</dd>
+                        </div>
                       )}
-                    </div>
+                      <div>
+                        <dt title={t('list.concurrentPolicy')}>{t('list.columns.concurrency')}</dt>
+                        <dd>
+                          {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
+                            job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
+                        </dd>
+                      </div>
+                    </dl>
 
-                    <footer className="jl-card-foot">
-                      <span className="jl-card-schedule">
-                        <Icon name={job.cronExpression ? 'schedule' : 'event'} size={15} />
-                        <CronDisplay expression={job.cronExpression} showTooltip={false} />
-                      </span>
-                      <span className="jl-card-policy" title={t('list.concurrentPolicy')}>
-                        <Icon name={job.concurrentExecutionPolicy === 1 ? 'queue' : 'skip_next'} size={14} />
-                        {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
-                          job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
-                      </span>
-                      {tags.length > 0 && (
+                    {tags.length > 0 && (
+                      <footer className="jl-card-foot">
                         <span className="jl-card-tags">
                           {tags.slice(0, 3).map(tag => (
                             <button
@@ -962,8 +966,8 @@ function JobList() {
                           ))}
                           {tags.length > 3 && <span className="jl-tag is-more">+{tags.length - 3}</span>}
                         </span>
-                      )}
-                    </footer>
+                      </footer>
+                    )}
                   </article>
                 )
               })}
@@ -1019,10 +1023,10 @@ function JobList() {
                 {bulkBusy && <span className="job-bulk-count">{t('bulk.working')}</span>}
               </div>
               <div className="mv-table-scroll">
-              <table className="mv-table">
+              <table className="mv-table is-stacked jl-table">
                 <thead>
                   <tr>
-                    <th className="mv-col-tight job-select-cell">
+                    <th className="mv-col-check job-select-cell">
                       <input
                         type="checkbox"
                         aria-label={t('bulk.selectAll')}
@@ -1035,8 +1039,8 @@ function JobList() {
                     <th className="mv-col-tight">{t('common:fields.status')}</th>
                     <th>{t('list.columns.job')}</th>
                     <th>{t('filters.schedule')}</th>
-                    <th>{t('common:fields.description')}</th>
-                    <th className="mv-col-tight">{t('list.columns.concurrency')}</th>
+                    <th className="mv-col-completed">{t('filters.worker')}</th>
+                    <th className="mv-col-tight mv-col-created">{t('list.columns.concurrency')}</th>
                     <th className="mv-table-actions">{t('common:fields.actions')}</th>
                   </tr>
                 </thead>
@@ -1044,13 +1048,10 @@ function JobList() {
                   {jobs.map((job) => (
                     <tr
                       key={job.id}
-                      /* A job that is switched off, or a one-time job that has already
-                         run, is marked down the row edge - it is the thing someone is
-                         usually looking for when a job "isn't running". */
-                      className={'mv-table-row is-clickable' + (job.isActive && !job.completedAt ? '' : ' tone-idle')}
+                      className={'mv-table-row is-clickable' + (job.isActive && !job.completedAt ? '' : ' is-idle')}
                       onClick={() => navigate(`/jobs/${job.id}`)}
                     >
-                      <td className="mv-col-tight job-select-cell" onClick={(e) => e.stopPropagation()}>
+                      <td className="mv-col-check job-select-cell" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           aria-label={t('bulk.selectJob', { name: job.displayName || job.name })}
@@ -1066,9 +1067,9 @@ function JobList() {
                           {job.isActive ? t('common:values.active') : t('common:values.inactive')}
                         </span>
                       </td>
-                      <td>
-                        {/* Type sits under the name rather than in a column of its own:
-                            it describes the job, it is not a fact you scan a list by. */}
+                      <td className="is-lead">
+                        {/* What the job does and its type sit under the name: they describe the
+                            job, they are not facts you scan a list by. */}
                         <Link
                           to={`/jobs/${job.id}`}
                           className="mv-table-primary"
@@ -1080,21 +1081,17 @@ function JobList() {
                           {job.completedAt && <span className="completed-badge" title={t('badges.completedTitle')}>{t('badges.completed')}</span>}
                           <UnservedWorkerBadge item={unservedReason(unserved, job.workerId)} />
                         </Link>
-                        <span className="mv-table-muted">{job.jobType}</span>
+                        <span className="mv-table-muted jl-sub" title={job.description || t('list.noDescription')}>
+                          {[job.jobType, job.description].filter(Boolean).join(' · ')}
+                        </span>
                       </td>
                       <td>
                         <CronDisplay expression={job.cronExpression} showTooltip={false} />
                       </td>
-                      <td>
-                        <span className="job-description-cell" title={job.description || t('list.noDescription')}>
-                          {job.description ? truncateText(job.description, 20) : <span className="mv-table-dim">—</span>}
-                        </span>
-                      </td>
-                      <td className="mv-col-tight">
-                        <span className="mv-table-dim">
-                          {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
-                            job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
-                        </span>
+                      <td className="mv-col-completed">{job.workerId || <span className="mv-table-dim">—</span>}</td>
+                      <td className="mv-col-tight mv-col-created" data-label={t('list.columns.concurrency')}>
+                        {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
+                          job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
                       </td>
                       <td className="mv-table-actions" onClick={(e) => e.stopPropagation()}>
                         <div className="mv-table-actions-inner">
@@ -1143,17 +1140,6 @@ function JobList() {
         </>
       )}
 
-      {/* Auto-refresh indicator */}
-      <AutoRefreshIndicator
-        enabled={autoRefreshEnabled}
-        onToggle={() => {
-          const newValue = !autoRefreshEnabled
-          setAutoRefreshEnabled(newValue)
-          localStorage.setItem('jobList_autoRefresh', newValue.toString())
-        }}
-        lastRefreshTime={lastRefreshTime}
-        intervalSeconds={30}
-      />
     </div>
   )
 }

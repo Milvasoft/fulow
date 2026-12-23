@@ -73,7 +73,6 @@ function SettingsHub() {
     <div className="page settings-hub">
       <div className="page-header settings-hub-header">
         <div className="page-title">
-          <Icon name="settings" size={24} />
           <h1>{t('hub.title')}</h1>
         </div>
       </div>

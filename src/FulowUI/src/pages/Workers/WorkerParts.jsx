@@ -46,19 +46,6 @@ function healthText(t, health) {
     : t(`health.${health.tone}`)
 }
 
-/**
- * The worker's overall status as a round dot. On a card it sits on the top-left corner (wk-status-dot--corner),
- * in a table row it sits inline before the name.
- */
-export function StatusDot({ health, corner = false }) {
-  const { t } = useTranslation('workerView')
-  const label = t('health.statusLabel', { status: healthText(t, health) })
-
-  return (
-    <span className={`wk-status-dot is-${health.tone}${corner ? ' wk-status-dot--corner' : ''}`} role="img" aria-label={label} title={label} />
-  )
-}
-
 /** Used slots against the limit. */
 export function CapacityBar({ capacity, label = true }) {
   const { t } = useTranslation('workerView')
@@ -101,8 +88,8 @@ export function ConnectionBadge({ worker }) {
   const gateway = worker.connectsThrough === 'Gateway'
 
   return (
-    <span className={`wk-badge ${gateway ? 'is-violet' : 'is-neutral'}`} title={title}>
-      <Icon name={gateway ? 'vpn_key' : 'hub'} size={13} />
+    <span className="wk-badge" title={title}>
+      <Icon name={gateway ? 'vpn_key' : 'hub'} size={14} />
       {label}
     </span>
   )

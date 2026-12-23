@@ -323,9 +323,14 @@ function ConnectorList() {
     }
   }
 
-  if (loading) return <SkeletonTable rows={8} columns={5} />
-  if (error) return <div className="error">{error}</div>
-
+  if (loading || error) {
+    return (
+      <div className="page role-list connector-list">
+        <PageHeader icon="extension" title={t('title')} />
+        {loading ? <SkeletonTable rows={8} columns={5} /> : <div className="error">{error}</div>}
+      </div>
+    )
+  }
 
   return (
     <div className="page role-list secret-list ai-connection-list connector-list">
@@ -346,30 +351,27 @@ function ConnectorList() {
         )}
       </PageHeader>
 
-      <div className="secret-banner">
-        <Icon name="info" size={20} />
-        <span>
-          <Trans
-            t={t}
-            i18nKey="infoBanner"
-            values={{ example: '{"connector": {"connection": "name", "action": "…"}, "input": {…}}' }}
-            components={{ code: <code /> }}
-          />
-        </span>
-      </div>
+      <p className="connector-intro">
+        <Trans
+          t={t}
+          i18nKey="infoBanner"
+          values={{ example: '{"connector": {"connection": "name", "action": "…"}, "input": {…}}' }}
+          components={{ code: <code /> }}
+        />
+      </p>
 
       <h2 className="connector-section-title">{t('connections.title')}</h2>
 
       {connections.length === 0 ? (
-        <div className="empty-state-card">
-          <div className="empty-icon"><Icon name="cable" size={64} /></div>
+        <div className="mv-empty">
+          <Icon name="cable" size={28} />
           <h3>{t('connections.empty.title')}</h3>
           <p>{t('connections.empty.text')}</p>
         </div>
       ) : (
         <div className="mv-table-card">
           <div className="mv-table-scroll">
-            <table className="mv-table">
+            <table className="mv-table is-stacked">
               <thead>
                 <tr>
                   <th>{t('connections.columns.connection')}</th>
@@ -384,16 +386,18 @@ function ConnectorList() {
                   const definition = definitionOf(connection.connectorKey)
                   return (
                     <tr key={connection.id} className="mv-table-row is-clickable" onClick={() => openEdit(connection)}>
-                      <td>
-                        <span className="mv-table-primary">{connection.name}</span>
+                      <td className="is-lead">
+                        <span className="mv-table-primary">
+                          {connection.name}
+                          {!connection.isEnabled && <span className="connector-off">{t('common:values.disabled')}</span>}
+                        </span>
                         {connection.description && <span className="mv-table-muted">{connection.description}</span>}
-                        {!connection.isEnabled && <span className="mv-table-muted ai-connection-disabled">{t('common:values.disabled')}</span>}
                       </td>
                       <td>
                         {definition?.name || connection.connectorKey}
                         {connection.auth && <span className="mv-table-muted">{authOf(definition, connection.auth)?.label || connection.auth}</span>}
                       </td>
-                      <td>{hasSecretUrl(definition) ? <span className="mv-table-muted">{t('connections.inSecret')}</span> : (connection.baseUrl || definition?.baseUrl || '—')}</td>
+                      <td className="connector-address">{hasSecretUrl(definition) ? <span className="mv-table-muted">{t('connections.inSecret')}</span> : (connection.baseUrl || definition?.baseUrl || '—')}</td>
                       <td>
                         {isSignIn(authOf(definition, connection.auth)) ? (
                           connection.signInError ? <span className="connector-signin is-error" title={connection.signInError}><Icon name="error" size={14} /> {t('signIn.needed')}</span>
@@ -428,13 +432,15 @@ function ConnectorList() {
       <div className="connector-grid">
         {catalog.map(({ definition, isBuiltIn, versions }) => (
           <button key={definition.key} type="button" className="connector-card" data-tour="connectors.open" onClick={() => setBrowsing({ definition, isBuiltIn, versions })}>
-            <div className="connector-card-head">
-              <Icon name={definition.icon || 'api'} size={22} />
+            <Icon name={definition.icon || 'api'} size={20} />
+            <span className="connector-card-text">
               <span className="connector-card-name">{definition.name}</span>
-              <span className="connector-badge">{isBuiltIn ? t('catalog.builtIn') : `v${definition.version}`}</span>
-            </div>
-            {definition.description && <p className="connector-card-description">{definition.description}</p>}
-            <span className="connector-card-meta">{t('catalog.actions', { count: definition.actions.length })}</span>
+              {definition.description && <span className="connector-card-description">{definition.description}</span>}
+            </span>
+            <span className="connector-card-meta">
+              <span>{t('catalog.actions', { count: definition.actions.length })}</span>
+              <span>{isBuiltIn ? t('catalog.builtIn') : `v${definition.version}`}</span>
+            </span>
           </button>
         ))}
       </div>

@@ -123,18 +123,25 @@
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  padding: 0.625rem 1.125rem;
+  min-height: 38px;
+  padding: 0 1rem;
   border: 1px solid transparent;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   font-family: inherit;
   line-height: 1.2;
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), scale var(--transition-fast);
+}
+
+.dtl-btn:active:not(:disabled),
+.btn:active:not(:disabled) {
+  scale: 0.97;
 }
 
 .dtl-btn:disabled,
@@ -151,15 +158,14 @@
 
 .dtl-btn--primary:hover:not(:disabled),
 .btn.btn-primary:hover:not(:disabled) {
-  opacity: 0.9;
-  box-shadow: 0 0 0 3px var(--accent-glow);
+  background: color-mix(in srgb, var(--accent-gradient) 86%, #000);
 }
 
 .dtl-btn--secondary,
 .btn.btn-secondary {
-  background: transparent;
+  background: var(--surface-1);
   border-color: var(--border-color);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .dtl-btn--secondary:hover:not(:disabled),
@@ -174,44 +180,45 @@
 .dtl-btn--danger,
 .btn.btn-danger {
   background: transparent;
-  border-color: color-mix(in srgb, #ef4444 40%, transparent);
-  color: #ef4444;
+  border-color: color-mix(in srgb, var(--error-color) 40%, transparent);
+  color: var(--error-color);
 }
 
 .dtl-btn--danger:hover:not(:disabled),
 .btn.btn-danger:hover:not(:disabled) {
-  background: color-mix(in srgb, #ef4444 10%, transparent);
-  border-color: #ef4444;
+  background: color-mix(in srgb, var(--error-color) 10%, transparent);
+  border-color: var(--error-color);
 }
 
 .dtl-btn--warning {
   background: transparent;
-  border-color: color-mix(in srgb, #f59e0b 40%, transparent);
-  color: #f59e0b;
+  border-color: color-mix(in srgb, var(--warning-color) 40%, transparent);
+  color: var(--warning-color);
 }
 
 .dtl-btn--warning:hover:not(:disabled) {
-  background: color-mix(in srgb, #f59e0b 10%, transparent);
-  border-color: #f59e0b;
+  background: color-mix(in srgb, var(--warning-color) 10%, transparent);
+  border-color: var(--warning-color);
 }
 
 .dtl-btn--success,
 .btn.btn-success {
   background: transparent;
-  border-color: color-mix(in srgb, #22c55e 40%, transparent);
-  color: #22c55e;
+  border-color: color-mix(in srgb, var(--success-color) 40%, transparent);
+  color: var(--success-color);
 }
 
 .dtl-btn--success:hover:not(:disabled),
 .btn.btn-success:hover:not(:disabled) {
-  background: color-mix(in srgb, #22c55e 10%, transparent);
-  border-color: #22c55e;
+  background: color-mix(in srgb, var(--success-color) 10%, transparent);
+  border-color: var(--success-color);
 }
 
 /* Tablo satırlarındaki düğmeler; başlıktakiyle aynı dil, daha küçük. */
 .dtl-btn--sm,
 .btn.btn-sm {
-  padding: 0.3rem 0.7rem;
+  min-height: 30px;
+  padding: 0 0.7rem;
   font-size: 12.5px;
   font-weight: 500;
 }
@@ -229,11 +236,14 @@
   white-space: nowrap;
 }
 
-.dtl-badge--success { background: var(--bg-success, #22c55e1a); color: #22c55e; }
+.dtl-badge--success { background: var(--bg-success, #22c55e1a); color: var(--success-color); }
 .dtl-badge--muted   { background: var(--bg-tertiary); color: var(--text-muted); }
-.dtl-badge--danger  { background: #ef44441a; color: #ef4444; }
+.dtl-badge--danger  { background: #ef44441a; color: var(--error-color); }
 
 @media (max-width: 768px) {
+  .dtl-btn { min-height: 44px; }
+  .dtl-btn--sm { min-height: 36px; }
+
   .dtl-header {
     gap: 1rem;
   }

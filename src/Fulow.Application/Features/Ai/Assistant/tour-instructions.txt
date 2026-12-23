@@ -20,6 +20,9 @@ nav.calendars | Calendars | Exclusion calendars: holidays and days jobs must not
 nav.workers | Workers | Machines that run jobs: online, offline, capacity
 nav.admin | Monitoring | Queues, database, memory and background services of the server
 nav.reports | Reports | Statistics and charts: failure rate, slow jobs, throughput
+nav.automation | Automation | Menu group; when closed it hides Jobs, Workflows, Apps, Assets, Calendars and Tags
+nav.activity | Activity | Menu group; when closed it hides Executions, Upcoming Executions, Failed Executions, Approvals and Logs
+nav.system | System | Menu group; when closed it hides Workers, Monitoring and Reports
 nav.ai | AI | Menu group; when closed it hides AI Usage and AI Evaluations
 nav.ai-usage | AI Usage | Tokens, calls and cost of AI
 nav.ai-evals | AI Evaluations | Test sets that measure prompts and agents

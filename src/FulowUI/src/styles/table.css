@@ -27,8 +27,8 @@
  * 1. The card is the surface. Toolbar, table and footer live inside one border with
  *    dividers between them - no floating boxes stacked with guessed margins.
  *
- * 2. Status is carried by a coloured edge on the row, not only by a badge. Finding the
- *    failures in a screenful becomes peripheral vision rather than reading.
+ * 2. Status is an icon and a word in its colour, in a column near the start of the row.
+ *    A run that went as it should is drawn quietly, so the ones that did not stand out.
  */
 
 /* ── Card ────────────────────────────────────────────────────────────────── */
@@ -54,6 +54,7 @@
 
 .mv-table {
   width: 100%;
+  margin: 0;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -249,9 +250,10 @@
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 0.6rem 1rem;
+  padding: 0.7rem 1rem;
   text-align: left;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0;
   font-weight: 500;
   color: var(--text-muted);
   background-color: var(--bg-card);
@@ -262,11 +264,18 @@
 /* ── Cells ───────────────────────────────────────────────────────────────── */
 
 .mv-table td {
-  padding: 0.7rem 1rem;
+  padding: 0.55rem 1rem;
   border-bottom: 1px solid var(--border-color);
   vertical-align: middle;
   font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+}
+
+/* Figures line up on their last digit. */
+.mv-table th.is-num,
+.mv-table td.is-num {
+  text-align: right;
 }
 
 /* No rule under the final row - the card's own edge closes the list. */
@@ -308,7 +317,7 @@ a.mv-table-primary:hover {
 }
 
 .mv-table-muted {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
@@ -344,22 +353,6 @@ a.mv-table-primary:hover {
   background-color: var(--bg-hover);
 }
 
-/*
- * The status edge. Two pixels down the left of each row, coloured by outcome - enough to
- * find the failures in a screenful without reading a single word, quiet enough not to
- * stripe the table.
- */
-.mv-table-row td:first-child {
-  box-shadow: inset 2px 0 0 transparent;
-}
-
-.mv-table-row.tone-success td:first-child { box-shadow: inset 2px 0 0 rgba(var(--success-color-rgb), 0.5); }
-.mv-table-row.tone-danger  td:first-child { box-shadow: inset 2px 0 0 var(--error-color); }
-.mv-table-row.tone-warning td:first-child { box-shadow: inset 2px 0 0 var(--warning-color); }
-.mv-table-row.tone-active  td:first-child { box-shadow: inset 2px 0 0 var(--accent-color); }
-.mv-table-row.tone-info    td:first-child { box-shadow: inset 2px 0 0 var(--info-color); }
-.mv-table-row.tone-idle    td:first-child { box-shadow: inset 2px 0 0 var(--border-color); }
-
 /* A row that just streamed in: comes in dim with a faint accent tint, then settles to normal
    right away, so the eye catches that it is new. */
 .mv-table-row.is-new {
@@ -376,16 +369,12 @@ a.mv-table-primary:hover {
   .mv-table-row.is-new { animation: none; }
 }
 
-/* The older names, kept so call sites written before the tones still mark their rows. */
-.mv-table-row.is-warning td:first-child { box-shadow: inset 2px 0 0 var(--warning-color); }
-.mv-table-row.is-danger  td:first-child { box-shadow: inset 2px 0 0 var(--error-color); }
-
 /* ── Status ──────────────────────────────────────────────────────────────── */
 
 /*
- * A dot-and-label rather than a filled chip. The row edge already carries the colour, so
- * the label only has to name it - a column of solid chips turns into a colour chart and
- * stops anything else on the row being seen.
+ * An icon and a label rather than a filled chip: a column of solid chips turns into a
+ * colour chart and stops anything else on the row being seen. In a row, success keeps its
+ * colour on the icon only; the word stays in the text colour.
  */
 .mv-status {
   display: inline-flex;
@@ -402,6 +391,9 @@ a.mv-table-primary:hover {
 .mv-status.tone-active  { color: var(--accent-text); }
 .mv-status.tone-info    { color: var(--info-color); }
 .mv-status.tone-idle    { color: var(--text-muted); }
+
+.mv-table .mv-status.tone-success { color: var(--text-secondary); }
+.mv-table .mv-status.tone-success > .icon { color: var(--success-color); }
 
 /* Running is the one state that changes while you watch it. */
 .mv-status.is-spinning > span:first-child {
@@ -457,6 +449,8 @@ a.mv-table-primary:hover {
 }
 
 .mv-col-check input {
+  display: block;
+  margin: 0;
   cursor: pointer;
   accent-color: var(--accent-color);
 }
@@ -474,13 +468,14 @@ a.mv-table-primary:hover {
   color: var(--text-muted);
 }
 
-.mv-table-row .mv-col-open {
+/* The icon fades, not the cell: a transparent cell would take its piece of the row's line with it. */
+.mv-table-row .mv-col-open > .icon {
   opacity: 0;
   transition: opacity var(--transition-fast);
 }
 
-.mv-table-row:hover .mv-col-open,
-.mv-table-row:focus-within .mv-col-open {
+.mv-table-row:hover .mv-col-open > .icon,
+.mv-table-row:focus-within .mv-col-open > .icon {
   opacity: 1;
 }
 
@@ -686,14 +681,14 @@ a.mv-table-primary:hover {
 
 .mv-action-btn.intent-edit,
 .action-btn.edit {
-  color: var(--info-color);
+  color: var(--text-muted);
 }
 
 .mv-action-btn.intent-edit:hover:not(:disabled),
 .action-btn.edit:hover:not(:disabled) {
-  border-color: rgba(var(--info-color-rgb), 0.4);
-  background-color: rgba(var(--info-color-rgb), 0.1);
-  color: var(--info-color);
+  border-color: rgba(var(--accent-color-rgb), 0.4);
+  background-color: var(--accent-glow);
+  color: var(--accent-text);
 }
 
 .mv-action-btn.intent-success,
@@ -711,7 +706,7 @@ a.mv-table-primary:hover {
 .mv-action-btn.intent-danger,
 .action-btn.delete,
 .action-btn.revoke {
-  color: var(--error-color);
+  color: var(--text-muted);
 }
 
 .mv-action-btn.intent-danger:hover:not(:disabled),
@@ -745,6 +740,78 @@ a.mv-table-primary:hover {
   /* The label and the disabled state still report progress; only the motion goes. */
   .mv-spin {
     animation: none;
+  }
+}
+
+/* ── Stacked rows on a phone ─────────────────────────────────────────────────
+   `mv-table is-stacked`: below 720px each row becomes a small block instead of a line that
+   has to be scrolled sideways. A cell with `data-label` prints it before its value; the cell
+   marked `is-lead` is the heading of the block. */
+@media (max-width: 720px) {
+  .mv-table.is-stacked,
+  .mv-table.is-stacked tbody {
+    display: block;
+  }
+
+  .mv-table.is-stacked thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .mv-table.is-stacked tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 16px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .mv-table.is-stacked tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .mv-table.is-stacked tbody td {
+    display: block;
+    width: auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+  }
+
+  .mv-table.is-stacked tbody td.is-lead {
+    order: -1;
+    flex: 1 1 calc(100% - 40px);
+  }
+
+  .mv-table.is-stacked tbody td.mv-col-check {
+    order: -2;
+  }
+
+  .mv-table.is-stacked tbody td.mv-table-actions {
+    margin-left: auto;
+  }
+
+  .mv-table.is-stacked tbody td.mv-table-empty {
+    flex: 1 1 100%;
+    padding: 2.5rem 1rem !important;
+    text-align: center;
+  }
+
+  .mv-table.is-stacked tbody td[data-label]::before {
+    content: attr(data-label);
+    margin-right: 6px;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+  }
+
+  .mv-table.is-stacked .mv-col-open {
+    display: none;
   }
 }
 

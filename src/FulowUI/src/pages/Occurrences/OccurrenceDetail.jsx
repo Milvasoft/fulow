@@ -773,8 +773,6 @@ const { modalProps, showModal } = useModal()
       <DetailHeader
         backTo={occurrence.jobId ? `/jobs/${occurrence.jobId}` : '/executions'}
         backLabel={t('detail.backToJob')}
-        icon={status.icon}
-        tone={TONE[status.tone] ?? 'idle'}
         title={jobTitle}
         badges={<>
           <span className={`ov-badge is-${status.tone}`}>
@@ -810,32 +808,6 @@ const { modalProps, showModal } = useModal()
             </button>
           )}
         </>}
-        facts={[
-          { key: 'worker', icon: 'memory', label: t('fields.worker'), value: occurrence.workerId || '—', title: occurrence.workerId || undefined },
-          occurrence.jobName && occurrence.jobName !== jobTitle && { key: 'job', icon: 'work', label: t('fields.job'), value: occurrence.jobName, mono: true, title: occurrence.jobName },
-          {
-            key: 'start',
-            icon: 'schedule',
-            label: view.startedMs ? t('common:fields.startedAt') : t('common:fields.created'),
-            value: (view.startedMs || view.createdMs)
-              ? formatDateTimeIntl(new Date(view.startedMs || view.createdMs), { dateStyle: 'medium', timeStyle: 'medium' })
-              : '—',
-          },
-          { key: 'duration', icon: 'timer', label: t('common:fields.duration'), value: durationMs != null ? formatDurationMs(durationMs) : '—' },
-          {
-            key: 'id',
-            icon: 'tag',
-            label: t('fields.executionId'),
-            mono: true,
-            title: occurrence.id,
-            value: <span className="ov-copyrow">
-              {shortId(occurrence.id)}
-              <button type="button" className="ov-copy" onClick={() => copy('hid', occurrence.id)} title={t('fields.copyExecutionId')} aria-label={t('fields.copyExecutionId')}>
-                <Icon name={copiedKey === 'hid' ? 'check' : 'content_copy'} size={14} />
-              </button>
-            </span>,
-          },
-        ]}
       />
 
       <ol className="ov-phase">
@@ -1074,7 +1046,7 @@ const { modalProps, showModal } = useModal()
           </div>
         </div>
 
-        <aside className="ov-col">
+        <aside className="ov-side">
           <section className="ov-card">
             <div className="ov-card-h"><h3>{t('common:fields.details')}</h3></div>
             <dl className="ov-kv ov-card-b">
@@ -1084,8 +1056,25 @@ const { modalProps, showModal } = useModal()
                 {' '}<span className="ov-muted">v{occurrence.jobVersion || 1}</span>
               </dd>
 
+              {occurrence.jobName && occurrence.jobName !== jobTitle && (
+                <>
+                  <dt>{t('fields.jobType')}</dt>
+                  <dd className="ov-mono">{occurrence.jobName}</dd>
+                </>
+              )}
+
               <dt>{t('fields.worker')}</dt>
               <dd className="ov-mono">{occurrence.workerId || '—'}</dd>
+
+              <dt>{view.startedMs ? t('common:fields.startedAt') : t('common:fields.created')}</dt>
+              <dd>
+                {(view.startedMs || view.createdMs)
+                  ? formatDateTimeIntl(new Date(view.startedMs || view.createdMs), { dateStyle: 'medium', timeStyle: 'medium' })
+                  : '—'}
+              </dd>
+
+              <dt>{t('common:fields.duration')}</dt>
+              <dd>{durationMs != null ? formatDurationMs(durationMs) : '—'}</dd>
 
               <dt>{t('fields.executionId')}</dt>
               <dd className="ov-mono ov-copyrow">
@@ -1110,8 +1099,12 @@ const { modalProps, showModal } = useModal()
                 </>
               )}
 
-              <dt>{t('common:fields.created')}</dt>
-              <dd>{view.createdMs ? `${formatDay(view.createdMs)} ${formatClock(view.createdMs)}` : '—'}</dd>
+              {view.startedMs && (
+                <>
+                  <dt>{t('common:fields.created')}</dt>
+                  <dd>{view.createdMs ? `${formatDay(view.createdMs)} ${formatClock(view.createdMs)}` : '—'}</dd>
+                </>
+              )}
 
               <dt>{t('kpi.attempt')}</dt>
               <dd>{view.attempts} <span className="ov-muted">· {view.attempts > 1 ? t('kpi.retries', { count: view.attempts - 1 }) : t('kpi.noRetries')}</span></dd>
@@ -1227,9 +1220,6 @@ function formatDay(ms) {
   if (d.toDateString() === yesterday.toDateString()) return translate('executions:detail.yesterday')
   return formatDateTimeIntl(d, { month: 'short', day: 'numeric', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' })
 }
-
-/** The shared status tones as the detail header names them. */
-const TONE = { success: 'good', danger: 'bad', warning: 'warn', active: 'run', idle: 'idle' }
 
 function shortId(value) {
   const text = String(value || '')

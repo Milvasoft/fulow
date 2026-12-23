@@ -6,8 +6,7 @@ import './ListPage.css'
 /*
  * The header and toolbar every list page shares, in the layout the workflow list started:
  *
- *   [icon] Title                                         [secondary] [primary]
- *          12 items · 2 failing
+ *   Title  12 items · 2 failing                          [secondary] [primary]
  *   [search…] [All | Active | Inactive] [Filters ²] [tag ×] [Clear]      [Table | Cards]
  *
  * The search, the one status switch people reach for most, and the view toggle stay on the
@@ -15,12 +14,14 @@ import './ListPage.css'
  * filters looks like a page with one.
  */
 
-/** Page title row. `meta` is a list of short facts under the title; `actions` sit on the right. */
-export function ListHeader({ icon, title, meta, actions, back }) {
+/**
+ * Page title row. `meta` is a list of short facts beside the title; `actions` sit on the right.
+ * The page's icon is the one in the navigation; it is not drawn again next to the title.
+ */
+export function ListHeader({ title, meta, actions, back }) {
   return (
     <div className="lp-header">
       {back}
-      {icon && <div className="lp-ico"><Icon name={icon} size={22} /></div>}
       <div className="lp-title">
         <h1>{title}</h1>
         {meta && <div className="lp-meta">{meta}</div>}

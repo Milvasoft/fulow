@@ -15,14 +15,11 @@
   color: var(--text-muted);
   backdrop-filter: blur(10px);
   z-index: 100;
-  transition: all 0.3s ease;
-  opacity: 0.6;
+  transition: box-shadow 0.2s ease;
 }
 
 .auto-refresh-indicator:hover {
-  opacity: 1;
   box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
 }
 
 /* Refresh Info */
@@ -73,8 +70,8 @@
 }
 
 .refresh-toggle.active {
-  background: rgba(16, 185, 129, 0.12);
-  color: #10b981;
+  background: var(--accent-glow);
+  color: var(--accent-text);
 }
 
 .refresh-toggle.inactive {
@@ -83,7 +80,7 @@
 }
 
 .refresh-toggle.active:hover {
-  background: rgba(76, 175, 80, 0.25);
+  background: rgba(var(--accent-color-rgb), 0.24);
 }
 
 .refresh-toggle.inactive:hover {
@@ -125,6 +122,22 @@
   .refresh-toggle {
     padding: 0.25rem 0.5rem;
   }
+}
+
+/* In a page header it is part of the header: a floating pill covered the last rows and the pager. */
+.lp-meta .auto-refresh-indicator,
+.lp-actions .auto-refresh-indicator,
+.page-header-actions .auto-refresh-indicator,
+.mv-refresh-slot .auto-refresh-indicator {
+  position: static;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  font-size: 0.8125rem;
 }
 
 /* Hide on print */

@@ -3,28 +3,45 @@
  */
 
 .wv-list-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 14px; }
-.wv-wfcard { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--card-shadow); cursor: pointer; min-width: 0; transition: border-color .15s, background .15s, box-shadow .15s; }
-.wv-wfcard:hover { border-color: var(--border-light); box-shadow: var(--card-shadow-hover); }
-.wv-wfcard.is-failing { border-color: rgba(239,68,68,.35); }
-.wv-wfcard.is-inactive { opacity: .75; }
+.wv-wfcard { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--card-shadow); cursor: pointer; min-width: 0; transition: border-color .15s; }
+.wv-wfcard:hover, .wv-wfcard:focus-within { border-color: color-mix(in srgb, var(--accent-color) 55%, var(--border-color)); }
+.wv-wfcard.is-inactive .wv-cell-primary { color: var(--text-secondary); }
 .wv-wfcard-h { display: flex; align-items: flex-start; gap: 10px; }
-.wv-wfcard-h .wv-cell-primary { font-size: .95rem; }
-.wv-wfcard-desc { margin: 0; font-size: .8rem; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wv-wfcard-h .wv-cell-primary { font-size: 1rem; }
+.wv-wfcard-desc { margin: 0; font-size: .875rem; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .wv-wfcard-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .wv-fact { min-width: 0; }
-.wv-fact-l { display: block; font-size: .68rem; color: var(--text-muted); }
-.wv-fact-v { display: block; font-size: .82rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wv-fact-l { display: block; font-size: .75rem; color: var(--text-muted); }
+.wv-fact-v { display: block; font-size: .8125rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wv-wfcard-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: auto; }
 .wv-wfcard-foot .wv-actions { margin-left: auto; }
-.wv-list-more { text-align: center; padding: 14px; font-size: .78rem; color: var(--text-muted); }
+.wv-list-more { text-align: center; padding: 14px; font-size: .8125rem; color: var(--text-muted); }
 .wv-sentinel { height: 1px; }
 .wv-list-empty { display: grid; justify-items: center; gap: 8px; padding: 48px 16px; text-align: center; color: var(--text-secondary); }
 .wv-list-empty h3 { margin: 0; color: var(--text-primary); font-size: 1rem; }
 .wv-list-empty p { margin: 0; font-size: .85rem; }
 .wv-rate { font-variant-numeric: tabular-nums; font-weight: 500; }
-.wv-lastrun { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .75rem; color: var(--text-muted); }
+.wv-lastrun { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .8125rem; color: var(--text-muted); }
+/* In the list the state is a dot and a word, one under the other with its time. */
+.wv-lastrun .wv-badge { padding: 0; background: none; font-size: .875rem; }
+.wv-lastrun .wv-badge.is-good { color: var(--text-secondary); }
+.wv-lastrun .wv-badge.is-good .wv-dot { background: var(--success-color); }
+.wv-table .wv-lastrun { display: grid; gap: 1px; }
+.wv-col-name { width: 40%; max-width: 0; }
+.wv-col-name .wv-cell-sub { max-width: none; }
+.wv-col-schedule { min-width: 170px; }
 
 
+/* On a phone a workflow is a block: its name, how it does, its runs. */
+@media (max-width: 720px) {
+  .wv-page .wv-table:has(.wv-col-name), .wv-page .wv-table:has(.wv-col-name) tbody { display: block; }
+  .wv-page .wv-table:has(.wv-col-name) thead { display: none; }
+  .wv-page .wv-table:has(.wv-col-name) tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
+  .wv-page .wv-table:has(.wv-col-name) td { display: block; width: auto; padding: 0; border: 0; }
+  .wv-page .wv-table:has(.wv-col-name) td.wv-col-name { flex: 1 1 100%; max-width: 100%; }
+  .wv-page .wv-table:has(.wv-col-name) td.wv-col-schedule { flex: 1; min-width: 150px; }
+  .wv-page .wv-table:has(.wv-col-name) td.is-actions { margin-left: auto; }
+}
 @media (max-width: 720px) { .wv-wfcard-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) { .wv-wfcard { transition: none; } }
 
@@ -33,3 +50,6 @@
 .wv-table th, .wv-table td { padding-left: 10px; padding-right: 10px; }
 .wv-table tbody td:first-child .wv-cell-primary,
 .wv-table tbody td:first-child .wv-cell-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.wv-table .wv-cell-primary > .wv-badge { margin-left: 8px; }
+.wv-table .mv-empty { border: 0; }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import appService from '../../services/appService'
 import Icon from '../../components/Icon'
@@ -136,39 +136,40 @@ export default function AppList() {
       ) : error ? (
         <div className="error">{error}</div>
       ) : apps.length === 0 && !search ? (
-        <div className="empty-state-card">
-          <div className="empty-icon"><Icon name="dashboard_customize" size={64} /></div>
+        <div className="mv-empty">
+          <Icon name="dashboard_customize" size={28} />
           <h3>{t('list.emptyTitle')}</h3>
           <p>{t('list.emptyText')}</p>
-          <button className="empty-action-btn" onClick={openCreate}>{t('list.createFirst')}</button>
+          <button type="button" className="dtl-btn dtl-btn--primary" onClick={openCreate}>{t('list.createFirst')}</button>
         </div>
       ) : (
         <div className="mv-table-card">
           <div className="mv-table-scroll">
-            <table className="mv-table">
+            <table className="mv-table is-stacked">
               <thead>
                 <tr>
+                  <th className="mv-col-tight">{t('list.columns.state')}</th>
                   <th>{t('list.columns.app')}</th>
-                  <th>{t('list.columns.components')}</th>
+                  <th className="mv-col-tight is-num">{t('list.columns.components')}</th>
                   <th>{t('list.columns.access')}</th>
-                  <th>{t('list.columns.state')}</th>
                   <th className="mv-table-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {apps.map(app => (
                   <tr key={app.id} className="mv-table-row is-clickable" onClick={() => navigate(`/apps/${app.id}`)}>
-                    <td>
-                      <span className="mv-table-primary">{app.name}</span>
-                      {app.description && <span className="mv-table-muted">{app.description}</span>}
-                    </td>
-                    <td>{app.componentCount}</td>
-                    <td>{t(`access.${app.access}`)}</td>
-                    <td>
-                      <span className={'dtl-badge ' + (app.isPublished ? 'dtl-badge--success' : 'dtl-badge--muted')}>
+                    <td className="mv-col-tight">
+                      <span className={'mv-status tone-' + (app.isPublished ? 'success' : 'idle')}>
+                        <Icon name={app.isPublished ? 'check_circle' : 'edit_note'} size={14} />
                         {app.isPublished ? t('list.published') : t('list.draft')}
                       </span>
                     </td>
+                    <td className="is-lead">
+                      <Link to={`/apps/${app.id}`} className="mv-table-primary" onClick={(e) => e.stopPropagation()}>{app.name}</Link>
+                      {app.description && <span className="mv-table-muted">{app.description}</span>}
+                    </td>
+                    <td className="mv-col-tight is-num" data-label={t('list.columns.components')}>{app.componentCount}</td>
+                    <td>{t(`access.${app.access}`)}</td>
                     <td className="mv-table-actions">
                       <TableActions>
                         <ActionButton intent="edit" icon="edit" data-tour="apps.edit" title={t('common:actions.edit')} onClick={() => navigate(`/apps/${app.id}`)} />

@@ -72,7 +72,7 @@ export function pageItems({ navItems = [], settingsGroups = [], showSettings = f
   for (const item of navItems) {
     if (item.children) {
       const group = translate(item.labelKey)
-      for (const child of item.children) add(child.to, child.icon, translate(child.labelKey), group)
+      for (const child of item.children) add(child.to, child.icon, translate(child.labelKey), child.titleKey ? translate(child.titleKey) : group)
     } else {
       add(item.to, item.icon, translate(item.labelKey), item.titleKey ? translate(item.titleKey) : '')
     }

@@ -3,24 +3,21 @@ import Icon from './Icon'
 import './DetailHeader.css'
 
 /*
- * The header card of a detail page (job, workflow, run, execution, worker...):
+ * The header of a detail page (job, workflow, run, execution, worker...):
  *
- *   ┌────────────────────────────────────────────────────────────────────────────┐
- *   │ ←  [icon]  Name  (Active) (v3)                       [Edit] [▶ Run] [🗑] [i] │
- *   │            One line that says what it is.                                    │
- *   ├──────────────┬──────────────┬──────────────┬──────────────┬─────────────────┤
- *   │ Worker       │ Job type     │ Schedule     │ Next run     │ Tags            │
- *   │ command-01   │ CommandJob   │ Every hour   │ in 34 min    │ a  b            │
- *   └──────────────┴──────────────┴──────────────┴──────────────┴─────────────────┘
+ *   ←  Name  (Active) (v3)                                    [Edit] [▶ Run] [🗑] [i]
+ *      One line that says what it is.
  *
- * The facts strip is optional. `tone` colours the icon tile with the item's state.
+ *      Worker        Job type       Schedule        Next run      Tags
+ *      command-01    CommandJob     Every hour      in 34 min     a  b
+ *
+ * It stands on the page, without a card of its own. The facts are optional. The state of the
+ * item is said by its first badge; `icon` and `tone` are still accepted and not drawn.
  */
 
 /**
  * @param {string} [backTo]       Where the back arrow goes. Omit for no arrow.
  * @param {string} [backLabel]
- * @param {string} icon           Material symbol name for the tile.
- * @param {'good'|'bad'|'warn'|'run'|'idle'|'accent'} [tone]
  * @param {React.ReactNode} title
  * @param {React.ReactNode} [badges]      Rendered after the title, on the same line.
  * @param {React.ReactNode} [description] One or two lines under the title.
@@ -29,7 +26,7 @@ import './DetailHeader.css'
  *           title?: string, mono?: boolean, wide?: boolean, wrap?: boolean }[]} [facts]
  * @param {React.ReactNode} [children]    Extra content under the description (inside the top part).
  */
-function DetailHeader({ backTo, backLabel, onBack, icon, tone = 'accent', title, badges, description, actions, facts, children }) {
+function DetailHeader({ backTo, backLabel, onBack, title, badges, description, actions, facts, children }) {
   const visibleFacts = (facts ?? []).filter(Boolean)
 
   return (
@@ -45,7 +42,6 @@ function DetailHeader({ backTo, backLabel, onBack, icon, tone = 'accent', title,
             <Icon name="arrow_back" size={20} />
           </button>
         )}
-        <div className={`dh-ico is-${tone}`}><Icon name={icon} size={22} /></div>
         <div className="dh-title">
           <h1>
             <span className="dh-name">{title}</span>
@@ -61,7 +57,7 @@ function DetailHeader({ backTo, backLabel, onBack, icon, tone = 'accent', title,
         <dl className="dh-facts">
           {visibleFacts.map((fact, i) => (
             <div key={fact.key ?? fact.label ?? i} className={'dh-fact' + (fact.wide ? ' is-wide' : '')}>
-              <dt>{fact.icon && <Icon name={fact.icon} size={14} />}{fact.label}</dt>
+              <dt>{fact.label}</dt>
               <dd className={(fact.mono ? 'is-mono' : '') + (fact.wrap ? ' is-wrap' : '')} title={fact.title}>
                 {fact.value}
                 {fact.sub && <span className="dh-sub">{fact.sub}</span>}

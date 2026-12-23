@@ -418,7 +418,7 @@ function WorkflowDetail() {
           {workflow.draft && (
             <Link to={`/workflows/${id}/builder`} className="wv-badge is-accent is-dashed" title={t('detail.draftTitle')}>{t('detail.draft')}</Link>
           )}
-          {workflow.exposeAsTool && <span className="wv-badge is-violet" title={tv('list.toolTitle')}>{tv('list.tool')}</span>}
+          {workflow.exposeAsTool && <span className="wv-badge" title={tv('list.toolTitle')}>{tv('list.tool')}</span>}
         </>}
         description={workflow.description && (
           <span title={workflow.description}>

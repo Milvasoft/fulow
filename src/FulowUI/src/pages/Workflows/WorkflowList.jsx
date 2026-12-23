@@ -78,7 +78,7 @@ function NameBadges({ workflow }) {
     <>
       {!workflow.isActive && <span className="wv-badge">{t('common:values.inactive')}</span>}
       {workflow.hasDraft && <span className="wv-badge is-accent is-dashed" title={t('list.draftTitle')}>{t('list.draft')}</span>}
-      {workflow.exposeAsTool && <span className="wv-badge is-violet" title={t('list.toolTitle')}>{t('list.tool')}</span>}
+      {workflow.exposeAsTool && <span className="wv-badge" title={t('list.toolTitle')}>{t('list.tool')}</span>}
     </>
   )
 }
@@ -87,11 +87,10 @@ function NameBadges({ workflow }) {
 function Schedule({ workflow }) {
   const { t } = useTranslation('workflows')
 
-  if (!workflow.cronExpression) return <span className="wv-badge">{t('list.manual')}</span>
+  if (!workflow.cronExpression) return <span className="wv-dim">{t('list.manual')}</span>
 
   return (
-    <span className="wv-badge is-accent" title={workflow.cronExpression}>
-      <Icon name="schedule" size={12} />
+    <span title={workflow.cronExpression}>
       <CronDisplay expression={workflow.cronExpression} showTooltip={false} />
     </span>
   )
@@ -318,7 +317,7 @@ function WorkflowList() {
       actions={<>
         <ImportButton />
         {userCan('WorkflowManagement.Create') && (
-          <Link to="/workflows/templates" className="dtl-btn" data-tour="workflows.templates">
+          <Link to="/workflows/templates" className="dtl-btn dtl-btn--secondary" data-tour="workflows.templates">
             <Icon name="dashboard_customize" size={18} />
             {t('list.templates')}
           </Link>
@@ -366,11 +365,11 @@ function WorkflowList() {
 
   const emptyState = loadedWorkflows.length === 0 && !searchTerm
     ? (
-      <div className="wv-list-empty">
-        <Icon name="account_tree" size={40} />
+      <div className="mv-empty">
+        <Icon name="account_tree" size={28} />
         <h3>{t('list.emptyTitle')}</h3>
         <p>{t('list.emptyText')}</p>
-        {userCan('WorkflowManagement.Create') && <Link to="/workflows/templates" className="dtl-btn">{t('list.templates')}</Link>}
+        {userCan('WorkflowManagement.Create') && <Link to="/workflows/templates" className="dtl-btn dtl-btn--secondary">{t('list.templates')}</Link>}
         <Link to="/workflows/new/builder" className="dtl-btn dtl-btn--primary" data-tour="workflows.new">{t('list.create')}</Link>
       </div>
     )
@@ -442,18 +441,17 @@ function WorkflowList() {
               <thead>
                 <tr>
                   <th>{t('list.columns.workflow')}</th>
-                  <th>{t('list.columns.schedule')}</th>
-                  <th>{tv('list.columns.lastRuns', { count: RECENT_RUNS })}</th>
-                  <th className="is-num">{tv('list.columns.success')}</th>
-                  <th className="is-tight">{t('list.average')}</th>
-                  <th className="is-tight">{t('list.nextRun')}</th>
                   <th className="is-tight">{tv('list.columns.lastRun')}</th>
+                  <th className="is-tight">{tv('list.columns.lastRuns', { count: RECENT_RUNS })}</th>
+                  <th className="is-num is-tight">{tv('list.columns.success')}</th>
+                  <th className="is-num is-tight">{t('list.average')}</th>
+                  <th>{t('list.columns.schedule')}</th>
                   <th className="is-actions">{t('common:fields.actions')}</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleWorkflows.length === 0 ? (
-                  <tr><td colSpan={8}>{emptyState}</td></tr>
+                  <tr><td colSpan={7}>{emptyState}</td></tr>
                 ) : visibleWorkflows.map(workflow => {
                   const summary = summaryOf(workflow)
 
@@ -463,21 +461,26 @@ function WorkflowList() {
                       className={'is-clickable' + (workflow.isActive ? '' : ' is-idle')}
                       onClick={() => navigate(`/workflows/${workflow.id}`)}
                     >
-                      <td>
+                      <td className="wv-col-name">
                         <Link to={`/workflows/${workflow.id}`} className="wv-cell-primary" onClick={e => e.stopPropagation()}>
                           {workflow.name}
                           <NameBadges workflow={workflow} />
                         </Link>
-                        <span className="wv-cell-sub" title={workflow.description || undefined}>
-                          {[`v${workflow.version}`, t('list.steps', { count: workflow.stepCount }), failureStrategyLabel(workflow.failureStrategy), workflow.description].filter(Boolean).join(' · ')}
+                        {workflow.description && <span className="wv-cell-sub" title={workflow.description}>{workflow.description}</span>}
+                        <span className="wv-cell-sub">
+                          {[`v${workflow.version}`, t('list.steps', { count: workflow.stepCount }), failureStrategyLabel(workflow.failureStrategy)].filter(Boolean).join(' · ')}
                         </span>
                       </td>
-                      <td><Schedule workflow={workflow} /></td>
-                      <td><WorkflowRunStrip workflowId={workflow.id} summary={summary} /></td>
-                      <td className="is-num"><SuccessRate summary={summary} /></td>
-                      <td className="is-tight"><AverageDuration summary={summary} /></td>
-                      <td className="is-tight"><NextRun next={nextRunOf(workflow)} /></td>
                       <td className="is-tight"><LastRun summary={summary} /></td>
+                      <td className="is-tight"><WorkflowRunStrip workflowId={workflow.id} summary={summary} /></td>
+                      <td className="is-num is-tight"><SuccessRate summary={summary} /></td>
+                      <td className="is-num is-tight"><AverageDuration summary={summary} /></td>
+                      <td className="wv-col-schedule">
+                        <Schedule workflow={workflow} />
+                        {workflow.cronExpression && (
+                          <span className="wv-cell-sub">{t('list.nextRun')}: <NextRun next={nextRunOf(workflow)} /></span>
+                        )}
+                      </td>
                       <td className="is-actions" onClick={e => e.stopPropagation()}>{rowActions(workflow)}</td>
                     </tr>
                   )

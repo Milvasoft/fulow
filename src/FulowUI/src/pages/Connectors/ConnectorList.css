@@ -12,60 +12,119 @@
   border: 1px solid var(--border-color);
 }
 
-.connector-list .connector-section-title {
-  margin: 1.5rem 0 0.75rem;
-  font-size: 1rem;
-  font-weight: 600;
+.connector-list .connector-intro {
+  max-width: 96ch;
+  text-wrap: pretty;
+  margin: 0 0 1.5rem;
   color: var(--text-secondary);
+  font-size: 0.875rem;
+  line-height: 1.6;
 }
 
+.connector-list .connector-intro code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(var(--overlay-rgb), 0.06);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.connector-list .connector-section-title {
+  margin: 0 0 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.connector-list * + .connector-section-title:not(:first-of-type) {
+  margin-top: 2rem;
+}
+
+.connector-list .connector-off {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 5px;
+  background: rgba(var(--overlay-rgb), 0.06);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.connector-list .connector-address {
+  overflow-wrap: anywhere;
+}
+
+/* The catalogue: one panel, two columns of rows. */
 .connector-list .connector-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 2px 8px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--card-shadow);
 }
 
 .connector-list .connector-card {
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  padding: 0.9rem 1rem;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
   color: var(--text-primary);
   text-align: left;
   font: inherit;
   cursor: pointer;
-  box-shadow: var(--card-shadow);
+  transition: background-color 0.15s;
 }
 
-.connector-list .connector-card:hover,
+.connector-list .connector-card:hover {
+  background: rgba(var(--overlay-rgb), 0.045);
+}
+
 .connector-list .connector-card:focus-visible {
-  border-color: var(--accent-color);
+  outline: 2px solid var(--accent-color);
+  outline-offset: -2px;
 }
 
-.connector-list .connector-card-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.connector-list .connector-card > .icon {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.connector-list .connector-card-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .connector-list .connector-card-name {
-  flex: 1;
+  display: block;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .connector-list .connector-card-description {
-  margin: 0;
+  display: block;
   color: var(--text-secondary);
-  font-size: 0.85rem;
-  line-height: 1.4;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
 
 .connector-list .connector-card-meta {
-  color: var(--text-muted, var(--text-secondary));
-  font-size: 0.8rem;
+  display: grid;
+  flex: none;
+  justify-items: end;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }
 
 .connector-list .connector-badge {
@@ -148,8 +207,8 @@
   font-size: 0.85rem;
 }
 
-.connector-signin.is-ok { color: var(--success, #16a34a); }
-.connector-signin.is-error { color: var(--danger, #dc2626); }
+.connector-signin.is-ok { color: var(--success-color); }
+.connector-signin.is-error { color: var(--error-color); }
 
 .connector-signin-box {
   display: flex;

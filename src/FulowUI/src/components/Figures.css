@@ -1,0 +1,62 @@
+/* The figures panel (Figures.jsx). The columns are told apart by space, not by lines or boxes. */
+.fig {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--surface-1);
+  box-shadow: var(--card-shadow);
+  text-align: left;
+}
+
+.fig-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 10px 14px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+button.fig-item { cursor: pointer; transition: background-color var(--transition-fast); }
+button.fig-item:hover { background: var(--bg-hover); }
+
+.fig-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; color: var(--text-secondary); font-size: .8125rem; font-weight: 500; }
+.fig-scope { color: var(--text-muted); font-weight: 400; }
+
+.fig-value {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fig-unit { margin-left: 6px; color: var(--text-muted); font-size: .875rem; font-weight: 500; letter-spacing: 0; }
+.fig-foot { margin-top: 2px; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+
+.fig-item.is-good .fig-value { color: var(--success-color); }
+.fig-item.is-warn .fig-value { color: var(--warning-color); }
+.fig-item.is-bad .fig-value { color: var(--error-color); }
+.fig-item.is-run .fig-value { color: var(--accent-text); }
+.fig-foot .is-warn { color: var(--warning-color); }
+.fig-foot .is-bad { color: var(--error-color); }
+
+.fig-meter { display: block; height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.fig-meter > span { display: block; height: 100%; border-radius: 2px; background: var(--accent-color); }
+.fig-item.is-warn .fig-meter > span { background: var(--warning-color); }
+
+@media (max-width: 720px) {
+  .fig { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fig-item { padding: 10px; }
+  .fig-value { font-size: 1.25rem; }
+}

@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { Fragment, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
@@ -290,6 +290,35 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
     return location.pathname === path
   }
 
+  const isCurrent = (item) => (item.exact ? isExactActive(item.to) : isActive(item.to))
+
+  /** One page of the menu. Approvals carries the number that waits for the user. */
+  const navLink = (item) => {
+    const active = isCurrent(item)
+    const count = item.to === '/approvals' ? approvalCount : 0
+    const title = count ? t('approvalsWaiting', { count }) : t(item.titleKey ?? item.labelKey)
+
+    return (
+      <li key={item.to} className={active ? 'active' : ''}>
+        <Link
+          to={item.to}
+          title={title}
+          aria-label={isSidebarCollapsed ? title : undefined}
+          aria-current={active ? 'page' : undefined}
+          data-tour={item.tour}
+        >
+          <Icon name={item.icon} size={18} />
+          {!isSidebarCollapsed && <span className="nav-label">{t(item.labelKey)}</span>}
+          {countLabel(count) && (
+            <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={t('waiting', { count })}>
+              {isSidebarCollapsed ? '' : countLabel(count)}
+            </span>
+          )}
+        </Link>
+      </li>
+    )
+  }
+
   const handleLogout = async () => {
     await signalRService.disconnect().catch(() => {})
     resetProjects()
@@ -344,7 +373,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
                 title={t('collapseSidebar')}
                 aria-label={t('collapseSidebar')}
               >
-                <Icon name="chevron_left" size={24} />
+                <Icon name="chevron_left" size={20} />
               </button>
             )}
           </div>
@@ -355,7 +384,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
               title={t('expandSidebar')}
               aria-label={t('expandSidebar')}
             >
-              <Icon name="chevron_right" size={24} />
+              <Icon name="chevron_right" size={20} />
             </button>
           )}
           {/* The command palette: records, pages and actions in one search box (Ctrl+K, or Ctrl+Shift+K in the workflow builder; ⌘ on a Mac). */}
@@ -381,161 +410,116 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
         <ProjectSwitcher collapsed={isSidebarCollapsed} />
         <ul className="nav-menu">
           {NAV_ITEMS.map(item => {
-            if (item.children) {
-              const childActive = item.children.some(child => isActive(child.to))
+            if (!item.children) return navLink(item)
 
-              // A collapsed sidebar has no room for a group header: show the pages themselves.
-              if (isSidebarCollapsed) {
-                return item.children.map(child => (
-                  <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
-                    <Link to={child.to} title={t(child.labelKey)} data-tour={child.tour}>
-                      <Icon name={child.icon} size={20} />
-                    </Link>
-                  </li>
-                ))
-              }
-
-              const open = !closedGroups.has(item.key) || childActive
-
+            // A collapsed sidebar has no room for a group's name: a rule stands for it, above the pages themselves.
+            if (isSidebarCollapsed) {
               return (
-                <li key={item.key} className={'nav-group' + (childActive ? ' has-active' : '')}>
-                  <button
-                    type="button"
-                    className="nav-group-header"
-                    onClick={() => toggleGroup(item.key)}
-                    aria-expanded={open}
-                    data-tour={item.tour}
-                  >
-                    <Icon name={item.icon} size={20} />
-                    <span className="nav-group-label">{t(item.labelKey)}</span>
-                    <Icon name="expand_more" size={18} className={'nav-group-chevron' + (open ? ' is-open' : '')} />
-                  </button>
-                  {open && (
-                    <ul className="nav-submenu">
-                      {item.children.map(child => (
-                        <li key={child.to} className={isActive(child.to) ? 'active' : ''}>
-                          <Link to={child.to} title={t(child.labelKey)} data-tour={child.tour}>
-                            <Icon name={child.icon} size={18} />
-                            <span>{t(child.labelKey)}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
+                <Fragment key={item.key}>
+                  <li className="nav-divider" role="separator" />
+                  {item.children.map(navLink)}
+                </Fragment>
               )
             }
 
+            // The group of the open page stays open.
+            const open = !closedGroups.has(item.key) || item.children.some(isCurrent)
+
             return (
-            <li key={item.to} className={(item.exact ? isExactActive(item.to) : isActive(item.to)) ? 'active' : ''}>
-              {item.to === '/approvals' ? (
-                <Link to="/approvals" title={approvalCount ? t('approvalsWaiting', { count: approvalCount }) : t('nav.approvals')} data-tour={item.tour}>
-                  <Icon name={item.icon} size={20} />
-                  {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
-                  {countLabel(approvalCount) && (
-                    <span className={`nav-count${isSidebarCollapsed ? ' nav-count--dot' : ''}`} aria-label={t('waiting', { count: approvalCount })}>
-                      {isSidebarCollapsed ? '' : countLabel(approvalCount)}
-                    </span>
-                  )}
-                </Link>
-              ) : (
-                <Link to={item.to} title={t(item.titleKey ?? item.labelKey)} data-tour={item.tour}>
-                  <Icon name={item.icon} size={20} />
-                  {!isSidebarCollapsed && <span>{t(item.labelKey)}</span>}
-                </Link>
-              )}
-            </li>
+              <li key={item.key} className="nav-group">
+                <button
+                  type="button"
+                  className="nav-group-header"
+                  onClick={() => toggleGroup(item.key)}
+                  aria-expanded={open}
+                  data-tour={item.tour}
+                >
+                  <span className="nav-group-label">{t(item.labelKey)}</span>
+                  <Icon name="expand_more" size={16} className={'nav-group-chevron' + (open ? ' is-open' : '')} />
+                </button>
+                {open && <ul className="nav-submenu">{item.children.map(navLink)}</ul>}
+              </li>
             )
           })}
-
-          {/* Every setting is in one place; shown when the user may open at least one section. */}
-          {showSettings && (
-            <>
-              <li className="nav-divider" role="separator" aria-hidden="true" />
-              <li className={isActive('/settings') ? 'active' : ''}>
-                <Link to="/settings" title={t('nav.settings')} data-tour="nav.settings">
-                  <Icon name="settings" size={20} />
-                  {!isSidebarCollapsed && <span>{t('nav.settings')}</span>}
-                </Link>
-              </li>
-            </>
-          )}
         </ul>
 
-
-        {/* User Menu at Bottom */}
+        {/* Always in sight, whatever the menu above is scrolled to. */}
         <div className="sidebar-footer">
+          {/* Every setting is in one place; shown when the user may open at least one section. */}
+          {showSettings && (
+            <ul className="nav-menu nav-menu--footer">
+              {navLink({ to: '/settings', tour: 'nav.settings', icon: 'settings', labelKey: 'nav.settings' })}
+            </ul>
+          )}
 
-          {/* External Links & Theme Toggle */}
-          <div className="sidebar-actions">
-
-
-            {/* Notifications */}
-            <button
-              className="sidebar-action-btn notification-trigger-btn"
-              onClick={() => setIsNotificationOpen(true)}
-              title={t('notifications')}
-              aria-label={t('notifications')}
-              data-tour="nav.notifications"
-            >
-              <Icon name="notifications" size={20} />
-              {unseenCount > 0 && (
-                <span className="notification-badge">{unseenCount > 99 ? '99+' : unseenCount}</span>
-              )}
-            </button>
-
-            {/* The assistant: opens next to the sidebar and pushes the page aside */}
-            {canUseAssistant && (
+          <div className="sidebar-account">
+            <div className="user-menu-container" ref={userMenuRef}>
               <button
-                className={`sidebar-action-btn assistant-trigger-btn${dockOpen ? ' is-active' : ''}`}
-                onClick={() => (onAssistantPage ? undefined : toggleDock())}
-                disabled={onAssistantPage}
-                title={`${t('assistant')} (${formatShortcut(['mod', 'J'], MAC)})`}
-                aria-label={t('assistant')}
-                data-tour="nav.assistant"
-                aria-pressed={dockOpen}
+                className="user-menu-trigger"
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                title={user?.username || t('user')}
+                aria-label={t('accountMenu', { name: user?.username || t('user') })}
+                aria-expanded={showUserMenu}
+                data-tour="nav.account"
               >
-                <Icon name="smart_toy" size={20} />
+                  <Icon name="person" size={20} />
+                {!isSidebarCollapsed && (
+                  <>
+                    <div className="user-info">
+                      <span className="user-name">{user?.username || t('user')}</span>
+                    </div>
+                    <Icon name={showUserMenu ? 'expand_less' : 'expand_more'} size={18} />
+                  </>
+                )}
               </button>
-            )}
-          </div>
 
-          <div className="user-menu-container" ref={userMenuRef}>
-            <button
-              className="user-menu-trigger"
-              onClick={() => setShowUserMenu(!showUserMenu)}
-              title={user?.username || t('user')}
-              aria-label={t('accountMenu', { name: user?.username || t('user') })}
-              aria-expanded={showUserMenu}
-              data-tour="nav.account"
-            >
-                <Icon name="person" size={20} />
-              {!isSidebarCollapsed && (
-                <>
-                  <div className="user-info">
-                    <span className="user-name">{user?.username || t('user')}</span>
-                  </div>
-                  <Icon name={showUserMenu ? 'expand_less' : 'expand_more'} size={20} />
-                </>
+              {showUserMenu && (
+                <div className={`user-menu-dropdown${isSidebarCollapsed ? ' user-menu-dropdown--collapsed' : ''}`}>
+                  <button onClick={() => { setShowUserMenu(false); navigate('/profile') }} className="profile-button" data-tour="account.profile">
+                    <Icon name="account_circle" size={20} />
+                    <span>{t('profile')}</span>
+                  </button>
+                  <button onClick={(e) => { setShowUserMenu(false); toggleTheme(e) }} className="profile-button theme-toggle-btn" data-tour="account.theme">
+                    <Icon name={isDark ? 'light_mode' : 'dark_mode'} size={20} />
+                    <span>{isDark ? t('lightMode') : t('darkMode')}</span>
+                  </button>
+                  <button onClick={handleLogout} className="logout-button" data-tour="account.sign-out">
+                    <Icon name="logout" size={20} />
+                    <span>{t('signOut')}</span>
+                  </button>
+                </div>
               )}
-            </button>
+            </div>
+            <div className="sidebar-actions">
+              {/* Notifications */}
+              <button
+                className="sidebar-action-btn notification-trigger-btn"
+                onClick={() => setIsNotificationOpen(true)}
+                title={t('notifications')}
+                aria-label={t('notifications')}
+                data-tour="nav.notifications"
+              >
+                <Icon name="notifications" size={20} />
+                {unseenCount > 0 && (
+                  <span className="notification-badge">{unseenCount > 99 ? '99+' : unseenCount}</span>
+                )}
+              </button>
 
-            {showUserMenu && (
-              <div className={`user-menu-dropdown${isSidebarCollapsed ? ' user-menu-dropdown--collapsed' : ''}`}>
-                <button onClick={() => { setShowUserMenu(false); navigate('/profile') }} className="profile-button" data-tour="account.profile">
-                  <Icon name="account_circle" size={20} />
-                  <span>{t('profile')}</span>
+              {/* The assistant: opens next to the sidebar and pushes the page aside */}
+              {canUseAssistant && (
+                <button
+                  className={`sidebar-action-btn assistant-trigger-btn${dockOpen ? ' is-active' : ''}`}
+                  onClick={() => (onAssistantPage ? undefined : toggleDock())}
+                  disabled={onAssistantPage}
+                  title={`${t('assistant')} (${formatShortcut(['mod', 'J'], MAC)})`}
+                  aria-label={t('assistant')}
+                  data-tour="nav.assistant"
+                  aria-pressed={dockOpen}
+                >
+                  <Icon name="smart_toy" size={20} />
                 </button>
-                <button onClick={(e) => { setShowUserMenu(false); toggleTheme(e) }} className="profile-button theme-toggle-btn" data-tour="account.theme">
-                  <Icon name={isDark ? 'light_mode' : 'dark_mode'} size={20} />
-                  <span>{isDark ? t('lightMode') : t('darkMode')}</span>
-                </button>
-                <button onClick={handleLogout} className="logout-button" data-tour="account.sign-out">
-                  <Icon name="logout" size={20} />
-                  <span>{t('signOut')}</span>
-                </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </nav>

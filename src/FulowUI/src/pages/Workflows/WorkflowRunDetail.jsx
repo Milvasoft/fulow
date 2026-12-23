@@ -755,7 +755,7 @@ function WorkflowRunDetail({ embedded = false, runId: runIdProp = null, onOpenRu
             )}
           </div>
 
-          <div className="wv-card-b">
+          <div className={'wv-card-b' + (selectedStep ? ' has-step' : '')}>
             {!selectedStep ? (
               <>
                 <div className="wv-muted">{t('run.logs.selectStep')}</div>
@@ -771,6 +771,7 @@ function WorkflowRunDetail({ embedded = false, runId: runIdProp = null, onOpenRu
               </>
             ) : (
               <>
+                <div className="wv-step-facts">
                 {(selectedRun?.childRunId || (canSendEvents && isWaitingForEvent(selectedRun)) || FINAL_RUN_STATUS.has(run.status) || selectedRun?.occurrenceId) && (
                   <div className="wv-aside-actions">
                     {selectedRun?.childRunId && (
@@ -840,6 +841,9 @@ function WorkflowRunDetail({ embedded = false, runId: runIdProp = null, onOpenRu
                   <div className="wv-muted">{t('run.logs.didNotRun')}</div>
                 )}
 
+                </div>
+
+                <div className="wv-step-main">
                 {selectedRun?.error && (
                   <div className="wv-callout is-bad"><div>{selectedRun.error}</div></div>
                 )}
@@ -906,6 +910,7 @@ function WorkflowRunDetail({ embedded = false, runId: runIdProp = null, onOpenRu
                     <StepOutputView key={selectedRun.id} output={selectedRun.outputData} fileName={selectedStep?.key || 'output'} />
                   </div>
                 )}
+                </div>
               </>
             )}
           </div>
