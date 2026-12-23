@@ -132,7 +132,7 @@ export default function AssetList() {
                       const last = asset.lastMaterialization
 
                       return (
-                        <tr key={asset.key} className="mv-table-row is-clickable" onClick={() => navigate(assetPath(asset.key))}>
+                        <tr key={asset.key} className={`mv-table-row is-clickable tone-${last ? runStatusTone(last.runStatus) : 'idle'}`} onClick={() => navigate(assetPath(asset.key))}>
                           <td>
                             <Link to={assetPath(asset.key)} className="mv-table-primary ast-key" data-tour="assets.open" onClick={e => e.stopPropagation()}>{asset.key}</Link>
                             <span className="mv-table-muted">{t('steps', { writers: asset.producers?.length ?? 0, readers: asset.consumers?.length ?? 0 })}</span>

@@ -19,9 +19,8 @@
   align-items: flex-start;
   gap: 0.875rem;
   padding: 1rem 1.25rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   border: 1px solid;
-  border-left-width: 4px;
 }
 
 .upcoming-banner > span:first-child,
@@ -57,7 +56,6 @@
 .upcoming-banner.critical {
   background-color: rgba(var(--error-color-rgb), 0.1);
   border-color: rgba(var(--error-color-rgb), 0.3);
-  border-left-color: var(--error-color);
 }
 
 .upcoming-banner.critical > span:first-child {
@@ -67,7 +65,6 @@
 .upcoming-banner.warning {
   background-color: rgba(var(--warning-color-rgb), 0.1);
   border-color: rgba(var(--warning-color-rgb), 0.3);
-  border-left-color: var(--warning-color);
 }
 
 .upcoming-banner.warning > span:first-child {
@@ -77,7 +74,6 @@
 .upcoming-banner.info {
   background-color: rgba(var(--info-color-rgb), 0.08);
   border-color: rgba(var(--info-color-rgb), 0.25);
-  border-left-color: var(--info-color);
 }
 
 .upcoming-banner.info > span:first-child {
@@ -114,4 +110,10 @@
    value on this page worth colouring on its own. */
 .upcoming-overdue {
   color: var(--warning-color);
+}
+
+/* On a phone the text keeps the width, and the button goes under it. */
+@media (max-width: 600px) {
+  .upcoming-banner { flex-wrap: wrap; }
+  .upcoming-banner > div { flex: 1 1 calc(100% - 40px); }
 }

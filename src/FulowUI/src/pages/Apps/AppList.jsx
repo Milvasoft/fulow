@@ -157,7 +157,7 @@ export default function AppList() {
               </thead>
               <tbody>
                 {apps.map(app => (
-                  <tr key={app.id} className="mv-table-row is-clickable" onClick={() => navigate(`/apps/${app.id}`)}>
+                  <tr key={app.id} className={`mv-table-row is-clickable tone-${app.isPublished ? 'success' : 'idle'}`} onClick={() => navigate(`/apps/${app.id}`)}>
                     <td className="mv-col-tight">
                       <span className={'mv-status tone-' + (app.isPublished ? 'success' : 'idle')}>
                         <Icon name={app.isPublished ? 'check_circle' : 'edit_note'} size={14} />

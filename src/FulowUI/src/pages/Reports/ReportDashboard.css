@@ -5,8 +5,7 @@
 .report-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
-  gap: 1.5rem;
-  padding: 1.5rem;
+  gap: 1rem;
 }
 
 .report-card {
@@ -16,7 +15,7 @@
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
   transition: border-color var(--transition-fast), background var(--transition-fast);
   box-shadow: var(--card-shadow);
 }
@@ -26,7 +25,6 @@
    gelmiş gibi gösteriyordu. */
   .report-card:hover:not(.no-data) {
     border-color: var(--accent-color);
-    background: var(--bg-hover);
   }
 
   .report-card.no-data {
@@ -40,24 +38,27 @@
 }
 
 .report-icon {
-  width: 64px;
-  height: 64px;
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  background: var(--surface-2);
+  color: var(--accent-text);
 }
 
 .report-info {
   flex: 1;
+  text-align: left;
   min-width: 0;
 }
 
 .report-info h3 {
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 600;
-  margin: 0 0 0.5rem 0;
+  margin: 0 0 0.25rem 0;
   color: var(--text-primary);
 }
 
@@ -125,7 +126,6 @@
 @media (max-width: 768px) {
   .report-grid {
     grid-template-columns: 1fr;
-    padding: 1rem;
   }
 }
 

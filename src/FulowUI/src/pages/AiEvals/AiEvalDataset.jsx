@@ -16,12 +16,21 @@ import { formatDateTimeIntl, formatNumber, formatPercent } from '../../i18n/form
 import { t as translate } from '../../i18n'
 import { formatCost } from '../AiUsage/aiUsageFormat'
 import TableActions, { ActionButton } from '../../components/TableActions'
+import { StatusCell } from '../../components/TableParts'
 import { METRICS, JUDGE } from './metrics'
 import '../UserManagement/RoleList.css'
 import './AiEvals.css'
 
 // Values of AiEvalRunStatus on the API, as keys of their labels.
 const STATUSES = ['queued', 'running', 'completed', 'failed', 'cancelled']
+// The same tones and icons a run has everywhere else.
+const STATUS_LOOK = {
+  queued: { tone: 'idle', icon: 'schedule' },
+  running: { tone: 'active', icon: 'progress_activity' },
+  completed: { tone: 'success', icon: 'check_circle' },
+  failed: { tone: 'danger', icon: 'error' },
+  cancelled: { tone: 'idle', icon: 'block' },
+}
 const isActive = (status) => status < 2
 
 const MAX_VARIANTS = 6
@@ -311,9 +320,11 @@ function AiEvalDataset() {
             <tbody>
               {runs.length === 0 && <tr><td colSpan={5}>{t('evals.dataset.noRuns')}</td></tr>}
               {runs.map(item => (
-                <tr key={item.id} className={`mv-table-row is-clickable${item.id === runId ? ' ai-evals-selected' : ''}`} onClick={() => setSearchParams({ run: item.id })}>
+                <tr key={item.id} className={`mv-table-row is-clickable tone-${STATUS_LOOK[STATUSES[item.status]]?.tone ?? 'idle'}${item.id === runId ? ' ai-evals-selected' : ''}`} onClick={() => setSearchParams({ run: item.id })}>
                   <td><span className="mv-table-primary">{item.name}</span><span className="mv-table-muted">{item.createdBy}</span></td>
-                  <td>{STATUSES[item.status] ? t(`evals.status.${STATUSES[item.status]}`) : item.status}</td>
+                  <td>{STATUSES[item.status]
+                    ? <StatusCell status={{ ...STATUS_LOOK[STATUSES[item.status]], label: t(`evals.status.${STATUSES[item.status]}`) }} spinning={STATUSES[item.status] === 'running'} />
+                    : item.status}</td>
                   <td className="ai-evals-number">{t('evals.ofTotal', { value: formatNumber(item.done), total: formatNumber(item.total) })}</td>
                   <td>{formatDateTimeIntl(item.createdAt)}</td>
                   <td className="mv-table-actions">

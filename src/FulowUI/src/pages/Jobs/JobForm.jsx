@@ -620,7 +620,6 @@ function JobForm() {
         <Link to={isEditMode ? `/jobs/${id}` : '/jobs'} className="jf-back" title={isEditMode ? t('form.backToDetail') : t('detail.back')}>
           <Icon name="arrow_back" size={20} />
         </Link>
-        <div className="jf-ico"><Icon name={isEditMode ? 'edit' : 'add'} size={22} /></div>
         <div className="jf-title">
           <h1>
             <span className="jf-name">{isEditMode ? t('form.editTitle') : t('list.create')}</span>

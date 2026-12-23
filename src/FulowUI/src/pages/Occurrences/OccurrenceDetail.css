@@ -98,7 +98,7 @@
 }
 
 .occurrence-detail .btn-primary {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: white;
 }
 

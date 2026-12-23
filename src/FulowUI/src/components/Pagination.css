@@ -50,7 +50,7 @@
 }
 
 .mv-page-btn.is-current {
-  background-color: var(--accent-color);
+  background-color: var(--accent-gradient);
   border-color: var(--accent-color);
   color: #fff;
   font-weight: 600;

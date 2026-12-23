@@ -544,7 +544,7 @@
 }
 
 .trigger-btn {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: white;
   border: none;
   min-height: 40px;
@@ -1034,7 +1034,7 @@
   padding: 6px 12px;
   font-size: 0.8rem;
   font-weight: 600;
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: white;
   border-radius: 6px;
 }

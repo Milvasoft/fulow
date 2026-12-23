@@ -12,37 +12,35 @@
 .rp-version { min-width: 230px; }
 .rp-icon-btn {
   display: grid; place-items: center; width: 36px; height: 36px; flex: none; padding: 0;
-  border: 1px solid var(--border-color); border-radius: 9px; background: var(--surface-1);
+  border: 1px solid var(--border-color); border-radius: var(--radius-md, 8px); background: var(--surface-1);
   color: var(--text-secondary); cursor: pointer; transition: background var(--motion-fast, 140ms), color var(--motion-fast, 140ms), border-color var(--motion-fast, 140ms);
 }
 .rp-icon-btn:hover:not(:disabled) { color: var(--text-primary); background: rgba(var(--overlay-rgb), .05); }
 .rp-icon-btn.is-danger:hover:not(:disabled) { color: var(--error-color); border-color: rgba(var(--error-color-rgb), .35); background: rgba(var(--error-color-rgb), .08); }
 .rp-icon-btn:disabled { opacity: .5; cursor: default; }
 
-/* Figure tiles */
-.rp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+/* The figures of a report in one panel, like Figures.css; here a figure can also be a filter. */
+.rp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 2px; padding: 6px; border: 1px solid var(--border-color); border-radius: var(--radius-lg, 12px); background: var(--surface-1); box-shadow: var(--card-shadow); }
 .rp-kpi {
   --tone: var(--text-primary);
-  position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; text-align: left;
-  padding: 14px 16px 14px 18px; border: 1px solid var(--border-color); border-radius: var(--radius-lg, 12px);
-  background: var(--surface-1); box-shadow: var(--card-shadow); color: inherit; font: inherit; overflow: hidden;
+  display: flex; flex-direction: column; gap: 4px; min-width: 0; text-align: left;
+  padding: 10px 14px 12px; border: 0; border-radius: 7px;
+  background: none; color: inherit; font: inherit;
 }
-.rp-kpi::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tone); opacity: .85; }
 .rp-kpi.is-good { --tone: var(--success-color); }
 .rp-kpi.is-bad { --tone: var(--error-color); }
 .rp-kpi.is-warn { --tone: var(--warning-color); }
 .rp-kpi.is-run { --tone: var(--info-color, #3b82f6); }
 .rp-kpi.is-accent { --tone: var(--accent-color); }
 .rp-kpi.is-idle { --tone: var(--text-muted); }
-.rp-kpi-label { display: flex; align-items: center; gap: 6px; font-size: .72rem; font-weight: 500; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-kpi-label { display: flex; align-items: center; gap: 6px; font-size: .8125rem; font-weight: 500; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp-kpi-label .material-symbols-outlined, .rp-kpi-label svg { color: var(--tone); }
-.rp-kpi-value { font-size: 1.55rem; font-weight: 650; line-height: 1.1; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-kpi-value { font-size: 1.5rem; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rp-kpi.is-good .rp-kpi-value, .rp-kpi.is-bad .rp-kpi-value, .rp-kpi.is-warn .rp-kpi-value, .rp-kpi.is-run .rp-kpi-value { color: var(--tone); }
-.rp-kpi-sub { font-size: .72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rp-kpi.is-click { cursor: pointer; transition: border-color var(--motion-fast, 140ms), background var(--motion-fast, 140ms), transform var(--motion-fast, 140ms); }
-.rp-kpi.is-click:hover { border-color: color-mix(in srgb, var(--tone) 45%, var(--border-color)); }
-.rp-kpi.is-click:active { transform: translateY(1px); }
-.rp-kpi.is-active { border-color: color-mix(in srgb, var(--tone) 70%, transparent); background: color-mix(in srgb, var(--tone) 7%, var(--surface-1)); }
+.rp-kpi-sub { font-size: .8125rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-kpi.is-click { cursor: pointer; transition: background-color var(--motion-fast, 140ms); }
+.rp-kpi.is-click:hover { background: var(--bg-hover); }
+.rp-kpi.is-active, .rp-kpi.is-active:hover { background: var(--bg-hover); box-shadow: inset 0 0 0 1px var(--border-light); }
 
 /* Panels */
 .rp-panel { border: 1px solid var(--border-color); border-radius: var(--radius-lg, 12px); background: var(--surface-1); box-shadow: var(--card-shadow); min-width: 0; overflow: hidden; }

@@ -293,6 +293,13 @@
   [class*="-cards"] {
     grid-template-columns: 1fr !important;
   }
+
+  /* These are one panel, not cards (Figures.css): two figures fit side by side. */
+  .fo-stats,
+  .wk-stats,
+  .wv-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 }
 
 @media (max-width: 700px) {
@@ -343,6 +350,34 @@
   border-radius: var(--radius-lg);
   text-align: left;
 }
+
+/* The older name of the same thing, on every page that still writes it. */
+.main-content .page :is(.empty-state, .empty-state-card) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  max-width: none;
+  margin: 0;
+  padding: 40px 32px;
+  border: 1px dashed var(--border-light);
+  border-radius: var(--radius-lg);
+  background: none;
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-size: .9375rem;
+  line-height: 1.5;
+  text-align: left;
+}
+
+.main-content .page :is(.empty-state, .empty-state-card) h3 { margin: 6px 0 0; color: var(--text-primary); font-size: 1.125rem; font-weight: 600; }
+.main-content .page :is(.empty-state, .empty-state-card) p { max-width: 60ch; margin: 0 0 6px; color: var(--text-secondary); font-size: .9375rem; }
+.main-content .page .empty-state-card .empty-icon { display: flex; width: auto; height: auto; margin: 0; background: none; color: var(--text-muted); }
+.main-content .page :is(.empty-state, .empty-state-card, .mv-empty) > .icon,
+.main-content .page .empty-icon > .icon { font-size: 28px !important; color: var(--text-muted); opacity: 1; }
+
+/* In a table the card around it is the box already. */
+.main-content .page :is(.mv-table, .wv-table, .mv-table-card) :is(.empty-state, .empty-state-card, .mv-empty) { border: 0; }
 
 .mv-empty > .icon { color: var(--text-muted); }
 .mv-empty h3 { margin: 6px 0 0; font-size: 1.125rem; font-weight: 600; }

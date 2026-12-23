@@ -220,7 +220,7 @@
 }
 
 .settings-chip.is-active {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   border-color: var(--accent-color);
   color: #fff;
 }

@@ -116,7 +116,7 @@ export default function AssetDetail() {
                 </thead>
                 <tbody>
                   {asset.history.map(m => (
-                    <tr key={m.id} className="mv-table-row">
+                    <tr key={m.id} className={`mv-table-row tone-${runStatusTone(m.runStatus)}`}>
                       <td><TimeCell value={m.materializedAt} /></td>
                       <td>{m.logicalDate ? formatDateTimeIntl(m.logicalDate) : <span className="mv-table-dim">—</span>}</td>
                       <td>

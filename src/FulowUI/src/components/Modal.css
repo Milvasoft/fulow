@@ -175,7 +175,7 @@ body .modal-overlay.modal-overlay-dialog {
 }
 
 .modal-btn-confirm {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: white;
   border-color: transparent;
 }

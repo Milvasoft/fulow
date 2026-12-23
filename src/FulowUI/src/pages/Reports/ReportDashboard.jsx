@@ -193,8 +193,8 @@ function ReportDashboard() {
               style={{ cursor: hasData ? 'pointer' : 'default' }}
             >
               <div className="report-card-header">
-                <div className="report-icon" style={{ backgroundColor: `${metric.color}20`, color: metric.color }}>
-                  <Icon name={metric.icon} size={32} />
+                <div className="report-icon">
+                  <Icon name={metric.icon} size={22} />
                 </div>
                 <div className="report-info">
                   <h3>{t(`types.${metric.type}.name`)}</h3>

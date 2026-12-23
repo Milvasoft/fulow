@@ -211,12 +211,12 @@
 }
 
 .wfb-toolbar-btn--add:hover {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: #fff;
 }
 
 .wfb-toolbar-btn--save {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   border-color: var(--accent-color);
   color: #fff;
 }
@@ -1682,7 +1682,7 @@
 }
 
 .wfb-btn-xs:hover {
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: #fff;
   border-color: var(--accent-color);
 }

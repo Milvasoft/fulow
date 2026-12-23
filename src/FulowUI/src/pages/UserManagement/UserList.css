@@ -94,7 +94,7 @@
   }
 
     .user-list-page .page-btn:hover:not(:disabled) {
-      background: var(--accent-color);
+      background: var(--accent-gradient);
       color: white;
       border-color: var(--accent-color);
     }
@@ -142,7 +142,7 @@
 
   .user-list-page .empty-action-btn {
     padding: 0.75rem 1.5rem;
-    background: var(--accent-color);
+    background: var(--accent-gradient);
     color: white;
     border: none;
     border-radius: 8px;
@@ -350,7 +350,7 @@
     padding: 0.625rem 1.25rem;
     border: none;
     border-radius: 8px;
-    background: var(--accent-color);
+    background: var(--accent-gradient);
     color: white;
     cursor: pointer;
     font-weight: 500;

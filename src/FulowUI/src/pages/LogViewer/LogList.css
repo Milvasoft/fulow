@@ -1,9 +1,5 @@
 /* Live log viewer. Leans on the shared tokens in index.css so it tracks the theme. */
 
-.log-list {
-  padding: 0 1rem;
-}
-
 .log-updated {
   color: var(--text-muted);
   font-size: 0.8rem;
@@ -96,6 +92,39 @@
   border-bottom: 1px solid var(--border-color);
 }
 
+/* The level at the start of the line: the rounded mark of the tables (table.css), slimmer. */
+.log-line,
+.log-group-head {
+  position: relative;
+}
+
+.log-line::before,
+.log-group-head::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--log-mark, transparent);
+}
+
+.log-group-head::before {
+  top: 8px;
+  bottom: 8px;
+  width: 4px;
+}
+
+.log-row.tone-danger,
+.log-group.tone-danger { --log-mark: var(--error-color); }
+.log-row.tone-warning,
+.log-group.tone-warning { --log-mark: var(--warning-color); }
+.log-row.tone-info,
+.log-group.tone-info { --log-mark: var(--info-color); }
+.log-row.tone-idle,
+.log-group.tone-idle { --log-mark: var(--run-idle); }
+
 .log-row:last-child {
   border-bottom: none;
 }
@@ -115,13 +144,8 @@
   font-size: 0.8rem;
   line-height: 1.5;
   color: var(--text-secondary);
-  border-left: 2px solid transparent;
 }
 
-.log-row.tone-danger  .log-line { border-left-color: var(--error-color); }
-.log-row.tone-warning .log-line { border-left-color: var(--warning-color); }
-.log-row.tone-info    .log-line { border-left-color: var(--info-color); }
-.log-row.tone-idle    .log-line { border-left-color: var(--border-color); }
 
 .log-line-bar {
   display: flex;
@@ -295,13 +319,8 @@
   background: var(--bg-secondary);
   cursor: pointer;
   color: var(--text-primary);
-  border-left: 3px solid transparent;
 }
 
-.log-group.tone-danger  .log-group-head { border-left-color: var(--error-color); }
-.log-group.tone-warning .log-group-head { border-left-color: var(--warning-color); }
-.log-group.tone-info    .log-group-head { border-left-color: var(--info-color); }
-.log-group.tone-idle    .log-group-head { border-left-color: var(--border-color); }
 
 .log-group-head:hover {
   background: var(--bg-tertiary);

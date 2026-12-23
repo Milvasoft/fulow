@@ -110,7 +110,7 @@ function Profile() {
     return (
       <div className="page profile-page">
         <div className="page-header">
-          <h1><Icon name="person" size={24} /> {t('title')}</h1>
+          <h1>{t('title')}</h1>
         </div>
         <SkeletonCard lines={3} />
         <div className="profile-cols">
@@ -152,7 +152,6 @@ function Profile() {
       <div className="page-header">
         <div className="page-title page-title--stacked">
           <h1>
-            <Icon name="person" size={24} />
             {t('title')}
           </h1>
           <p className="page-subtitle">{t('subtitle')}</p>

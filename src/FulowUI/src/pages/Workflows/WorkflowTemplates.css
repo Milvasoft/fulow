@@ -1,5 +1,5 @@
-.wt-page { display: flex; flex-direction: column; gap: 16px; }
-.wt-group h2 { margin: 8px 0 10px; font-size: .95rem; font-weight: 600; color: var(--text-secondary); }
+.wt-page { display: flex; flex-direction: column; gap: 8px; }
+.wt-group h2 { margin: 4px 0 10px; font-size: .95rem; font-weight: 600; color: var(--text-secondary); }
 .wt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
 .wt-card { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 16px; border: 1px solid var(--border-color); border-radius: var(--radius-lg); background: var(--surface-1); box-shadow: var(--card-shadow); }
 .wt-card-h { display: flex; align-items: center; gap: 10px; }

@@ -94,7 +94,7 @@
 @media (max-width: 720px) {
   .lp-header { flex-wrap: wrap; }
   .lp-actions { width: 100%; justify-content: flex-start; }
-  .lp-toolbar-end { margin-left: 0; }
+  .lp-toolbar-end { margin-left: 0; flex-wrap: wrap; }
   .lp-search { width: 100%; }
   .lp-search input, .lp-btn, .lp-clear { height: 44px; }
   .lp-search input { font-size: 1rem; }

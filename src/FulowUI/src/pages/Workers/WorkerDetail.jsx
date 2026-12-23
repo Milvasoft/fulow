@@ -328,7 +328,7 @@ function WorkerDetail() {
                   </thead>
                   <tbody>
                     {health.instances.map(instance => (
-                      <tr key={instance.instanceId} className={instance.state === 'silent' ? 'is-warn' : instance.state === 'off' ? 'is-off' : ''}>
+                      <tr key={instance.instanceId} className={instance.state === 'silent' ? 'is-warn tone-warning' : instance.state === 'off' ? 'is-off tone-idle' : 'tone-success'}>
                         <td>
                           <code className="wk-mono">{instance.instanceId}</code>
                           {(instance.hostName || instance.ipAddress) && (

@@ -232,7 +232,7 @@
   min-width: 20px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 700;
@@ -613,7 +613,7 @@
     width: 44px;
     height: 44px;
     border-radius: 8px;
-    background-color: var(--accent-color);
+    background-color: var(--accent-gradient);
     border: none;
     color: white;
     display: flex;

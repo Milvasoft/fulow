@@ -34,7 +34,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--accent-color), var(--accent-gradient));
+  background: var(--accent-color);
   display: flex;
   align-items: center;
   justify-content: center;

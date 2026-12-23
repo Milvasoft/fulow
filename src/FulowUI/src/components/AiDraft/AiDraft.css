@@ -37,7 +37,7 @@
 
 .aid-btn--primary {
   border-color: var(--accent-color);
-  background: var(--accent-color);
+  background: var(--accent-gradient);
   color: #fff;
 }
 
