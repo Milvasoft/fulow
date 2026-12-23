@@ -8,7 +8,10 @@ import ServiceMemoryStats from '../../components/ServiceMemoryStats/ServiceMemor
 import CollapsibleSection from '../../components/CollapsibleSection'
 import { SkeletonDashboard } from '../../components/Skeleton'
 import { formatNumber } from '../../i18n/format'
+import { formatDurationMs } from '../../utils/dateUtils'
 import { reportToTour } from '../../utils/tour'
+import { Attention, ComponentStrip, Resources } from './MonitoringParts'
+import { attentionItems, componentStates, queueHealth, systemHealth, verdict } from './monitoringState'
 import './Monitoring.css'
 
  
@@ -49,7 +52,7 @@ import './Monitoring.css'
  */
 
 /* ── Health vocabulary ────────────────────────────────────────────────────────
-   The API sends ordinals; these are the four states and how each is drawn. `tone` is the
+   The states and how each is drawn. `tone` is the
    same vocabulary the tables use, so a warning looks like a warning everywhere. */
 
 const HEALTH = {
@@ -57,10 +60,16 @@ const HEALTH = {
   Warning: { tone: 'warning', icon: 'warning', key: 'Warning' },
   Degraded: { tone: 'warning', icon: 'error', key: 'Degraded' },
   Critical: { tone: 'danger', icon: 'error', key: 'Critical' },
+  Unavailable: { tone: 'danger', icon: 'cloud_off', key: 'Unavailable' },
   Unknown: { tone: 'idle', icon: 'help', key: 'Unknown' },
 }
 
-const HEALTH_BY_ORDINAL = { 0: 'Healthy', 1: 'Warning', 2: 'Critical', 3: 'Degraded' }
+const VERDICT = {
+  success: { icon: 'check_circle', key: 'Healthy' },
+  warning: { icon: 'warning', key: 'Warning' },
+  danger: { icon: 'error', key: 'Critical' },
+  idle: { icon: 'help', key: 'Unknown' },
+}
 
 const healthOf = (name) => HEALTH[name] ?? HEALTH.Unknown
 
@@ -119,7 +128,7 @@ function Sparkline({ values = [], tone = 'accent' }) {
  * poll the sample-to-sample difference is noise, and a number that flickers between +3
  * and -2 teaches nothing.
  */
-function Signal({ label, value, unit = '', tone = 'accent', history = [], hint }) {
+function Signal({ label, value, unit = '', tone = 'accent', history = [], hint, note }) {
   const first = history[0]
   const last = history[history.length - 1]
   const delta = history.length > 3 && typeof first === 'number' ? last - first : null
@@ -132,6 +141,7 @@ function Signal({ label, value, unit = '', tone = 'accent', history = [], hint }
       <span className="mvm-signal-value">
         {value}
         {unit && <span className="mvm-signal-unit">{unit}</span>}
+        {note && <span className="mvm-signal-note"><Icon name="schedule" size={14} />{note}</span>}
       </span>
 
       <div className="mvm-signal-foot">
@@ -164,6 +174,9 @@ function Monitoring() {
   const [health, setHealth] = useState(null)
   const [breaker, setBreaker] = useState(null)
   const [catalogue, setCatalogue] = useState(null)
+  const [checks, setChecks] = useState([])
+  const [activity, setActivity] = useState(null)
+  const [resources, setResources] = useState(null)
   const [loading, setLoading] = useState(true)
   const [lastRefresh, setLastRefresh] = useState(null)
   const [stopOpen, setStopOpen] = useState(false)
@@ -183,7 +196,7 @@ function Monitoring() {
    * with an empty dependency list, so they would otherwise keep appending to whatever
    * the series was on first render and the history would never grow past one entry.
    */
-  const [series, setSeries] = useState({ queue: [], active: [], success: [] })
+  const [series, setSeries] = useState({ queue: [], waiting: [], running: [], success: [] })
 
   const loadHealth = useCallback(async () => {
     try {
@@ -194,10 +207,10 @@ function Monitoring() {
 
       const mapped = {
         ...data,
-        overallHealth: HEALTH_BY_ORDINAL[data.overallHealth] ?? data.overallHealth ?? 'Unknown',
+        overallHealth: systemHealth(data.overallHealth),
         queueStats: (data.queueStats || []).map(queue => ({
           ...queue,
-          healthStatus: HEALTH_BY_ORDINAL[queue.healthStatus] ?? queue.healthStatus ?? 'Unknown',
+          healthStatus: queueHealth(queue.healthStatus),
         })),
       }
 
@@ -207,7 +220,6 @@ function Monitoring() {
       setSeries(current => ({
         ...current,
         queue: pushSample(current.queue, queueDepth),
-        active: pushSample(current.active, mapped.totalActiveJobs || 0),
       }))
       setLastRefresh(new Date())
     } catch (err) {
@@ -233,6 +245,55 @@ function Monitoring() {
     }
   }, [])
 
+  // The breaker exists only where Redis does; with PostgreSQL alone there is nothing to ask for.
+  const loadChecks = useCallback(async () => {
+    let answer
+
+    try {
+      answer = await api.get('/healthcheck/ready')
+    } catch (err) {
+      // Answers 503 with the same body when a part is down, which is when it matters most.
+      answer = err.response?.data
+    }
+
+    const list = answer?.checks ?? []
+
+    setChecks(list)
+
+    if (list.some(check => check.name === 'Redis')) await loadBreaker()
+    else setBreaker(null)
+  }, [loadBreaker])
+
+  const loadActivity = useCallback(async () => {
+    try {
+      const data = (await api.get('/admin/activity'))?.data
+
+      if (!data) return
+
+      setActivity(data)
+      setSeries(current => ({
+        ...current,
+        waiting: pushSample(current.waiting, data.executions?.queued),
+        running: pushSample(current.running, data.executions?.running),
+      }))
+    } catch (err) {
+      console.error('Failed to load activity:', err)
+    }
+  }, [])
+
+  const loadResources = useCallback(async () => {
+    try {
+      setResources((await api.get('/admin/resource-usage'))?.data ?? null)
+    } catch (err) {
+      console.error('Failed to load resource usage:', err)
+    }
+  }, [])
+
+  const loadLive = useCallback(
+    () => Promise.all([loadHealth(), loadChecks(), loadActivity(), loadResources()]),
+    [loadHealth, loadChecks, loadActivity, loadResources],
+  )
+
   // The job catalogue is inventory, not health: it changes when someone creates a job,
   // not on its own. Fetched once, and again only when the page is refreshed by hand.
   const loadCatalogue = useCallback(async () => {
@@ -246,8 +307,8 @@ function Monitoring() {
   }, [])
 
   const loadAll = useCallback(async () => {
-    await Promise.all([loadHealth(), loadBreaker(), loadCatalogue()])
-  }, [loadHealth, loadBreaker, loadCatalogue])
+    await Promise.all([loadLive(), loadCatalogue()])
+  }, [loadLive, loadCatalogue])
 
   useEffect(() => {
     let cancelled = false
@@ -266,13 +327,10 @@ function Monitoring() {
   useEffect(() => {
     if (!autoRefresh) return
 
-    const timer = setInterval(() => {
-      loadHealth()
-      loadBreaker()
-    }, 5000)
+    const timer = setInterval(loadLive, 5000)
 
     return () => clearInterval(timer)
-  }, [autoRefresh, loadHealth, loadBreaker])
+  }, [autoRefresh, loadLive])
 
   const runControl = async (fn, fact) => {
     setBusy(true)
@@ -303,7 +361,9 @@ function Monitoring() {
 
   if (loading) return <SkeletonDashboard />
 
-  const overall = healthOf(health?.overallHealth)
+  const components = componentStates(checks, activity?.workers)
+  const found = verdict({ health, components, breaker, activity, resources })
+  const overall = VERDICT[found.severity]
   const dispatcherOn = !!health?.dispatcherEnabled
   const queues = health?.queueStats || []
   // On Kafka every entry is a topic and its depth is the consumer lag of the group that reads it.
@@ -311,6 +371,7 @@ function Monitoring() {
   const queueDepth = queues.reduce((sum, q) => sum + (q.messageCount || 0), 0)
   const starvedQueues = queues.filter(q => q.messageCount > 0 && q.consumerCount === 0)
   const criticalQueues = queues.filter(q => q.healthStatus === 'Critical')
+  const oldestQueuedAt = activity?.executions?.oldestQueuedAt
 
   /*
    * The strip states the problem, not the label. "Critical" tells someone the severity but
@@ -318,15 +379,11 @@ function Monitoring() {
    * reasons are ordered by how much they demand attention, and only the first is shown -
    * a list of problems in a banner is a wall, and the detail is right below anyway.
    */
-  const reason = !dispatcherOn
-    ? t('verdict.reasons.dispatcherStopped')
-    : criticalQueues.length > 0
-      ? t('verdict.reasons.queuesAtCapacity', { count: criticalQueues.length })
-      : breaker?.healthStatus === 'Critical'
-        ? t('verdict.reasons.redisFailing')
-        : starvedQueues.length > 0
-          ? t('verdict.reasons.queuesStarved', { count: starvedQueues.length })
-          : null
+  const reason = found.reason && t(`verdict.reasons.${found.reason}`, {
+    count: found.count,
+    name: found.name === 'FileStore' ? t('components.FileStore') : found.name,
+    time: formatDurationMs(found.ms),
+  })
 
   return (
     <div className="page mvm-page">
@@ -345,16 +402,16 @@ function Monitoring() {
 
       {/* ── Verdict ────────────────────────────────────────────────────────
           One line, always present, and the only place the overall state is stated. */}
-      <div className={`mvm-verdict tone-${overall.tone}`}>
+      <div className={`mvm-verdict tone-${found.severity}`} role="status">
         <span className="mvm-verdict-icon">
           <Icon name={overall.icon} size={26} />
         </span>
 
         <div className="mvm-verdict-text">
           <strong>
-            {overall.key === 'Healthy' && !reason ? t('verdict.allHealthy') : t(`verdict.system.${overall.key}`)}
+            {found.severity === 'success' ? t('verdict.allHealthy') : t(`verdict.system.${overall.key}`)}
           </strong>
-          <p>{reason || t('verdict.allGood')}</p>
+          {(reason || found.severity === 'success') && <p>{reason || t('verdict.allGood')}</p>}
         </div>
 
         <div className="mvm-verdict-actions">
@@ -379,8 +436,12 @@ function Monitoring() {
         </div>
       )}
 
+      {components.length > 0 && <ComponentStrip parts={components} />}
+
+      <Attention items={attentionItems(activity)} />
+
       {/* ── Signals ────────────────────────────────────────────────────────
-          The four values that move. Everything else on the page explains one of them. */}
+          The four values that move. */}
       <div className="mvm-signals">
         <Signal
           label={isKafka ? t('signals.consumerLag') : t('signals.queueDepth')}
@@ -390,13 +451,20 @@ function Monitoring() {
           hint={isKafka ? t('signals.consumerLagHint') : t('signals.queueDepthHint')}
         />
         <Signal
-          label={t('signals.activeJobs')}
-          value={formatNumber(health?.totalActiveJobs ?? 0)}
-          tone="accent"
-          history={series.active}
-          hint={t('signals.activeJobsHint')}
+          label={t('signals.waiting')}
+          value={formatNumber(activity?.executions?.queued)}
+          tone={found.reason === 'longWait' ? 'warning' : 'accent'}
+          history={series.waiting}
+          note={oldestQueuedAt && formatDurationMs(Math.max(0, Date.now() - new Date(oldestQueuedAt).getTime()))}
+          hint={t('signals.waitingHint')}
         />
         <Signal
+          label={t('signals.running')}
+          value={formatNumber(activity?.executions?.running)}
+          history={series.running}
+          hint={t('signals.runningHint')}
+        />
+        {breaker ? <Signal
           label={t('signals.redisSuccess')}
           // The API reports 0% while nothing was measured yet, which reads as an outage.
           value={breaker?.totalOperations ? formatNumber(breaker.successRatePercentage, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–'}
@@ -404,14 +472,15 @@ function Monitoring() {
           tone={healthOf(breaker?.healthStatus).tone === 'success' ? 'success' : healthOf(breaker?.healthStatus).tone}
           history={series.success}
           hint={t('signals.redisSuccessHint')}
-        />
-        <Signal
+        /> : <Signal
           label={t('signals.consumers')}
           value={formatNumber(queues.reduce((sum, q) => sum + (q.consumerCount || 0), 0))}
           tone={starvedQueues.length ? 'warning' : 'accent'}
           hint={t('signals.consumersHint')}
-        />
+        />}
       </div>
+
+      <Resources resources={resources} activity={activity} />
 
       {/* ── Queues ─────────────────────────────────────────────────────────
           A list of records, so it uses the same table as every other list in the app.
@@ -475,7 +544,7 @@ function Monitoring() {
                       <div className="mvm-depth">
                         <span className="mvm-depth-value">{formatNumber(queue.messageCount)}</span>
                         <span className="mvm-depth-bar">
-                          <span className={`tone-${status.tone}`} style={{ width: `${Math.max(1.5, fill)}%` }} />
+                          <span className={`tone-${status.tone}`} style={{ width: fill > 0 ? `${Math.max(1.5, fill)}%` : 0 }} />
                         </span>
                       </div>
                     </td>
@@ -497,7 +566,7 @@ function Monitoring() {
           The breaker had a card of four stat boxes. Three of them - operations, failures,
           time since last failure - are only ever read to explain the success rate, which
           is already a signal above. So this is a sentence with the numbers folded in. */}
-      <div className={`mvm-panel tone-${healthOf(breaker?.healthStatus).tone}`}>
+      {breaker && <div className={`mvm-panel tone-${healthOf(breaker?.healthStatus).tone}`}>
         <div className="mvm-panel-head">
           <Icon name="bolt" size={18} />
           <h2>{t('breaker.title')}</h2>
@@ -534,7 +603,7 @@ function Monitoring() {
             {breaker.recommendation}
           </p>
         )}
-      </div>
+      </div>}
 
       {/* ── Inventory ──────────────────────────────────────────────────────
           Not health. One line, at the bottom, off the polling loop. */}

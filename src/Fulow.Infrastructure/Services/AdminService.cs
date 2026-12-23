@@ -3,9 +3,11 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Fulow.Application.Dtos.AdminDtos;
 using Fulow.Application.Interfaces;
+using Fulow.Application.Interfaces.Coordination;
 using Fulow.Application.Utils.Constants;
 using Fulow.Application.Utils.Enums;
 using Fulow.Application.Utils.Extensions;
+using Fulow.Domain;
 using Fulow.Infrastructure.BackgroundServices.Base;
 using Fulow.Infrastructure.Persistence.Context;
 using Fulow.Infrastructure.Services.Redis;
@@ -91,6 +93,162 @@ public class AdminService(IServiceProvider serviceProvider) : IAdminService
         };
 
         return Response<SystemHealthInfo>.Success(health);
+    }
+
+    /// <summary>
+    /// Gets what the whole instance is doing and what needs attention, across every project.
+    /// </summary>
+    /// <remarks>
+    /// The project filter is left out on purpose: this is instance data behind the SystemAdministration permission.
+    /// The large tables (occurrences, workflow runs) are only read through their (Status, CreatedAt) indexes.
+    /// </remarks>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Activity of the instance</returns>
+    [Cache(CacheConstant.Key.PlatformActivity, CacheConstant.Time.Seconds10)]
+    public async Task<Response<PlatformActivityDto>> GetPlatformActivityAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _serviceProvider.CreateAsyncScope();
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<FulowDbContext>();
+        var now = DateTime.UtcNow;
+        var workers = await scope.ServiceProvider.GetRequiredService<IWorkerStore>().GetAllWorkersAsync(cancellationToken);
+
+        var activity = new PlatformActivityDto
+        {
+            Timestamp = now,
+            Workers = new WorkerActivityDto { Total = workers.Count, Online = workers.Count(w => w.Status == WorkerStatus.Active) },
+            Executions = await ReadExecutionsAsync(dbContext, now.AddHours(-1), cancellationToken),
+            Workflows = await ReadWorkflowsAsync(dbContext, now.AddHours(-1), cancellationToken),
+            Triggers = await ReadTriggersAsync(dbContext, cancellationToken),
+            Ai = await ReadAiAsync(dbContext, now.AddDays(-1), cancellationToken),
+            Files = await ReadFilesAsync(dbContext, cancellationToken),
+            GitSync = new IntegrationActivityDto
+            {
+                Total = await AllProjects(dbContext.GitSyncConnections).CountAsync(cancellationToken),
+                Failing = await AllProjects(dbContext.GitSyncConnections).CountAsync(c => c.LastStatus == "Failed", cancellationToken)
+            },
+            AuditForwarders = new IntegrationActivityDto
+            {
+                Total = await dbContext.AuditForwarders.CountAsync(f => f.Enabled, cancellationToken),
+                Failing = await dbContext.AuditForwarders.CountAsync(f => f.Enabled && f.ConsecutiveFailures > 0, cancellationToken)
+            },
+            Database = await ReadDatabaseAsync(dbContext, cancellationToken)
+        };
+
+        return Response<PlatformActivityDto>.Success(activity);
+    }
+
+    private static IQueryable<T> AllProjects<T>(IQueryable<T> source) where T : class
+        => source.AsNoTracking().IgnoreQueryFilters([FulowDbContext.ProjectFilterName]);
+
+    private static async Task<ExecutionActivityDto> ReadExecutionsAsync(FulowDbContext dbContext, DateTime since, CancellationToken cancellationToken)
+    {
+        var occurrences = AllProjects(dbContext.JobOccurrences);
+
+        var open = await occurrences.Where(o => o.Status == JobOccurrenceStatus.Queued || o.Status == JobOccurrenceStatus.Running || o.Status == JobOccurrenceStatus.Suspended)
+                                    .GroupBy(o => o.Status)
+                                    .Select(g => new { Status = g.Key, Count = g.Count(), Oldest = g.Min(o => o.HoldReason == null ? (DateTime?)o.CreatedAt : null) })
+                                    .ToListAsync(cancellationToken);
+
+        var ended = await occurrences.Where(o => (o.Status == JobOccurrenceStatus.Completed || o.Status == JobOccurrenceStatus.Failed || o.Status == JobOccurrenceStatus.TimedOut) && o.CreatedAt >= since)
+                                     .GroupBy(o => o.Status)
+                                     .Select(g => new { Status = g.Key, Count = g.Count() })
+                                     .ToListAsync(cancellationToken);
+
+        var queued = open.FirstOrDefault(o => o.Status == JobOccurrenceStatus.Queued);
+
+        return new ExecutionActivityDto
+        {
+            Queued = queued?.Count ?? 0,
+            OldestQueuedAt = queued?.Oldest,
+            Running = open.FirstOrDefault(o => o.Status == JobOccurrenceStatus.Running)?.Count ?? 0,
+            Suspended = open.FirstOrDefault(o => o.Status == JobOccurrenceStatus.Suspended)?.Count ?? 0,
+            Held = await AllProjects(dbContext.HeldDispatches).CountAsync(cancellationToken),
+            CompletedLastHour = ended.FirstOrDefault(o => o.Status == JobOccurrenceStatus.Completed)?.Count ?? 0,
+            FailedLastHour = ended.Where(o => o.Status != JobOccurrenceStatus.Completed).Sum(o => o.Count),
+            UnresolvedFailures = await AllProjects(dbContext.FailedOccurrences).CountAsync(f => !f.Resolved, cancellationToken)
+        };
+    }
+
+    private static async Task<WorkflowActivityDto> ReadWorkflowsAsync(FulowDbContext dbContext, DateTime since, CancellationToken cancellationToken)
+    {
+        var running = AllProjects(dbContext.WorkflowRuns).Where(r => r.Status == WorkflowStatus.Running);
+
+        return new WorkflowActivityDto
+        {
+            Running = await running.CountAsync(cancellationToken),
+            // Through the running runs: step runs have no index on their status.
+            WaitingApprovals = await running.Join(AllProjects(dbContext.WorkflowStepRuns), r => r.Id, s => s.RunId, (r, s) => s)
+                                            .CountAsync(s => s.NodeType == WorkflowNodeType.Approval && s.Status == WorkflowStepStatus.Running, cancellationToken),
+            FailedLastHour = await AllProjects(dbContext.WorkflowRuns).CountAsync(r => r.Status == WorkflowStatus.Failed && r.CreatedAt >= since, cancellationToken)
+        };
+    }
+
+    private static async Task<TriggerActivityDto> ReadTriggersAsync(FulowDbContext dbContext, CancellationToken cancellationToken)
+    {
+        var enabled = AllProjects(dbContext.WorkflowTriggers).Where(t => t.IsEnabled);
+        var failing = enabled.Where(t => t.LastError != null && t.LastError != "");
+
+        return new TriggerActivityDto
+        {
+            Enabled = await enabled.CountAsync(cancellationToken),
+            Failing = await failing.CountAsync(cancellationToken),
+            FailingTriggers = await failing.OrderByDescending(t => t.LastErrorAt)
+                                           .Take(5)
+                                           .Select(t => new FailingTriggerDto { WorkflowId = t.WorkflowId, Name = t.Name, LastErrorAt = t.LastErrorAt })
+                                           .ToListAsync(cancellationToken)
+        };
+    }
+
+    private static async Task<AiActivityDto> ReadAiAsync(FulowDbContext dbContext, DateTime since, CancellationToken cancellationToken)
+    {
+        // The index on usage starts with the project, so the projects are named for it to be used.
+        var projectIds = await dbContext.Projects.AsNoTracking().Select(p => p.Id).ToListAsync(cancellationToken);
+
+        var usage = await AllProjects(dbContext.AiUsages).Where(u => projectIds.Contains(u.ProjectId) && u.CreatedAt >= since)
+                                                         .GroupBy(u => 1)
+                                                         .Select(g => new
+                                                         {
+                                                             Calls = g.Count(),
+                                                             Tokens = g.Sum(u => (u.InputTokens ?? 0) + (u.OutputTokens ?? 0)),
+                                                             Cost = g.Sum(u => u.Cost ?? u.EstimatedCost)
+                                                         })
+                                                         .FirstOrDefaultAsync(cancellationToken);
+
+        return new AiActivityDto { Calls = usage?.Calls ?? 0, Tokens = usage?.Tokens ?? 0, Cost = usage?.Cost ?? 0 };
+    }
+
+    private static async Task<FileActivityDto> ReadFilesAsync(FulowDbContext dbContext, CancellationToken cancellationToken)
+    {
+        var files = await AllProjects(dbContext.StoredFiles).Where(f => f.Status == StoredFileStatus.Available)
+                                                            .GroupBy(f => 1)
+                                                            .Select(g => new { Count = g.Count(), Size = g.Sum(f => f.Size) })
+                                                            .FirstOrDefaultAsync(cancellationToken);
+
+        return new FileActivityDto { Count = files?.Count ?? 0, SizeBytes = files?.Size ?? 0 };
+    }
+
+    private static async Task<DatabaseActivityDto> ReadDatabaseAsync(FulowDbContext dbContext, CancellationToken cancellationToken)
+    {
+        // Without the pg_monitor role other users' queries are hidden; the longest one is then the longest of Fulow itself.
+        var sql = @"
+            SELECT
+                pg_database_size(current_database()) AS size_bytes,
+                (SELECT COUNT(*)::int FROM pg_stat_activity WHERE backend_type = 'client backend' OR backend_type IS NULL) AS connections,
+                current_setting('max_connections')::int AS max_connections,
+                COALESCE((SELECT EXTRACT(EPOCH FROM MAX(clock_timestamp() - query_start))::double precision
+                          FROM pg_stat_activity
+                          WHERE datname = current_database() AND state = 'active' AND pid <> pg_backend_pid() AND backend_type = 'client backend'), 0) AS longest_query_seconds";
+
+        var row = await dbContext.Database.SqlQueryRaw<DatabaseActivityRawDto>(sql).FirstAsync(cancellationToken);
+
+        return new DatabaseActivityDto
+        {
+            SizeBytes = row.size_bytes,
+            Connections = row.connections,
+            MaxConnections = row.max_connections,
+            LongestQuerySeconds = Math.Round(Math.Max(0, row.longest_query_seconds), 1)
+        };
     }
 
     /// <summary>
@@ -213,7 +371,10 @@ public class AdminService(IServiceProvider serviceProvider) : IAdminService
         var tableBloatResponse = await tableBloatTask;
 
         var tableSizes = tableSizesResponse.Data ?? [];
-        var totalSizeBytes = tableSizes.Sum(t => t.SizeBytes);
+        await using var scope = _serviceProvider.CreateAsyncScope();
+
+        // The list holds the largest tables only, so their sum is not the size of the database.
+        var totalSizeBytes = (await ReadDatabaseAsync(scope.ServiceProvider.GetRequiredService<FulowDbContext>(), cancellationToken)).SizeBytes;
 
         var stats = new DatabaseStatisticsDto
         {
@@ -296,7 +457,6 @@ public class AdminService(IServiceProvider serviceProvider) : IAdminService
               AND ui.indexrelname NOT LIKE 'AK_%'
               AND i.indisprimary = false
               AND i.indisunique = false
-              AND ui.relname IN ('JobOccurrences', 'JobOccurrenceLogs', 'ScheduledJobs', 'FailedOccurrences')
             ORDER BY pg_relation_size(ui.indexrelid) DESC";
 
         var indexesRaw = await dbContext.Database.SqlQueryRaw<IndexStatsRawDto>(sql).ToListAsync(cancellationToken);
@@ -561,14 +721,17 @@ public class AdminService(IServiceProvider serviceProvider) : IAdminService
     /// <param name="queueStats"></param>
     /// <param name="dispatcherEnabled"></param>
     /// <returns></returns>
-    private static SystemHealth DetermineOverallHealth(List<QueueStats> queueStats, bool dispatcherEnabled)
+    internal static SystemHealth DetermineOverallHealth(List<QueueStats> queueStats, bool dispatcherEnabled)
     {
         if (!dispatcherEnabled)
             return SystemHealth.Degraded;
 
         var hasCritical = queueStats.Any(q => q.HealthStatus == QueueHealthStatus.Critical);
 
-        if (hasCritical)
+        // One unavailable queue can simply not exist yet; when none answers, the broker does not.
+        var brokerDown = queueStats.Count > 0 && queueStats.All(q => q.HealthStatus == QueueHealthStatus.Unavailable);
+
+        if (hasCritical || brokerDown)
             return SystemHealth.Critical;
 
         var hasWarning = queueStats.Any(q => q.HealthStatus == QueueHealthStatus.Warning);
@@ -590,6 +753,17 @@ internal class TableSizeRawDto
     public string tablename { get; set; }
     public string size { get; set; }
     public long size_bytes { get; set; }
+}
+
+/// <summary>
+/// Raw DTO for the database activity query (matches PostgreSQL column names).
+/// </summary>
+internal class DatabaseActivityRawDto
+{
+    public long size_bytes { get; set; }
+    public int connections { get; set; }
+    public int max_connections { get; set; }
+    public double longest_query_seconds { get; set; }
 }
 
 /// <summary>

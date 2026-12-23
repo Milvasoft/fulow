@@ -5,11 +5,12 @@
     "Warning": "Uyarı",
     "Degraded": "Düşük performans",
     "Critical": "Kritik",
-    "Unknown": "Bilinmiyor"
+    "Unknown": "Bilinmiyor",
+    "Unavailable": "Ulaşılamıyor"
   },
   "verdict": {
     "allHealthy": "Tüm sistemler sağlıklı",
-    "allGood": "Dağıtıcı çalışıyor, kuyruklar kapasite içinde, Redis yanıt veriyor.",
+    "allGood": "Dağıtıcı çalışıyor, tüm parçalar yanıt veriyor.",
     "system": {
       "Healthy": "Sistem sağlıklı",
       "Warning": "Sistemde uyarı var",
@@ -23,7 +24,13 @@
       "queuesAtCapacity_other": "{{count}} kuyruk kapasitesinin sınırında.",
       "redisFailing": "Redis, devre kesiciyi riske atacak sıklıkta hata veriyor.",
       "queuesStarved_one": "{{count}} kuyrukta mesaj var ama tüketici yok.",
-      "queuesStarved_other": "{{count}} kuyrukta mesaj var ama tüketici yok."
+      "queuesStarved_other": "{{count}} kuyrukta mesaj var ama tüketici yok.",
+      "componentDown": "{{name}} yanıt vermiyor.",
+      "queuesUnreachable": "Kuyruklar okunamıyor. Mesaj aracısı kapalı olabilir.",
+      "noWorkers": "Çevrimiçi worker yok, hiçbir iş çalışamaz.",
+      "diskNearlyFull": "Disk neredeyse dolu.",
+      "connectionsNearlyFull": "Veritabanında boş bağlantı neredeyse kalmadı.",
+      "longWait": "Bir çalıştırma {{time}} süredir bekliyor."
     }
   },
   "dispatcher": {
@@ -43,12 +50,14 @@
     "queueDepthHint": "Tüm kuyruklarda bekleyen toplam mesaj.",
     "consumerLag": "Tüketici gecikmesi",
     "consumerLagHint": "Tüm topic'lerde, tüketici grubunun henüz commit etmediği kayıtlar.",
-    "activeJobs": "Aktif işler",
-    "activeJobsHint": "Şu anda dağıtılmaya uygun işler.",
     "redisSuccess": "Redis başarısı",
-    "redisSuccessHint": "Son bir saatte başarılı olan Redis işlemlerinin oranı.",
+    "redisSuccessHint": "Başarılı olan Redis işlemlerinin oranı.",
     "consumers": "Tüketiciler",
-    "consumersHint": "Tüm kuyruklara bağlı worker'lar."
+    "consumersHint": "Tüm kuyruklara bağlı worker'lar.",
+    "waiting": "Bekleyen çalıştırmalar",
+    "waitingHint": "Worker bekleyen çalıştırmalar ve en eskisinin bekleme süresi.",
+    "running": "Şu an çalışan",
+    "runningHint": "Tüm projelerde bir worker üzerindeki çalıştırmalar."
   },
   "queues": {
     "queues": "Kuyruklar",
@@ -179,5 +188,48 @@
       "gc": "<b>GC Nesil 0/1/2</b> — Nesil başına çöp toplama sayısı (süreç geneli). Sık Nesil 2 toplamaları yüksek bellek baskısına işaret edebilir.",
       "note": "Gerçek bir bellek sızıntısı, büyük bir toplam Ayrılan değeriyle değil, sürekli artan <b>Süreç belleği</b> ve sıfırdan büyük <b>Olası sızıntılar</b> sayısıyla kendini gösterir."
     }
+  },
+  "components": {
+    "title": "Bileşenler",
+    "FileStore": "Dosya deposu",
+    "Workers": "Worker'lar",
+    "online": "{{online}} / {{total}} çevrimiçi",
+    "states": {
+      "good": "Yanıt veriyor",
+      "warn": "Düşük performans",
+      "bad": "Yanıt vermiyor"
+    }
+  },
+  "attention": {
+    "title": "İlgilenilmesi gerekenler",
+    "failures_one": "çözülmemiş hata",
+    "failures_other": "çözülmemiş hata",
+    "triggers_one": "hatalı tetikleyici",
+    "triggers_other": "hatalı tetikleyici",
+    "gitSync_one": "başarısız Git eşitlemesi",
+    "gitSync_other": "başarısız Git eşitlemesi",
+    "auditForwarders_one": "hatalı denetim iletici",
+    "auditForwarders_other": "hatalı denetim iletici",
+    "approvals_one": "bekleyen onay",
+    "approvals_other": "bekleyen onay",
+    "held_one": "limite takılan çalıştırma",
+    "held_other": "limite takılan çalıştırma"
+  },
+  "resources": {
+    "title": "Kaynaklar",
+    "cpu": "API CPU",
+    "cpuHint": "Son ölçümden beri API'nin tüm makinedeki kullanımı.",
+    "memory": "API belleği",
+    "memoryHint": "API'nin kullanabileceği toplam: {{total}}.",
+    "disk": "Disk",
+    "diskHint": "{{free}} boş.",
+    "database": "Veritabanı",
+    "databaseHint": "Çubuk bağlantıları gösterir: {{used}} / {{max}} kullanımda.",
+    "files": "Dosyalar",
+    "filesHint_one": "Dosya deposunda {{value}} dosya.",
+    "filesHint_other": "Dosya deposunda {{value}} dosya.",
+    "ai": "AI, 24 saat",
+    "aiHint_one": "{{value}} çağrı, {{tokens}} token.",
+    "aiHint_other": "{{value}} çağrı, {{tokens}} token."
   }
 }

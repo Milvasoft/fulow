@@ -2427,6 +2427,17 @@
             </summary>
             <returns>System health information</returns>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.AdminService.GetPlatformActivityAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets what the whole instance is doing and what needs attention, across every project.
+            </summary>
+            <remarks>
+            The project filter is left out on purpose: this is instance data behind the SystemAdministration permission.
+            The large tables (occurrences, workflow runs) are only read through their (Status, CreatedAt) indexes.
+            </remarks>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Activity of the instance</returns>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.AdminService.EmergencyStop(System.String)">
             <summary>
             Emergency stop - Disables the job dispatcher at runtime.
@@ -2505,6 +2516,11 @@
         <member name="T:Fulow.Infrastructure.Services.TableSizeRawDto">
             <summary>
             Raw DTO for table size query (matches PostgreSQL column names).
+            </summary>
+        </member>
+        <member name="T:Fulow.Infrastructure.Services.DatabaseActivityRawDto">
+            <summary>
+            Raw DTO for the database activity query (matches PostgreSQL column names).
             </summary>
         </member>
         <member name="T:Fulow.Infrastructure.Services.IndexStatsRawDto">

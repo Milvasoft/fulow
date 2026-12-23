@@ -43,6 +43,15 @@ public class SystemResourceUsageDto
     public double CpuUsagePercent { get; set; }
 
     /// <summary>
+    /// CPU usage of this process since the previous reading, as a percentage of one machine's worth of CPU.
+    /// </summary>
+    /// <remarks>
+    /// This is the one that says whether the process is busy now. The first reading after a start has nothing to
+    /// compare with and returns the average.
+    /// </remarks>
+    public double RecentCpuUsagePercent { get; set; }
+
+    /// <summary>
     /// Memory the runtime considers available to the process, in MB.
     /// </summary>
     /// <remarks>

@@ -131,6 +131,7 @@
     { "tour": "workers.delete", "label": "Delete worker", "route": "/workers/:id", "open": ["nav.workers", "workers.open"], "does": "Remove the registration of an old or offline worker", "needs": "permission to delete workers" },
     { "tour": "monitoring.emergency-stop", "label": "Emergency stop", "route": "/admin", "open": ["nav.admin"], "does": "Stop or pause dispatching of all jobs", "needs": "the dispatcher is running" },
     { "tour": "monitoring.resume", "label": "Resume dispatching", "route": "/admin", "open": ["nav.admin"], "does": "Start dispatching jobs again after an emergency stop", "needs": "the dispatcher is stopped" },
+    { "tour": "monitoring.attention", "label": "Needs attention", "route": "/admin", "open": ["nav.admin"], "does": "Links to what waits for someone: unresolved failures, triggers with an error, approvals, failed Git sync or audit forwarding, runs held by a limit", "needs": "something that needs attention" },
     { "tour": "projects.switch", "label": "Project", "does": "Switch to another project; shows the current one", "needs": "projects on and more than one project" },
     { "tour": "projects.manage", "label": "Manage projects", "open": ["projects.switch"], "does": "Go to the project list: members, archive, delete", "needs": "permission to list projects or project members" },
     { "tour": "notifications.mark-all-read", "label": "Mark all as read", "open": ["nav.notifications"], "does": "Mark every notification as read", "needs": "an unread notification" },

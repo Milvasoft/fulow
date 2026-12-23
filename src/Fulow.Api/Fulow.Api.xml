@@ -657,6 +657,13 @@
             </summary>
             <returns>System health information</returns>
         </member>
+        <member name="M:Fulow.Api.Controllers.AdminController.GetPlatformActivityAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets what the whole instance is doing and what needs attention: waiting, running and failed work, approvals, triggers, AI calls, files and the database.
+            </summary>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Activity across every project, at most ten seconds old</returns>
+        </member>
         <member name="M:Fulow.Api.Controllers.AdminController.GetConfigurationAsync(Fulow.Application.Features.Configuration.GetSystemConfiguration.GetSystemConfigurationQuery,System.Threading.CancellationToken)">
             <summary>
             Gets system configuration (read-only).

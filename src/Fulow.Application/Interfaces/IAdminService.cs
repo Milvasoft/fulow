@@ -34,6 +34,13 @@ public interface IAdminService : IInterceptable
     public Task<Response<SystemHealthInfo>> GetSystemHealthAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// Gets what the whole instance is doing and what needs attention, across every project.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Activity of the instance</returns>
+    public Task<Response<PlatformActivityDto>> GetPlatformActivityAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// Emergency stop - Disables the job dispatcher at runtime.
     /// </summary>
     /// <param name="reason">Reason for emergency stop</param>

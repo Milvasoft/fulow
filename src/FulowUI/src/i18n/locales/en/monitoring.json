@@ -5,11 +5,12 @@
     "Warning": "Warning",
     "Degraded": "Degraded",
     "Critical": "Critical",
-    "Unknown": "Unknown"
+    "Unknown": "Unknown",
+    "Unavailable": "Not reachable"
   },
   "verdict": {
     "allHealthy": "All systems healthy",
-    "allGood": "Dispatcher running, queues within capacity, Redis responding.",
+    "allGood": "The dispatcher runs and every part answers.",
     "system": {
       "Healthy": "System healthy",
       "Warning": "System warning",
@@ -23,7 +24,13 @@
       "queuesAtCapacity_other": "{{count}} queues are at capacity.",
       "redisFailing": "Redis is failing often enough to put the circuit breaker at risk.",
       "queuesStarved_one": "{{count}} queue has messages but no consumer.",
-      "queuesStarved_other": "{{count}} queues have messages but no consumer."
+      "queuesStarved_other": "{{count}} queues have messages but no consumer.",
+      "componentDown": "{{name}} does not answer.",
+      "queuesUnreachable": "The queues cannot be read. The message broker may be down.",
+      "noWorkers": "No worker is online, so no job can run.",
+      "diskNearlyFull": "The disk is nearly full.",
+      "connectionsNearlyFull": "The database has almost no free connections left.",
+      "longWait": "A run has been waiting for {{time}}."
     }
   },
   "dispatcher": {
@@ -43,12 +50,14 @@
     "queueDepthHint": "Total messages waiting across all queues.",
     "consumerLag": "Consumer lag",
     "consumerLagHint": "Records not yet committed by their consumer group, across all topics.",
-    "activeJobs": "Active jobs",
-    "activeJobsHint": "Jobs currently eligible to be dispatched.",
     "redisSuccess": "Redis success",
-    "redisSuccessHint": "Share of Redis operations that succeeded in the last hour.",
+    "redisSuccessHint": "Share of Redis operations that succeeded.",
     "consumers": "Consumers",
-    "consumersHint": "Workers attached across all queues."
+    "consumersHint": "Workers attached across all queues.",
+    "waiting": "Waiting runs",
+    "waitingHint": "Runs that wait for a worker, and how long the oldest has waited.",
+    "running": "Running now",
+    "runningHint": "Runs on a worker, across all projects."
   },
   "queues": {
     "queues": "Queues",
@@ -179,5 +188,48 @@
       "gc": "<b>GC Gen 0/1/2</b> — Number of garbage collections per generation (process-wide). Frequent Gen 2 collections can indicate high memory pressure.",
       "note": "A real memory leak shows up as steadily rising <b>Process Memory</b> and a non-zero <b>Potential Leaks</b> count — not as a large cumulative Allocated value."
     }
+  },
+  "components": {
+    "title": "Components",
+    "FileStore": "File store",
+    "Workers": "Workers",
+    "online": "{{online}} of {{total}} online",
+    "states": {
+      "good": "Answers",
+      "warn": "Degraded",
+      "bad": "Does not answer"
+    }
+  },
+  "attention": {
+    "title": "Needs attention",
+    "failures_one": "unresolved failure",
+    "failures_other": "unresolved failures",
+    "triggers_one": "trigger with an error",
+    "triggers_other": "triggers with an error",
+    "gitSync_one": "failed Git sync",
+    "gitSync_other": "failed Git syncs",
+    "auditForwarders_one": "audit forwarder with an error",
+    "auditForwarders_other": "audit forwarders with an error",
+    "approvals_one": "approval waiting",
+    "approvals_other": "approvals waiting",
+    "held_one": "run held by a limit",
+    "held_other": "runs held by a limit"
+  },
+  "resources": {
+    "title": "Resources",
+    "cpu": "API CPU",
+    "cpuHint": "Use of the whole machine by the API since the last reading.",
+    "memory": "API memory",
+    "memoryHint": "Of {{total}} available to the API.",
+    "disk": "Disk",
+    "diskHint": "{{free}} free.",
+    "database": "Database",
+    "databaseHint": "The bar shows connections: {{used}} of {{max}} in use.",
+    "files": "Files",
+    "filesHint_one": "{{value}} file in the file store.",
+    "filesHint_other": "{{value}} files in the file store.",
+    "ai": "AI, 24 hours",
+    "aiHint_one": "{{value}} call, {{tokens}} tokens.",
+    "aiHint_other": "{{value}} calls, {{tokens}} tokens."
   }
 }

@@ -58,6 +58,16 @@ public class AdminController(IAdminService adminService,
     public Task<Response<SystemHealthInfo>> GetSystemHealthAsync(CancellationToken cancellationToken) => _adminService.GetSystemHealthAsync(cancellationToken);
 
     /// <summary>
+    /// Gets what the whole instance is doing and what needs attention: waiting, running and failed work, approvals, triggers, AI calls, files and the database.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token</param>
+    /// <returns>Activity across every project, at most ten seconds old</returns>
+    [Auth(PermissionCatalog.SystemAdministration.List)]
+    [HttpGet("activity")]
+    [ProducesResponseType(typeof(Response<PlatformActivityDto>), StatusCodes.Status200OK)]
+    public Task<Response<PlatformActivityDto>> GetPlatformActivityAsync(CancellationToken cancellationToken) => _adminService.GetPlatformActivityAsync(cancellationToken);
+
+    /// <summary>
     /// Gets system configuration (read-only).
     /// </summary>
     /// <param name="request">Query parameters</param>
