@@ -85,11 +85,11 @@
 }
 
 .ast-node--asset {
-  border-left: 3px solid var(--accent-color, #6366f1);
+  border-color: color-mix(in srgb, var(--accent-color) 55%, var(--border-color));
 }
 
 .ast-node--asset.is-stale {
-  border-left-color: var(--warning-color);
+  border-color: var(--warning-color);
 }
 
 .ast-node--asset.is-focused {

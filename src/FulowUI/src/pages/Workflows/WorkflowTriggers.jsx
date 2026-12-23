@@ -158,6 +158,9 @@ function TestDialog({ test, onClose }) {
 
 TestDialog.propTypes = { test: PropTypes.object.isRequired, onClose: PropTypes.func.isRequired }
 
+/** The mark at the start of a row, from the trigger's state. */
+const ROW_TONE = { active: 'success', error: 'danger' }
+
 /** The state of a trigger in the list: runs, checks, the last value and the last error. */
 function TriggerState({ trigger }) {
   const { t } = useTranslation('workflows')
@@ -463,7 +466,7 @@ function WorkflowTriggers({ workflowId, showConfirm, showError, addRequest = 0 }
                 const called = address || endpoint
 
                 return (
-                  <tr key={trigger.id} className={'mv-table-row' + (trigger.isEnabled ? '' : ' tone-idle')}>
+                  <tr key={trigger.id} className={'mv-table-row tone-' + (ROW_TONE[triggerState(trigger).tone] ?? 'idle')}>
                     <td>
                       <span className="mv-table-primary">{trigger.name}</span>
                       <span className={'wft-kind wft-kind--' + (trigger.kind ?? 'Webhook').toLowerCase()}><Icon name={kindIcon(trigger.kind)} size={13} /> {kindName(trigger.kind ?? 'Webhook')}</span>

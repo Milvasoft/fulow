@@ -319,12 +319,12 @@
 }
 
 .bloat-item.bloat-critical {
-  border-left: 3px solid var(--error-color);
+  border-color: rgba(var(--error-color-rgb), 0.35);
   background: rgba(var(--error-color-rgb), 0.05);
 }
 
 .bloat-item.bloat-warning {
-  border-left: 3px solid var(--warning-color);
+  border-color: rgba(var(--warning-color-rgb), 0.35);
   background: rgba(var(--warning-color-rgb), 0.05);
 }
 

@@ -207,8 +207,8 @@
 .jf .schema-content { background: var(--bg-secondary); border-radius: 6px; padding: 10px; }
 .jf .schema-viewer { font-size: .82rem; }
 .jf .schema-properties { display: flex; flex-direction: column; gap: 6px; }
-.jf .schema-property { background: rgba(var(--overlay-rgb),.04); border-radius: 4px; padding: 6px 10px; border-left: 3px solid transparent; }
-.jf .schema-property:hover { border-left-color: var(--jf-accent-text); background: rgba(var(--overlay-rgb),.07); }
+.jf .schema-property { background: rgba(var(--overlay-rgb),.04); border-radius: 4px; padding: 6px 10px; }
+.jf .schema-property:hover { background: rgba(var(--overlay-rgb),.07); }
 .jf .property-header { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .jf .property-name { font-weight: 600; color: var(--text-primary); font-family: 'Fira Code', monospace; }
 .jf .property-type { font-size: .72rem; padding: 1px 6px; border-radius: 4px; font-weight: 500; text-transform: lowercase; }

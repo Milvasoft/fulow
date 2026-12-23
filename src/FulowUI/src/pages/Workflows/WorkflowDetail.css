@@ -528,6 +528,12 @@
 }
 
 /* ── Webhook triggers ───────────────────────────────────────────────────────── */
+/* The source gives way first, so the row's buttons stay in view. Its full text is in the title. */
+@media (max-width: 1680px) {
+  .mv-table:has(.wft-state-cell) .wft-source .mv-table-muted { max-width: 130px; }
+}
+.mv-table:has(.wft-state-cell) :is(th, td) { padding-inline: 8px; }
+
 .wft-head {
   display: flex;
   flex-wrap: wrap;
