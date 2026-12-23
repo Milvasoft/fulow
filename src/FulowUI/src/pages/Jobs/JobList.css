@@ -1001,15 +1001,38 @@
 .jl-chip .icon { flex: none; color: var(--text-muted); }
 .jl-chip.is-mono { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 400; }
 
-/* When it runs, and its tags. */
-.jl-card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); }
-.jl-card-schedule,
-.jl-card-policy { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: .8125rem; }
-.jl-card-schedule { color: var(--text-primary); font-weight: 500; }
-.jl-card-policy { color: var(--text-muted); }
+/* When it runs, and its tags, always on one line: a long schedule is cut and says itself in full on hover. */
+.jl-card-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.jl-card-schedule { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-primary); font-size: .8125rem; font-weight: 500; }
+.jl-card-schedule > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* An icon; its name shows on hover. */
+.jl-card-policy { position: relative; display: grid; flex: none; place-items: center; width: 24px; height: 24px; margin: 0 -4px; }
+.jl-card-policy::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  z-index: 5;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--text-primary);
+  color: var(--surface-1);
+  font-size: .75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%);
+  transition: opacity var(--transition-fast);
+  pointer-events: none;
+}
+.jl-card-policy:hover::after { opacity: 1; visibility: visible; }
 .jl-card-schedule .icon,
 .jl-card-policy .icon { flex: none; color: var(--text-muted); }
-.jl-card-tags { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; min-width: 0; margin-left: auto; }
+.jl-card-tags { display: flex; flex: none; gap: 4px; max-width: 58%; margin-left: auto; }
+.jl-card-tags .jl-tag { min-width: 0; }
+.jl-card-tags .jl-tag.is-more { flex: none; }
 
 .jl-tag {
   max-width: 130px;

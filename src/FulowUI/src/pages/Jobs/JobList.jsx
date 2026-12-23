@@ -862,6 +862,8 @@ function JobList() {
               {displayJobs.map((job) => {
                 const tags = job.tags ? job.tags.split(',').map(tag => tag.trim()).filter(Boolean) : []
                 const idle = !job.isActive || !!job.completedAt
+                const policy = `${t('list.concurrentPolicy')}: ${job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
+                  job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}`
 
                 return (
                   <article
@@ -937,10 +939,8 @@ function JobList() {
                         <Icon name={job.cronExpression ? 'schedule' : 'event'} size={15} />
                         <CronDisplay expression={job.cronExpression} showTooltip={false} />
                       </span>
-                      <span className="jl-card-policy" title={t('list.concurrentPolicy')}>
-                        <Icon name={job.concurrentExecutionPolicy === 1 ? 'queue' : 'skip_next'} size={14} />
-                        {job.concurrentExecutionPolicy === 0 ? t('policy.skip') :
-                          job.concurrentExecutionPolicy === 1 ? t('policy.queue') : t('common:state.unknown')}
+                      <span className="jl-card-policy" role="img" aria-label={policy} data-tip={policy}>
+                        <Icon name={job.concurrentExecutionPolicy === 1 ? 'queue' : 'skip_next'} size={16} />
                       </span>
                       {tags.length > 0 && (
                         <span className="jl-card-tags">

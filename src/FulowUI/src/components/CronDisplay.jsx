@@ -20,7 +20,7 @@ export default function CronDisplay({ expression, showTooltip = true }) {
       )
     }
     
-    return <span className="cron-readable">{readable}</span>
+    return <span className="cron-readable" title={readable}>{readable}</span>
   } catch (error) {
     return (
       <span className="cron-error" title={t('cron.invalidTitle', { expression })}>
