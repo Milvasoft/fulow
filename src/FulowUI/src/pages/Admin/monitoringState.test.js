@@ -54,6 +54,13 @@ describe('monitoringState', () => {
     expect(verdict({ health: healthy, activity: { database: { connections: 95, maxConnections: 100 } } }).reason).toBe('connectionsNearlyFull')
   })
 
+  it('warns about a queue nobody reads, except in PostgreSQL where workers never attach', () => {
+    const at = (transport) => verdict({ health: { ...healthy, queueStats: [queue('Healthy', { transport, messageCount: 3, consumerCount: 0 })] } })
+
+    expect(at('RabbitMQ')).toMatchObject({ severity: 'warning', reason: 'queuesStarved', count: 1 })
+    expect(at('Postgres').severity).toBe('success')
+  })
+
   it('tells no worker from some workers and from none registered', () => {
     const state = (online, total) => componentStates([], { online, total })[0].state
 

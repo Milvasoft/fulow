@@ -10,6 +10,12 @@ const QUEUE_HEALTH = { 0: 'Healthy', 1: 'Warning', 2: 'Critical', 3: 'Unavailabl
 export const systemHealth = (value) => SYSTEM_HEALTH[value] ?? value ?? 'Unknown'
 export const queueHealth = (value) => QUEUE_HEALTH[value] ?? value ?? 'Unknown'
 
+/**
+ * A queue with work and nobody to take it. Queues in PostgreSQL do not count: workers fetch from them without
+ * attaching, so they always report no consumer. A run nobody takes shows there as a long wait.
+ */
+export const isStarved = (queue) => queue.transport !== 'Postgres' && queue.messageCount > 0 && queue.consumerCount === 0
+
 /** Waiting longer than this with nothing holding a run back means that nobody takes it. */
 const LONG_WAIT_MS = 10 * 60 * 1000
 /** Percent of the disk or of the database connections from which running out is near. */
@@ -60,7 +66,7 @@ export function verdict({ health, components = [], breaker, activity, resources,
   const workers = components.find(c => c.key === 'Workers')
   const critical = queues.filter(q => q.healthStatus === 'Critical')
   const unreachable = queues.length > 0 && queues.every(q => q.healthStatus === 'Unavailable')
-  const starved = queues.filter(q => q.messageCount > 0 && q.consumerCount === 0)
+  const starved = queues.filter(isStarved)
   const oldest = activity?.executions?.oldestQueuedAt
   const waited = oldest ? now - new Date(oldest).getTime() : 0
   const database = activity?.database

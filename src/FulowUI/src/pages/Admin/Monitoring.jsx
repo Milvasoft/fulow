@@ -11,7 +11,7 @@ import { formatNumber } from '../../i18n/format'
 import { formatDurationMs } from '../../utils/dateUtils'
 import { reportToTour } from '../../utils/tour'
 import { Attention, ComponentStrip, Resources } from './MonitoringParts'
-import { attentionItems, componentStates, queueHealth, systemHealth, verdict } from './monitoringState'
+import { attentionItems, componentStates, isStarved, queueHealth, systemHealth, verdict } from './monitoringState'
 import './Monitoring.css'
 
  
@@ -369,7 +369,7 @@ function Monitoring() {
   // On Kafka every entry is a topic and its depth is the consumer lag of the group that reads it.
   const isKafka = queues.some(q => q.transport === 'Kafka')
   const queueDepth = queues.reduce((sum, q) => sum + (q.messageCount || 0), 0)
-  const starvedQueues = queues.filter(q => q.messageCount > 0 && q.consumerCount === 0)
+  const starvedQueues = queues.filter(isStarved)
   const criticalQueues = queues.filter(q => q.healthStatus === 'Critical')
   const oldestQueuedAt = activity?.executions?.oldestQueuedAt
 
@@ -519,7 +519,7 @@ function Monitoring() {
               {queues.map(queue => {
                 const status = healthOf(queue.healthStatus)
                 const fill = Math.min((queue.messageCount / QUEUE_CAPACITY) * 100, 100)
-                const starved = queue.messageCount > 0 && queue.consumerCount === 0
+                const starved = isStarved(queue)
 
                 return (
                   <tr key={queue.queueName} className={`mv-table-row tone-${status.tone}`}>
