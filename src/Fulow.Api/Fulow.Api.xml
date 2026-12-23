@@ -4522,9 +4522,9 @@
             Gets branding, notification rules, channel status and the available channels.
             </summary>
         </member>
-        <member name="M:Fulow.Api.Mcp.FulowSettingsTools.UpdateBrandingAsync(System.String,System.String,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Api.Mcp.FulowSettingsTools.UpdateBrandingAsync(System.String,System.String,System.String,System.Threading.CancellationToken)">
             <summary>
-            Updates the branding text (title and subtitle).
+            Updates the branding text (title and subtitle) and the choice of login page.
             </summary>
         </member>
         <member name="M:Fulow.Api.Mcp.FulowSettingsTools.ConfigureNotificationAsync(Fulow.Domain.Enums.AlertType,System.Boolean,System.String[],System.Threading.CancellationToken)">

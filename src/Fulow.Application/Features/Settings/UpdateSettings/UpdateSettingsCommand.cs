@@ -9,7 +9,7 @@ namespace Fulow.Application.Features.Settings.UpdateSettings;
 public class UpdateSettingsCommand : ICommand<bool>
 {
     /// <summary>
-    /// Branding text (title, subtitle). Null keeps the current branding.
+    /// Branding (title, subtitle, login page). Null keeps the current branding.
     /// </summary>
     public BrandingSettings Branding { get; set; }
 

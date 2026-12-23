@@ -25,7 +25,8 @@ public class UpdateSettingsCommandHandler(ISettingsProvider settingsProvider) : 
             Branding = new BrandingSettings
             {
                 Title = request.Branding?.Title ?? current.Branding?.Title,
-                Subtitle = request.Branding?.Subtitle ?? current.Branding?.Subtitle
+                Subtitle = request.Branding?.Subtitle ?? current.Branding?.Subtitle,
+                LoginPage = request.Branding?.LoginPage ?? current.Branding?.LoginPage
             },
             Notifications = request.Notifications ?? current.Notifications,
 

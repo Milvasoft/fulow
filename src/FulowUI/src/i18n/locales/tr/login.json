@@ -29,5 +29,6 @@
   },
   "codeText": "Doğrulama uygulamanızdaki kodu veya bir kurtarma kodu girin",
   "code": "Kod",
-  "back": "Geri"
+  "back": "Geri",
+  "hello": "Hoş geldiniz"
 }

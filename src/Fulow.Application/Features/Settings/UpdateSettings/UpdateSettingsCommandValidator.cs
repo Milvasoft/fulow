@@ -14,6 +14,7 @@ public sealed class UpdateSettingsCommandValidator : AbstractValidator<UpdateSet
         {
             RuleFor(x => x.Branding.Title).MaximumLength(100);
             RuleFor(x => x.Branding.Subtitle).MaximumLength(200);
+            RuleFor(x => x.Branding.LoginPage).Must(page => page is null || LoginPages.All.Contains(page)).WithMessage($"LoginPage must be one of: {string.Join(", ", LoginPages.All)}.");
         });
     }
 }

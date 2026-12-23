@@ -15,7 +15,7 @@
   "sections": {
     "branding": {
       "label": "Marka",
-      "description": "Tarayıcı sekmesinde, kenar çubuğunda ve giriş sayfasında görünen ad."
+      "description": "Tarayıcı sekmesinde, kenar çubuğunda ve giriş sayfasında görünen ad ve kullanılan giriş sayfası."
     },
     "configuration": {
       "label": "Yapılandırma",
@@ -163,6 +163,14 @@
     "preview": {
       "title": "Önizleme",
       "subtitle": "Giriş sayfasında göründüğü gibi. Logo ve favicon burada değil, yapılandırmadan ayarlanan dosyalardır."
+    },
+    "loginPage": {
+      "title": "Giriş sayfası",
+      "subtitle": "Giriş yapmadan önce herkesin, her cihazda gördüğü sayfa.",
+      "clock": "Saat",
+      "clockHint": "Günün saatini hareketli çubuklarla gösterir, girişten sonra panele açılır. Zayıf cihazlarda daha hafif çizilir.",
+      "classic": "Klasik",
+      "classicHint": "Animasyonsuz, sade bir kart. Açık veya koyu temaya uyar."
     }
   }
 }

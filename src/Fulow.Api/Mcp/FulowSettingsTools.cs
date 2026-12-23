@@ -23,7 +23,7 @@ public class FulowSettingsTools(IMediator mediator, McpPermissionGuard guard)
     /// Gets branding, notification rules, channel status and the available channels.
     /// </summary>
     [McpServerTool(Name = "get_settings", ReadOnly = true)]
-    [Description("Gets the application's runtime settings: branding (title/subtitle), per-alert notification rules (enabled + channels), the read-only channel status from configuration, and the list of available channels. Call this first to see current values and valid channel names before changing anything.")]
+    [Description("Gets the application's runtime settings: branding (title/subtitle/login page), per-alert notification rules (enabled + channels), the read-only channel status from configuration, and the list of available channels. Call this first to see current values and valid channel names before changing anything.")]
     public async Task<object> GetSettingsAsync(CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.SystemAdministration.Detail);
@@ -34,20 +34,21 @@ public class FulowSettingsTools(IMediator mediator, McpPermissionGuard guard)
     }
 
     /// <summary>
-    /// Updates the branding text (title and subtitle).
+    /// Updates the branding text (title and subtitle) and the choice of login page.
     /// </summary>
     [McpServerTool(Name = "update_branding", ReadOnly = false)]
     [Description("Updates the application branding shown in the browser tab, sidebar and login page. Applies at runtime across all instances. The logo is a static file and is not managed here.")]
     public async Task<object> UpdateBrandingAsync(
         [Description("Application title shown in the browser tab, sidebar and login page.")] string title,
         [Description("Short subtitle/tagline shown on the login page.")] string subtitle,
+        [Description("Login page everyone sees: 'clock' (animated, the default) or 'classic' (plain card). Leave out to keep the current one.")] string loginPage = null,
         CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.SystemAdministration.Update);
 
         var response = await _mediator.Send(new UpdateSettingsCommand
         {
-            Branding = new BrandingSettings { Title = title, Subtitle = subtitle }
+            Branding = new BrandingSettings { Title = title, Subtitle = subtitle, LoginPage = loginPage }
         }, cancellationToken);
 
         return new { success = response.Data };

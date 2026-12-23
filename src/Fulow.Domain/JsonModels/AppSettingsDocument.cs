@@ -78,7 +78,7 @@ public class NotificationRule
 }
 
 /// <summary>
-/// Branding text. Only text is runtime-configurable; images stay static.
+/// Branding text and the choice of login page. Images stay static.
 /// </summary>
 public class BrandingSettings
 {
@@ -93,4 +93,27 @@ public class BrandingSettings
     /// the shipped default when empty.
     /// </summary>
     public string Subtitle { get; set; }
+
+    /// <summary>
+    /// Which login page everyone sees: one of <see cref="LoginPages"/>. Empty means <see cref="LoginPages.Default"/>.
+    /// </summary>
+    public string LoginPage { get; set; }
+}
+
+/// <summary>
+/// The login pages an installation can choose from.
+/// </summary>
+public static class LoginPages
+{
+    /// <summary>The animated 24-hour clock.</summary>
+    public const string Clock = "clock";
+
+    /// <summary>The plain card, without animation.</summary>
+    public const string Classic = "classic";
+
+    /// <summary>Shown until another one is chosen.</summary>
+    public const string Default = Clock;
+
+    /// <summary>Every login page.</summary>
+    public static readonly IReadOnlyList<string> All = [Clock, Classic];
 }

@@ -15,7 +15,7 @@
   "sections": {
     "branding": {
       "label": "Branding",
-      "description": "The name shown in the browser tab, the sidebar and the login page."
+      "description": "The name shown in the browser tab, the sidebar and the login page, and which login page is used."
     },
     "configuration": {
       "label": "Configuration",
@@ -163,6 +163,14 @@
     "preview": {
       "title": "Preview",
       "subtitle": "As the login page shows it. The logo and favicon are files set from configuration, not here."
+    },
+    "loginPage": {
+      "title": "Login page",
+      "subtitle": "What everyone sees before signing in, on every device.",
+      "clock": "Clock",
+      "clockHint": "The time of day in moving bars, which open into the panel after signing in. Weaker devices get a lighter picture.",
+      "classic": "Classic",
+      "classicHint": "A plain card without animation. Follows the light or dark theme."
     }
   }
 }

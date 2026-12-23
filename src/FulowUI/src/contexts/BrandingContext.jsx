@@ -4,7 +4,7 @@ import settingsService from '../services/settingsService'
 import useDataChanged from '../hooks/useDataChanged'
 
 /**
- * App-wide branding (title, subtitle) sourced from the public settings endpoint.
+ * App-wide branding (title, subtitle, login page) sourced from the public settings endpoint.
  *
  * Kept deliberately small: the logo and favicon are static files and are not managed here -
  * only the runtime-configurable text. Everything falls back to the shipped defaults, so the UI
@@ -17,21 +17,31 @@ const DEFAULTS = {
   subtitle: null,
 }
 
-const BrandingContext = createContext({ title: DEFAULTS.title, subtitle: '', refresh: () => {} })
+// The login page is drawn before the server answers; the last answer keeps it from changing under the user.
+const LOGIN_PAGE_KEY = 'fulow-login-page'
+const lastLoginPage = () => { try { return localStorage.getItem(LOGIN_PAGE_KEY) } catch { return null } }
+
+const BrandingContext = createContext({ title: DEFAULTS.title, subtitle: '', loginPage: null, refresh: () => {} })
 
 export function BrandingProvider({ children }) {
   const { t } = useTranslation('shared')
-  const [branding, setBranding] = useState(DEFAULTS)
+  const [branding, setBranding] = useState(() => ({ ...DEFAULTS, loginPage: lastLoginPage() }))
 
   const refresh = useCallback(async () => {
     try {
       const data = await settingsService.getPublicSettings()
+      const loginPage = data?.loginPage === 'classic' ? 'classic' : 'clock'
+
       setBranding({
         title: data?.title || DEFAULTS.title,
         subtitle: data?.subtitle || DEFAULTS.subtitle,
+        loginPage,
       })
+
+      try { localStorage.setItem(LOGIN_PAGE_KEY, loginPage) } catch { /* asked again next time */ }
     } catch {
       // Keep the defaults; branding is non-critical and must never block the app.
+      setBranding(prev => ({ ...prev, loginPage: prev.loginPage ?? 'clock' }))
     }
   }, [])
 

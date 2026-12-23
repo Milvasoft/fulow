@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import PropTypes from 'prop-types'
 import { useTranslation } from 'react-i18next'
 import { t as translate } from '../../i18n'
 import Icon from '../../components/Icon'
@@ -11,11 +12,43 @@ import { userCan } from '../../utils/permissions'
 import { SettingsActions } from './SettingsHubParts'
 import './Settings.css'
 
-const EMPTY = { title: '', subtitle: '' }
+const EMPTY = { title: '', subtitle: '', loginPage: 'clock' }
+
+const LOGIN_PAGES = ['clock', 'classic']
+
+/** A small drawing of a login page, so that the choice is seen and not only read. */
+function LoginPagePicture({ page }) {
+  if (page === 'classic') {
+    return (
+      <svg className="login-look-picture is-classic" viewBox="0 0 160 90" aria-hidden="true">
+        <rect className="card" x="34" y="17" width="92" height="56" rx="4" />
+        <path className="brand" d="M38 17h28v56H38a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4Z" />
+        <rect className="line" x="74" y="28" width="26" height="4" rx="2" />
+        <rect className="field" x="74" y="38" width="44" height="6" rx="2" />
+        <rect className="field" x="74" y="48" width="44" height="6" rx="2" />
+        <rect className="brand" x="74" y="59" width="44" height="6" rx="2" />
+      </svg>
+    )
+  }
+
+  return (
+    <svg className="login-look-picture is-clock" viewBox="0 0 160 90" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map(i => <ellipse key={i} cx="52" cy="50" rx={25 + i * 8} ry={16 + i * 5.2} strokeOpacity={1 - i * 0.18} />)}
+      <path className="hand" d="M60 65l10 21" />
+      <rect className="time" x="40" y="46" width="24" height="7" rx="2" />
+      <rect className="time" x="112" y="26" width="26" height="4" rx="2" />
+      <rect className="field" x="112" y="37" width="38" height="6" rx="2" />
+      <rect className="field" x="112" y="47" width="38" height="6" rx="2" />
+      <rect className="button" x="112" y="58" width="38" height="6" rx="2" />
+    </svg>
+  )
+}
+
+LoginPagePicture.propTypes = { page: PropTypes.string.isRequired }
 
 /**
- * The product name in the tab, the sidebar and on the login page. The logo and favicon are
- * static files and set from configuration, so only the text is here.
+ * The product name in the tab, the sidebar and on the login page, and which login page is used. The logo and
+ * favicon are static files and set from configuration, so they are not here.
  */
 function BrandingSettings() {
   const { t } = useTranslation('settings')
@@ -35,7 +68,7 @@ function BrandingSettings() {
     settingsService.getSettings()
       .then(data => {
         if (cancelled) return
-        const branding = { title: data?.branding?.title || '', subtitle: data?.branding?.subtitle || '' }
+        const branding = { title: data?.branding?.title || '', subtitle: data?.branding?.subtitle || '', loginPage: data?.branding?.loginPage || 'clock' }
         setSaved(branding)
         setForm(branding)
       })
@@ -45,7 +78,7 @@ function BrandingSettings() {
     return () => { cancelled = true }
   }, [])
 
-  const dirty = form.title !== saved.title || form.subtitle !== saved.subtitle
+  const dirty = form.title !== saved.title || form.subtitle !== saved.subtitle || form.loginPage !== saved.loginPage
   const busy = loading || saving
 
   const setField = (field, value) => {
@@ -66,7 +99,7 @@ function BrandingSettings() {
     setResult(null)
 
     try {
-      const branding = { title: form.title.trim(), subtitle: form.subtitle.trim() }
+      const branding = { title: form.title.trim(), subtitle: form.subtitle.trim(), loginPage: form.loginPage }
 
       // Only the branding section is sent; the alert rules stay as they are.
       await settingsService.updateSettings({ branding })
@@ -128,6 +161,25 @@ function BrandingSettings() {
             <strong>{form.title.trim() || 'Fulow'}</strong>
             <span>{form.subtitle.trim() || 'Job Scheduler & Workflow Engine'}</span>
           </div>
+        </div>
+      </section>
+
+      <section className="settings-hub-card">
+        <div className="settings-hub-card-head">
+          <h3 id="brandingLoginPage">{t('branding.loginPage.title')}</h3>
+          <p>{t('branding.loginPage.subtitle')}</p>
+        </div>
+
+        <div className="login-look" role="radiogroup" aria-labelledby="brandingLoginPage" data-tour="branding.login-page">
+          {LOGIN_PAGES.map(page => (
+            <label key={page} className="login-look-item">
+              <input type="radio" name="loginPage" value={page} checked={form.loginPage === page}
+                onChange={() => setField('loginPage', page)} disabled={busy || !canEdit} />
+              <LoginPagePicture page={page} />
+              <b>{t(`branding.loginPage.${page}`)}</b>
+              <small>{t(`branding.loginPage.${page}Hint`)}</small>
+            </label>
+          ))}
         </div>
       </section>
 

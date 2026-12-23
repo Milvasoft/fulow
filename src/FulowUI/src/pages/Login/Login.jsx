@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LanguagePicker from '../../components/LanguagePicker'
@@ -9,13 +9,19 @@ import { startOidcSignIn } from '../../services/oidcClient'
 import { afterSignInPath } from '../../services/approvalLinkService'
 import Icon from '../../components/Icon'
 import { useBranding } from '../../contexts/BrandingContext'
+import LoginClock from './LoginClock'
 import './Login.css'
+
+// How long the page waits to hear which login page it is, before it shows the default one.
+const LOOK_WAIT = 800
 
 function Login() {
   const navigate = useNavigate()
   const { t } = useTranslation('login')
   const location = useLocation()
-  const { title: brandingTitle, subtitle: brandingSubtitle } = useBranding()
+  const { title: brandingTitle, subtitle: brandingSubtitle, loginPage } = useBranding()
+  const clock = useRef(null)
+  const [waited, setWaited] = useState(false)
   const [formData, setFormData] = useState({
     username: '',
     password: '',
@@ -35,6 +41,16 @@ function Login() {
       navigate(afterSignInPath('/dashboard'), { replace: true })
     }
   }, [navigate])
+
+  useEffect(() => {
+    if (loginPage) return undefined
+    const timer = setTimeout(() => setWaited(true), LOOK_WAIT)
+    return () => clearTimeout(timer)
+  }, [loginPage])
+
+  // The clock behind the form follows what the form does.
+  useEffect(() => { clock.current?.wait(loading) }, [loading])
+  useEffect(() => { if (error) clock.current?.dip() }, [error])
 
   // A new installation has no administrator yet.
   useEffect(() => {
@@ -73,6 +89,7 @@ function Login() {
       [e.target.name]: e.target.value
     }))
     if (error) setError('')
+    clock.current?.ripple()
   }, [error])
 
   const backToPassword = () => {
@@ -107,6 +124,8 @@ function Login() {
       const result = await authService.login(formData.username, formData.password, codeNeeded ? formData.code.trim() : undefined)
 
       if (result.success) {
+        await clock.current?.enter(formData.username.trim())
+
         // Back to the page that sent the user here, so a deep link survives the login.
         navigate(afterSignInPath(location.state?.from ?? '/dashboard'), { replace: true })
       } else if (result.twoFactorRequired) {
@@ -121,6 +140,133 @@ function Login() {
       setLoading(false)
     }
   }
+
+  const form = (
+    <>
+      <div className="login-form-header">
+        <h2>{t('welcome')}</h2>
+        <p>{codeNeeded ? t('codeText') : directory ? t('signInWithDirectory', { directory: directory.name }) : t('signInToContinue')}</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="login-form">
+        {error && (
+          <div className="error-message" role="alert">
+            <Icon name="error" size={16} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {codeNeeded ? (
+        <div className="form-group">
+          <label htmlFor="code">{t('code')}</label>
+          <input
+            type="text"
+            id="code"
+            data-tour="login.code"
+            name="code"
+            value={formData.code}
+            onChange={handleChange}
+            placeholder="123 456"
+            disabled={loading}
+            autoComplete="one-time-code"
+            maxLength={20}
+            autoFocus
+          />
+        </div>
+        ) : (
+        <>
+        <div className="form-group">
+          <label htmlFor="username">{t('username')}</label>
+          <input
+            type="text"
+            id="username"
+            data-tour="login.username"
+            name="username"
+            value={formData.username}
+            onChange={handleChange}
+            placeholder={t('usernamePlaceholder')}
+            disabled={loading}
+            autoComplete="username"
+            autoFocus
+          />
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="password">{t('password')}</label>
+          <div className="password-input-wrapper">
+            <input
+              type={showPassword ? 'text' : 'password'}
+              id="password"
+              data-tour="login.password"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder={t('passwordPlaceholder')}
+              disabled={loading}
+              autoComplete="current-password"
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword(!showPassword)}
+              tabIndex={-1}
+              aria-label={showPassword ? t('hidePassword') : t('showPassword')}
+              title={showPassword ? t('hidePassword') : t('showPassword')}
+            >
+              <Icon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
+            </button>
+          </div>
+        </div>
+
+        </>
+        )}
+
+        <button
+          type="submit"
+          className="login-button"
+          data-tour="login.submit"
+          disabled={loading}
+        >
+          {loading ? (
+            <>
+              <Icon name="sync" size={18} className="spinning" />
+              {t('signingIn')}
+            </>
+          ) : (
+            <>
+              <Icon name="login" size={18} />
+              {t('signIn')}
+            </>
+          )}
+        </button>
+      </form>
+
+      {codeNeeded && (
+        <button type="button" className="login-back" onClick={backToPassword}>{t('back')}</button>
+      )}
+
+      {!codeNeeded && oidcProviders.length > 0 && (
+        <div className="login-sso">
+          <div className="login-divider"><span>{t('or')}</span></div>
+          {oidcProviders.map(provider => (
+            <button key={provider.name} type="button" className="login-sso-button" onClick={() => handleSsoLogin(provider)}>
+              <Icon name="shield" size={18} />
+              {t('signInWith', { provider: provider.name })}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="login-footer">
+        <p>{t('poweredBy')}</p>
+        <LanguagePicker className="login-language" />
+      </div>
+    </>
+  )
+
+  if (!loginPage && !waited) return <div className="login-clock" data-theme="dark" />
+
+  if (loginPage !== 'classic') return <LoginClock ref={clock} title={brandingTitle} subtitle={brandingSubtitle}>{form}</LoginClock>
 
   return (
     <div className="login-page">
@@ -152,120 +298,7 @@ function Login() {
 
           {/* ── Form Panel (right) ── */}
           <div className="login-form-panel">
-            <div className="login-form-header">
-              <h2>{t('welcome')}</h2>
-              <p>{codeNeeded ? t('codeText') : directory ? t('signInWithDirectory', { directory: directory.name }) : t('signInToContinue')}</p>
-            </div>
-
-            <form onSubmit={handleSubmit} className="login-form">
-              {error && (
-                <div className="error-message" role="alert">
-                  <Icon name="error" size={16} />
-                  <span>{error}</span>
-                </div>
-              )}
-
-              {codeNeeded ? (
-              <div className="form-group">
-                <label htmlFor="code">{t('code')}</label>
-                <input
-                  type="text"
-                  id="code"
-                  name="code"
-                  value={formData.code}
-                  onChange={handleChange}
-                  placeholder="123 456"
-                  disabled={loading}
-                  autoComplete="one-time-code"
-                  maxLength={20}
-                  autoFocus
-                />
-              </div>
-              ) : (
-              <>
-              <div className="form-group">
-                <label htmlFor="username">{t('username')}</label>
-                <input
-                  type="text"
-                  id="username"
-                  name="username"
-                  value={formData.username}
-                  onChange={handleChange}
-                  placeholder={t('usernamePlaceholder')}
-                  disabled={loading}
-                  autoComplete="username"
-                  autoFocus
-                />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="password">{t('password')}</label>
-                <div className="password-input-wrapper">
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    id="password"
-                    name="password"
-                    value={formData.password}
-                    onChange={handleChange}
-                    placeholder={t('passwordPlaceholder')}
-                    disabled={loading}
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    className="password-toggle"
-                    onClick={() => setShowPassword(!showPassword)}
-                    tabIndex={-1}
-                    aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                    title={showPassword ? t('hidePassword') : t('showPassword')}
-                  >
-                    <Icon name={showPassword ? 'visibility_off' : 'visibility'} size={18} />
-                  </button>
-                </div>
-              </div>
-
-              </>
-              )}
-
-              <button
-                type="submit"
-                className="login-button"
-                disabled={loading}
-              >
-                {loading ? (
-                  <>
-                    <Icon name="sync" size={18} className="spinning" />
-                    {t('signingIn')}
-                  </>
-                ) : (
-                  <>
-                    <Icon name="login" size={18} />
-                    {t('signIn')}
-                  </>
-                )}
-              </button>
-            </form>
-
-            {codeNeeded && (
-              <button type="button" className="login-back" onClick={backToPassword}>{t('back')}</button>
-            )}
-
-            {!codeNeeded && oidcProviders.length > 0 && (
-              <div className="login-sso">
-                <div className="login-divider"><span>{t('or')}</span></div>
-                {oidcProviders.map(provider => (
-                  <button key={provider.name} type="button" className="login-sso-button" onClick={() => handleSsoLogin(provider)}>
-                    <Icon name="shield" size={18} />
-                    {t('signInWith', { provider: provider.name })}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <div className="login-footer">
-              <p>{t('poweredBy')}</p>
-              <LanguagePicker className="login-language" />
-            </div>
+            {form}
           </div>
 
         </div>

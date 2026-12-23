@@ -34,7 +34,7 @@ nav.account | Account menu | Your user: profile, theme, sign out
 account.profile | Profile | open Account menu (nav.account) | Your own details, password, language
 account.theme | Light / dark mode | open Account menu (nav.account) | Switch dark mode or light theme
 account.sign-out | Sign out | open Account menu (nav.account) | Log out
-settings.branding | Branding | open Settings (nav.settings) | Name of the installation in tab, sidebar, login page
+settings.branding | Branding | open Settings (nav.settings) | Name of the installation in tab, sidebar, login page; choose the login page: animated clock or classic
 settings.configuration | Configuration | open Settings (nav.settings) | Server settings from configuration files, read only
 settings.limits | Limits | open Settings (nav.settings) | Rate limits and concurrency groups shared by jobs and workflows
 settings.notification-channels | Notification channels | open Settings (nav.settings) | Where alerts go: e-mail, Slack, Teams, webhook
@@ -107,6 +107,7 @@ projects.new | New project | page /settings/projects | open Settings (nav.settin
 projects.move | Move jobs | page /settings/projects | open Settings (nav.settings) > Projects (settings.projects) | Move jobs and workflows to another project | needs: permission to move between projects; more than one project
 projects.toggle-feature | Turn on / Turn off | page /settings/projects | open Settings (nav.settings) > Projects (settings.projects) | Switch the projects feature on or off | needs: super admin; not set in the server configuration
 projects.member-add | Add | page /settings/projects | open Settings (nav.settings) > Projects (settings.projects) > Members (projects.members) | Add or invite a user to a project with a role | needs: permission to update projects or project members
+branding.login-page | Login page | page /settings/branding | open Settings (nav.settings) > Branding (settings.branding) | Choose the sign-in page everyone sees: animated clock or classic without animation
 single-sign-on.new | Add Provider | page /settings/single-sign-on | open Settings (nav.settings) > Single sign-on (settings.single-sign-on) | Set up SSO login with OIDC, Keycloak, LDAP or Active Directory | needs: an encryption key on the server
 single-sign-on.add-role-mapping | Add mapping | page /settings/single-sign-on | open Settings (nav.settings) > Single sign-on (settings.single-sign-on) > Add Provider (single-sign-on.new) | Map a provider's groups or roles to Fulow roles and projects
 users.new | Create User | page /settings/users | open Settings (nav.settings) > Users (settings.users) | Add a person or account; click a row to change roles or reset a password

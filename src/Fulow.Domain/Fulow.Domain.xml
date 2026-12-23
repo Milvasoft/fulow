@@ -2828,7 +2828,7 @@
         </member>
         <member name="T:Fulow.Domain.JsonModels.BrandingSettings">
             <summary>
-            Branding text. Only text is runtime-configurable; images stay static.
+            Branding text and the choice of login page. Images stay static.
             </summary>
         </member>
         <member name="P:Fulow.Domain.JsonModels.BrandingSettings.Title">
@@ -2842,6 +2842,28 @@
             Short tagline shown under the title (e.g. on the login page). Optional; falls back to
             the shipped default when empty.
             </summary>
+        </member>
+        <member name="P:Fulow.Domain.JsonModels.BrandingSettings.LoginPage">
+            <summary>
+            Which login page everyone sees: one of <see cref="T:Fulow.Domain.JsonModels.LoginPages"/>. Empty means <see cref="F:Fulow.Domain.JsonModels.LoginPages.Default"/>.
+            </summary>
+        </member>
+        <member name="T:Fulow.Domain.JsonModels.LoginPages">
+            <summary>
+            The login pages an installation can choose from.
+            </summary>
+        </member>
+        <member name="F:Fulow.Domain.JsonModels.LoginPages.Clock">
+            <summary>The animated 24-hour clock.</summary>
+        </member>
+        <member name="F:Fulow.Domain.JsonModels.LoginPages.Classic">
+            <summary>The plain card, without animation.</summary>
+        </member>
+        <member name="F:Fulow.Domain.JsonModels.LoginPages.Default">
+            <summary>Shown until another one is chosen.</summary>
+        </member>
+        <member name="F:Fulow.Domain.JsonModels.LoginPages.All">
+            <summary>Every login page.</summary>
         </member>
         <member name="T:Fulow.Domain.JsonModels.ExclusionDateRange">
             <summary>

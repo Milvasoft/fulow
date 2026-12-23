@@ -15,7 +15,7 @@
   "sections": {
     "branding": {
       "label": "Image de marque",
-      "description": "Le nom affiché dans l'onglet du navigateur, la barre latérale et la page de connexion."
+      "description": "Le nom affiché dans l’onglet du navigateur, la barre latérale et la page de connexion, et la page de connexion utilisée."
     },
     "configuration": {
       "label": "Configuration",
@@ -163,6 +163,14 @@
     "preview": {
       "title": "Aperçu",
       "subtitle": "Tel qu'il apparaît sur la page de connexion. Le logo et le favicon sont des fichiers définis dans la configuration, et non ici."
+    },
+    "loginPage": {
+      "title": "Page de connexion",
+      "subtitle": "Ce que tout le monde voit avant de se connecter, sur chaque appareil.",
+      "clock": "Horloge",
+      "clockHint": "L’heure du jour en barres animées, qui s’ouvrent sur le panneau après la connexion. Les appareils plus lents reçoivent une image plus légère.",
+      "classic": "Classique",
+      "classicHint": "Une carte simple, sans animation. Suit le thème clair ou sombre."
     }
   }
 }

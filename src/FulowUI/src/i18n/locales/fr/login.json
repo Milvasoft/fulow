@@ -29,5 +29,6 @@
   },
   "codeText": "Entrez le code de votre application d'authentification ou un code de récupération",
   "code": "Code",
-  "back": "Retour"
+  "back": "Retour",
+  "hello": "Bienvenue"
 }

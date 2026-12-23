@@ -285,6 +285,79 @@
   overflow-wrap: anywhere;
 }
 
+/* ── Login page choice ─────────────────────────────────────────────────────── */
+
+.login-look {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 0.75rem;
+  max-width: 640px;
+}
+
+.login-look-item {
+  position: relative;
+  display: block;
+  padding: 0.5rem 0.5rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+}
+
+.login-look-item:hover { border-color: var(--accent-color); }
+.login-look-item:has(input:checked) { border-color: var(--accent-color); box-shadow: 0 0 0 3px var(--accent-glow); }
+.login-look-item:has(input:focus-visible) { outline: 2px solid var(--accent-color); outline-offset: 2px; }
+.login-look-item:has(input:disabled) { cursor: not-allowed; opacity: 0.65; }
+
+.login-look-item input {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent-color);
+}
+
+.login-look-item b,
+.login-look-item small {
+  display: block;
+  padding: 0 0.375rem;
+}
+
+.login-look-item b {
+  margin-top: 0.625rem;
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.login-look-item small {
+  margin-top: 0.125rem;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+}
+
+.login-look-picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+.login-look-picture.is-clock { background: #0f2637; }
+.login-look-picture.is-clock ellipse { fill: none; stroke: #6ba3be; stroke-width: 3.4; stroke-dasharray: 1.6 1.2; }
+.login-look-picture .hand { stroke: #f9f3ef; stroke-width: 5; stroke-dasharray: 2 1.4; }
+.login-look-picture .time { fill: #fff; }
+.login-look-picture.is-clock .field { fill: #28495f; }
+.login-look-picture .button,
+.login-look-picture .brand { fill: #456882; }
+.login-look-picture.is-classic { background: var(--bg-primary); box-shadow: inset 0 0 0 1px var(--border-color); }
+.login-look-picture.is-classic .card { fill: var(--bg-card); stroke: var(--border-color); }
+.login-look-picture.is-classic .line { fill: var(--text-secondary); }
+.login-look-picture.is-classic .field { fill: rgba(var(--overlay-rgb), 0.14); }
+
 /* ── Alert rules ───────────────────────────────────────────────────────────── */
 
 .alert-rules-channels-head {

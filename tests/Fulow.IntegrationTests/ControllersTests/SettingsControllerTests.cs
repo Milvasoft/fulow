@@ -31,6 +31,7 @@ public class SettingsControllerTests(CustomWebApplicationFactory factory, ITestO
         result.Data.Should().NotBeNull();
 
         // With no external identity provider configured, both providers report as disabled but are always present.
+        result.Data.LoginPage.Should().Be("clock");
         result.Data.Oidc.Should().NotBeNull();
         result.Data.Oidc.Enabled.Should().BeFalse();
         result.Data.Ldap.Should().NotBeNull();

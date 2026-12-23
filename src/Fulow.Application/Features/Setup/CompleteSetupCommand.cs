@@ -82,7 +82,8 @@ public record CompleteSetupCommandHandler(ISetupService SetupService,
             Branding = new BrandingSettings
             {
                 Title = string.IsNullOrEmpty(title) ? current.Branding?.Title : title,
-                Subtitle = string.IsNullOrEmpty(subtitle) ? current.Branding?.Subtitle : subtitle
+                Subtitle = string.IsNullOrEmpty(subtitle) ? current.Branding?.Subtitle : subtitle,
+                LoginPage = current.Branding?.LoginPage
             },
             Notifications = current.Notifications,
             Projects = current.Projects

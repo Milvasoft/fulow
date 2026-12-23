@@ -13,6 +13,9 @@ public class PublicSettingsDto
     /// <summary>Short tagline shown under the title. Optional.</summary>
     public string Subtitle { get; set; }
 
+    /// <summary>The login page to show: "clock" or "classic".</summary>
+    public string LoginPage { get; set; }
+
     /// <summary>
     /// Public OIDC parameters of the first enabled provider. Kept for dashboards that know one provider only;
     /// <see cref="OidcProviders"/> has them all.

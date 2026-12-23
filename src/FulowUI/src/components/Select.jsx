@@ -7,6 +7,12 @@ import './Select.css'
 
 const SEARCH_THRESHOLD = 9
 
+/** Where the list opens: the page, or the part of it around the control that has a theme of its own (the login page). */
+const layerOf = (control) => {
+  const themed = control?.closest('[data-theme]')
+  return themed && themed !== document.documentElement ? themed : document.body
+}
+
 /** Flattens <option> children, including ones inside fragments and arrays. */
 function readOptions(children) {
   const options = []
@@ -234,7 +240,7 @@ function Select({ id, name, value, onChange, disabled = false, className = '', s
             ))}
           </ul>
         </div>,
-        document.body
+        layerOf(controlRef.current)
       )}
     </div>
   )

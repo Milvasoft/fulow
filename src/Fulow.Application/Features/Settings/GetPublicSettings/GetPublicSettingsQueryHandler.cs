@@ -27,6 +27,7 @@ public class GetPublicSettingsQueryHandler(ISettingsProvider settingsProvider, I
         {
             Title = branding.Title,
             Subtitle = branding.Subtitle,
+            LoginPage = string.IsNullOrEmpty(branding.LoginPage) ? LoginPages.Default : branding.LoginPage,
             Oidc = oidcProviders.FirstOrDefault() ?? new PublicOidcDto(),
             OidcProviders = oidcProviders,
             Ldap = new PublicLdapDto

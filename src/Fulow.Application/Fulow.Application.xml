@@ -7738,6 +7738,9 @@
         <member name="P:Fulow.Application.Dtos.SettingsDtos.PublicSettingsDto.Subtitle">
             <summary>Short tagline shown under the title. Optional.</summary>
         </member>
+        <member name="P:Fulow.Application.Dtos.SettingsDtos.PublicSettingsDto.LoginPage">
+            <summary>The login page to show: "clock" or "classic".</summary>
+        </member>
         <member name="P:Fulow.Application.Dtos.SettingsDtos.PublicSettingsDto.Oidc">
             <summary>
             Public OIDC parameters of the first enabled provider. Kept for dashboards that know one provider only;
@@ -21578,7 +21581,7 @@
         </member>
         <member name="P:Fulow.Application.Features.Settings.UpdateSettings.UpdateSettingsCommand.Branding">
             <summary>
-            Branding text (title, subtitle). Null keeps the current branding.
+            Branding (title, subtitle, login page). Null keeps the current branding.
             </summary>
         </member>
         <member name="P:Fulow.Application.Features.Settings.UpdateSettings.UpdateSettingsCommand.Notifications">

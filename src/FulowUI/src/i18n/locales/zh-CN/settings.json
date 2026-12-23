@@ -15,7 +15,7 @@
   "sections": {
     "branding": {
       "label": "品牌",
-      "description": "浏览器标签页、侧边栏和登录页上显示的名称。"
+      "description": "浏览器标签页、侧边栏和登录页面上显示的名称，以及使用的登录页面。"
     },
     "configuration": {
       "label": "配置",
@@ -163,6 +163,14 @@
     "preview": {
       "title": "预览",
       "subtitle": "登录页上的显示效果。Logo 和网站图标是通过配置设置的文件，不在此处设置。"
+    },
+    "loginPage": {
+      "title": "登录页面",
+      "subtitle": "所有人在每台设备上登录前看到的页面。",
+      "clock": "时钟",
+      "clockHint": "用动态柱条显示当前时刻，登录后展开进入面板。性能较弱的设备会显示更轻量的画面。",
+      "classic": "经典",
+      "classicHint": "没有动画的简洁卡片，跟随浅色或深色主题。"
     }
   }
 }

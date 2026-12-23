@@ -29,5 +29,6 @@
   },
   "codeText": "Enter the code from your authenticator app, or a recovery code",
   "code": "Code",
-  "back": "Back"
+  "back": "Back",
+  "hello": "Welcome"
 }

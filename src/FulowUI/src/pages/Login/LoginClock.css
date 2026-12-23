@@ -1,0 +1,215 @@
+/* The login page with the clock. Fields and buttons are those of Login.css; only the surfaces are tinted to lie on
+   the clock's ground. */
+.login-clock[data-theme="dark"] {
+  --bg-primary: #0f2637;
+  --bg-secondary: #17354a;
+  --bg-card: #15303f;
+  --bg-tertiary: #234559;
+  --bg-hover: rgba(255, 255, 255, 0.06);
+  --text-secondary: #c3d3dc;
+  --text-muted: #a3bac7;
+  --border-color: rgba(255, 255, 255, 0.2);
+  --border-light: rgba(255, 255, 255, 0.3);
+  --accent-glow: rgba(107, 163, 190, 0.28);
+  --error-color: #ff9d8f;
+  --error-color-rgb: 255, 130, 114;
+
+  position: relative;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(400px, 40vw);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  text-align: left;
+}
+
+.login-clock-sky canvas,
+.login-clock-leaving {
+  position: fixed;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.login-clock-sky canvas {
+  z-index: -1;
+}
+
+/* Handed over to the page after the sign-in: it fades above it. */
+.login-clock-leaving {
+  z-index: 10300;
+  pointer-events: none;
+  will-change: opacity, transform;
+  transition: opacity 650ms cubic-bezier(0.4, 0, 0.2, 1), transform 650ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.login-clock-leaving.is-gone {
+  opacity: 0;
+  transform: scale(1.18);
+}
+
+.login-clock-brand {
+  position: absolute;
+  top: 36px;
+  left: 44px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: min(420px, 45vw);
+  pointer-events: none;
+}
+
+.login-clock-brand svg {
+  flex: none;
+  width: 46px;
+  height: auto;
+}
+
+.login-clock-brand h1 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.login-clock-brand p {
+  margin: 0.125rem 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.login-clock-side {
+  grid-column: 2;
+  display: grid;
+  align-items: center;
+  padding: 96px clamp(32px, 6vw, 104px) 48px 0;
+  pointer-events: none;
+}
+
+.login-clock-form {
+  display: flex;
+  flex-direction: column;
+  justify-self: end;
+  width: 100%;
+  max-width: 360px;
+  pointer-events: auto;
+}
+
+.login-clock-brand,
+.login-clock-form {
+  transition: opacity 600ms ease, transform 900ms cubic-bezier(0.4, 0, 0.2, 1), visibility 600ms;
+}
+
+.login-clock.is-entering .login-clock-brand,
+.login-clock.is-entering .login-clock-form {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.login-clock.is-entering .login-clock-form {
+  transform: translateY(-14px);
+}
+
+.login-clock .login-form-header {
+  text-align: left;
+}
+
+.login-clock .login-form-header h2 {
+  font-size: clamp(1.75rem, 2.3vw, 2.125rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.login-clock .login-form-header p {
+  margin-top: 0.375rem;
+}
+
+.login-clock .login-button {
+  margin-top: 0.25rem;
+}
+
+/* While the server is asked the clock shows it; the button stays readable. */
+.login-clock .login-button:disabled {
+  opacity: 0.85;
+}
+
+.login-clock .login-footer {
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 860px) {
+  .login-clock[data-theme="dark"] {
+    display: block;
+  }
+
+  .login-clock-brand {
+    top: max(20px, env(safe-area-inset-top));
+    left: 22px;
+    max-width: calc(100vw - 44px);
+  }
+
+  .login-clock-brand svg {
+    width: 39px;
+  }
+
+  .login-clock-brand h1 {
+    font-size: 1.3rem;
+  }
+
+  .login-clock-brand p {
+    display: none;
+  }
+
+  .login-clock-side {
+    display: block;
+    padding: min(40dvh, 340px) 22px 24px;
+  }
+
+  /* The bars end where the form begins. */
+  .login-clock-side::before {
+    content: '';
+    position: absolute;
+    inset: min(33dvh, 280px) 0 0;
+    z-index: -1;
+    background: linear-gradient(transparent, var(--bg-primary) 80px);
+    transition: opacity 1s ease;
+  }
+
+  .login-clock.is-entering .login-clock-side::before {
+    opacity: 0;
+  }
+
+  .login-clock-form {
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  /* Below 16px a phone zooms into the field. */
+  .login-clock .form-group input {
+    font-size: 1rem;
+  }
+}
+
+@media (min-width: 861px) and (max-height: 640px) {
+  .login-clock-side {
+    padding-top: 32px;
+    padding-bottom: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-clock-brand,
+  .login-clock-form,
+  .login-clock-side::before {
+    transition: none;
+  }
+}
