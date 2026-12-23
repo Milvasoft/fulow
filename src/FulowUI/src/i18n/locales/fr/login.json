@@ -1,9 +1,4 @@
 {
-  "features": {
-    "scheduling": "Planification intelligente des tâches",
-    "workflows": "Automatisation des workflows",
-    "workers": "Gestion des workers"
-  },
   "logoAlt": "Logo Fulow",
   "welcome": "Bon retour parmi nous",
   "signInWithDirectory": "Connectez-vous avec votre compte Fulow ou {{directory}}",

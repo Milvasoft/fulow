@@ -9,6 +9,8 @@ import { startOidcSignIn } from '../../services/oidcClient'
 import { afterSignInPath } from '../../services/approvalLinkService'
 import Icon from '../../components/Icon'
 import { useBranding } from '../../contexts/BrandingContext'
+import LoginScene from './LoginScene'
+import { loginStage } from './loginStage'
 import './Login.css'
 
 function Login() {
@@ -25,6 +27,8 @@ function Login() {
   const [codeNeeded, setCodeNeeded] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // The browser filled the saved account in.
+  const [autofilled, setAutofilled] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [oidcProviders, setOidcProviders] = useState([])
   const [directory, setDirectory] = useState(null)
@@ -68,12 +72,19 @@ function Login() {
   }
 
   const handleChange = useCallback((e) => {
+    setAutofilled(false)
     setFormData(prev => ({
       ...prev,
       [e.target.name]: e.target.value
     }))
     if (error) setError('')
   }, [error])
+
+  // The dots of the page light up around the pointer. Written to the element directly: it moves on every frame.
+  const handlePointerMove = (e) => {
+    e.currentTarget.style.setProperty('--pointer-x', `${e.clientX}px`)
+    e.currentTarget.style.setProperty('--pointer-y', `${e.clientY}px`)
+  }
 
   const backToPassword = () => {
     setCodeNeeded(false)
@@ -123,29 +134,18 @@ function Login() {
   }
 
   return (
-    <div className="login-page">
+    <div className="login-page login-page-live" onPointerMove={handlePointerMove}>
       <div className="login-container">
         <div className="login-card">
 
           {/* ── Brand Panel (left) ── */}
           <div className="login-brand-panel">
+            <LoginScene stage={loginStage({ ...formData, loading, codeNeeded, autofilled })} failed={Boolean(error)} />
             <div className="login-brand-content">
               <img src={`${import.meta.env.BASE_URL}logo.png`} alt={t('logoAlt')} className="login-logo" />
-              <h1 className="login-brand-title">{brandingTitle}</h1>
-              <p className="login-brand-subtitle">{brandingSubtitle}</p>
-              <div className="login-brand-features">
-                <div className="login-brand-feature">
-                  <Icon name="schedule" size={14} />
-                  <span>{t('features.scheduling')}</span>
-                </div>
-                <div className="login-brand-feature">
-                  <Icon name="account_tree" size={14} />
-                  <span>{t('features.workflows')}</span>
-                </div>
-                <div className="login-brand-feature">
-                  <Icon name="computer" size={14} />
-                  <span>{t('features.workers')}</span>
-                </div>
+              <div>
+                <h1 className="login-brand-title">{brandingTitle}</h1>
+                <p className="login-brand-subtitle">{brandingSubtitle}</p>
               </div>
             </div>
           </div>
@@ -157,7 +157,12 @@ function Login() {
               <p>{codeNeeded ? t('codeText') : directory ? t('signInWithDirectory', { directory: directory.name }) : t('signInToContinue')}</p>
             </div>
 
-            <form onSubmit={handleSubmit} className="login-form">
+            <form
+              onSubmit={handleSubmit}
+              onAnimationStart={e => { if (e.animationName === 'login-autofilled' && e.target.name === 'password') setAutofilled(true) }}
+              className="login-form"
+              data-tour-scope="login-form"
+            >
               {error && (
                 <div className="error-message" role="alert">
                   <Icon name="error" size={16} />
@@ -171,6 +176,7 @@ function Login() {
                 <input
                   type="text"
                   id="code"
+                  data-tour="login-code"
                   name="code"
                   value={formData.code}
                   onChange={handleChange}
@@ -188,6 +194,7 @@ function Login() {
                 <input
                   type="text"
                   id="username"
+                  data-tour="login-username"
                   name="username"
                   value={formData.username}
                   onChange={handleChange}
@@ -204,6 +211,7 @@ function Login() {
                   <input
                     type={showPassword ? 'text' : 'password'}
                     id="password"
+                    data-tour="login-password"
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
@@ -230,6 +238,7 @@ function Login() {
               <button
                 type="submit"
                 className="login-button"
+                data-tour="login-submit"
                 disabled={loading}
               >
                 {loading ? (

@@ -1,9 +1,4 @@
 {
-  "features": {
-    "scheduling": "Smart job scheduling",
-    "workflows": "Workflow automation",
-    "workers": "Worker management"
-  },
   "logoAlt": "Fulow logo",
   "welcome": "Welcome back",
   "signInWithDirectory": "Sign in with your Fulow or {{directory}} account",

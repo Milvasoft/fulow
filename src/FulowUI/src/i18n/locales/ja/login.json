@@ -1,9 +1,4 @@
 {
-  "features": {
-    "scheduling": "スマートなジョブスケジューリング",
-    "workflows": "ワークフローの自動化",
-    "workers": "ワーカー管理"
-  },
   "logoAlt": "Fulow ロゴ",
   "welcome": "おかえりなさい",
   "signInWithDirectory": "Fulow または {{directory}} のアカウントでログイン",
