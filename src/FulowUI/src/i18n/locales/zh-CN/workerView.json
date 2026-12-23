@@ -3,23 +3,17 @@
     "workers_other": "{{count}} 个 Worker",
     "instances_other": "{{count}} 个实例",
     "jobTypes_other": "{{count}} 种任务类型",
-    "refreshed": "{{time}}已刷新",
     "live": "实时",
     "paused": "已暂停"
   },
   "stats": {
-    "activeWorkers": "有在线实例：{{count}}",
     "onlineInstances": "在线实例",
     "silent_other": "{{count}} 个实例无响应",
     "offline_other": "{{count}} 个实例离线",
-    "allReporting": "全部在发送心跳",
     "runningOn_other": "在 {{count}} 个在线实例上",
     "resources": "CPU / 内存",
     "busiest": "最高：{{worker}} {{cpu}}",
-    "resourcesSub": "在线实例",
-    "connection": "连接方式",
-    "connectionValue": "代理 {{broker}} · 网关 {{gateway}}",
-    "connectionSub": "网关 Worker 只服务其密钥所属的项目"
+    "connection": "连接方式"
   },
   "attention": {
     "silent": "{{worker}} 的 <b>{{instance}}</b> 已有 {{age}} 未发送心跳。Fulow 会移除 {{timeout}} 内没有心跳的实例。",
@@ -58,7 +52,6 @@
     "capacity": "容量",
     "ofSlots": "/ {{max}} 个槽位",
     "online": "{{online}}/{{total}} 在线",
-    "more": "+{{count}}",
     "running_other": "{{count}} 个任务运行中",
     "silentFooter_other": "{{count}} 个实例无响应 · {{age}}",
     "lastHeartbeat": "最后心跳 {{time}}",

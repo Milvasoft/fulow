@@ -899,13 +899,13 @@
 }
 
 /* ── Card view ──────────────────────────────────────────────────────────────
-   A responsive grid of compact cards. Each card reads top to bottom: what it is (name and
-   state), what it does (description), what runs it (job type, worker) and when (schedule,
-   concurrency, tags). Actions stay out of the way until the card is hovered. */
+   Compact cards. The picture says what kind of work it is and, in its corner, whether the job is on; then the name
+   and one line on what it does, and when it runs with its tags. The job type and the worker are on hover, in the
+   table and on the job's page. Actions appear over the end of the title when the card is hovered. */
 
 .jobs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
   gap: 14px;
   padding: 0;
   margin-bottom: 2rem;
@@ -925,8 +925,9 @@
 .jl-card {
   display: flex;
   flex-direction: column;
+  gap: 14px;
   min-width: 0;
-  padding: 14px 16px 14px;
+  padding: 16px;
   background: var(--surface-1);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
@@ -938,71 +939,49 @@
 .jl-card:hover,
 .jl-card:focus-within { border-color: color-mix(in srgb, var(--accent-color) 55%, var(--border-color)); }
 .jl-card.is-idle .jl-card-name { color: var(--text-secondary); }
+.jl-card.is-idle .kind-tile { --kind: var(--text-muted); }
 
-.jl-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; margin-right: -8px; }
+.jl-card-head { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.jl-card-title { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 
 .jl-card-name {
-  flex: 1;
-  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: .9375rem;
   font-weight: 600;
+  line-height: 1.35;
   text-decoration: none;
 }
 
 .jl-card-name:hover { color: var(--accent-text); }
-.jl-card-actions { display: flex; flex-shrink: 0; opacity: 0; transition: opacity var(--transition-fast); }
+/* Over the end of the title, so that a name keeps the whole width while nobody points at the card. */
+.jl-card-actions {
+  position: absolute;
+  top: 50%;
+  right: -8px;
+  display: flex;
+  padding-left: 24px;
+  background: linear-gradient(to right, transparent, var(--surface-1) 24px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity var(--transition-fast);
+}
 .jl-card:hover .jl-card-actions,
-.jl-card:focus-within .jl-card-actions { opacity: 1; }
-@media (hover: none) { .jl-card-actions { opacity: 1; } }
+.jl-card:focus-within .jl-card-actions { opacity: 1; pointer-events: auto; }
+@media (hover: none) { .jl-card-actions { position: static; padding: 0; background: none; opacity: 1; pointer-events: auto; transform: none; } }
 
-.jl-card-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
-.jl-card-dot.is-on { background: var(--success-color); }
+.jl-card-sub { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 20px; }
+.jl-card-sub > :not(.jl-card-desc) { flex: none; }
+.jl-card-sub .external-badge,
+.jl-card-sub .completed-badge { margin-left: 0; }
 
-.jl-card-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.jl-card-badges .external-badge,
-.jl-card-badges .completed-badge { margin-left: 0; }
-
-.jl-card-desc {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 2.8em;
-  margin: 6px 0 12px;
-  color: var(--text-secondary);
-  font-size: .875rem;
-  line-height: 1.4;
-}
-
-.jl-card-desc.is-empty { color: var(--text-muted); }
-
-/* What runs the job. */
-.jl-card-meta { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; margin-bottom: 12px; }
-
-.jl-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 100%;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: rgba(var(--overlay-rgb), .055);
-  color: var(--text-secondary);
-  font-size: .75rem;
-  font-weight: 500;
-}
-
-.jl-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jl-chip .icon { flex: none; color: var(--text-muted); }
-.jl-chip.is-mono { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 400; }
+.jl-card-desc { min-width: 0; overflow: hidden; color: var(--text-muted); font-size: .8125rem; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
 
 /* When it runs, and its tags, always on one line: a long schedule is cut and says itself in full on hover. */
-.jl-card-foot { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); }
+.jl-card-foot { display: flex; align-items: center; gap: 10px; min-height: 24px; margin-top: auto; }
 .jl-card-schedule { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--text-primary); font-size: .8125rem; font-weight: 500; }
 .jl-card-schedule > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

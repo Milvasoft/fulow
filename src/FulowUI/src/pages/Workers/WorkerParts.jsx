@@ -49,7 +49,7 @@ function healthText(t, health) {
 /** Used slots against the limit. */
 export function CapacityBar({ capacity, label = true }) {
   const { t } = useTranslation('workerView')
-  const percent = Math.max(2, capacity.ratio * 100)
+  const percent = capacity.used > 0 ? Math.max(2, capacity.ratio * 100) : 0
   const tone = capacity.ratio >= 1 ? ' is-full' : capacity.ratio > 0.7 ? ' is-high' : ''
 
   return (

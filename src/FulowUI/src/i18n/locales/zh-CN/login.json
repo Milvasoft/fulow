@@ -1,9 +1,4 @@
 {
-  "features": {
-    "scheduling": "智能任务调度",
-    "workflows": "工作流自动化",
-    "workers": "工作节点管理"
-  },
   "logoAlt": "Fulow 标志",
   "welcome": "欢迎回来",
   "signInWithDirectory": "使用 Fulow 或 {{directory}} 账户登录",

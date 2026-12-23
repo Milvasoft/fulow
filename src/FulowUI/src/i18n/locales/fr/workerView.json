@@ -9,12 +9,10 @@
     "jobTypes_one": "{{count}} type de tâche",
     "jobTypes_many": "{{count}} types de tâche",
     "jobTypes_other": "{{count}} types de tâche",
-    "refreshed": "actualisé {{time}}",
     "live": "En direct",
     "paused": "En pause"
   },
   "stats": {
-    "activeWorkers": "avec instance en ligne : {{count}}",
     "onlineInstances": "Instances en ligne",
     "silent_one": "{{count}} instance silencieuse",
     "silent_many": "{{count}} instances silencieuses",
@@ -22,16 +20,12 @@
     "offline_one": "{{count}} instance hors ligne",
     "offline_many": "{{count}} instances hors ligne",
     "offline_other": "{{count}} instances hors ligne",
-    "allReporting": "Toutes envoient leur signal",
     "runningOn_one": "sur {{count}} instance en ligne",
     "runningOn_many": "sur {{count}} instances en ligne",
     "runningOn_other": "sur {{count}} instances en ligne",
     "resources": "CPU / mémoire",
     "busiest": "le plus élevé : {{worker}} {{cpu}}",
-    "resourcesSub": "des instances en ligne",
-    "connection": "Connexion",
-    "connectionValue": "{{broker}} broker · {{gateway}} gateway",
-    "connectionSub": "un worker gateway sert le projet de sa clé"
+    "connection": "Connexion"
   },
   "attention": {
     "silent": "<b>{{instance}}</b> de {{worker}} n'a envoyé aucun signal depuis {{age}}. Fulow retire une instance après {{timeout}} sans signal.",
@@ -76,7 +70,6 @@
     "capacity": "Capacité",
     "ofSlots": "/ {{max}} emplacements",
     "online": "{{online}}/{{total}} en ligne",
-    "more": "+{{count}}",
     "running_one": "{{count}} tâche en cours",
     "running_many": "{{count}} tâches en cours",
     "running_other": "{{count}} tâches en cours",

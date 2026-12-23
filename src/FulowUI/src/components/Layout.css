@@ -286,6 +286,33 @@
 .nav-group-chevron { transition: transform var(--transition-base); transform: rotate(-90deg); }
 .nav-group-chevron.is-open { transform: rotate(0deg); }
 
+/* The pages of a group fold to the height they really have (0fr to 1fr). Hidden only once the fold has ended:
+   until then the pages stay in sight, after it the keyboard and screen readers skip them. */
+.nav-group-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition: grid-template-rows var(--transition-base), opacity var(--transition-base), visibility 0s linear 180ms;
+}
+
+.nav-group-panel.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+.nav-group-panel > .nav-submenu {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-group-panel,
+  .nav-group-chevron { transition: none; }
+}
+
 /* Sidebar footer: Settings, then the account with its notifications and assistant in one row. */
 .sidebar-footer {
   padding: 0.5rem 0;

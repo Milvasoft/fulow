@@ -22,6 +22,13 @@ public static class SystemResourceReader
     private const long _bytesPerGB = 1024L * 1024L * 1024L;
 
     /// <summary>
+    /// Readings closer together than this return the previous result: over a few milliseconds the figure is noise.
+    /// </summary>
+    private static readonly TimeSpan _shortestCpuWindow = TimeSpan.FromSeconds(2);
+    private static readonly Lock _cpuLock = new();
+    private static (DateTime At, TimeSpan Processor, double Percent)? _lastCpu;
+
+    /// <summary>
     /// Takes a sample of the current process and host.
     /// </summary>
     /// <returns>
@@ -64,6 +71,7 @@ public static class SystemResourceReader
                 ProcessorCount = Environment.ProcessorCount,
 
                 CpuUsagePercent = Math.Round(Math.Clamp(cpuPercent, 0, 100), 2),
+                RecentCpuUsagePercent = Math.Round(Math.Clamp(ReadRecentCpu(DateTime.UtcNow, process.TotalProcessorTime, cpuPercent), 0, 100), 2),
 
                 TotalMemoryMB = totalMemoryMB,
                 UsedMemoryMB = usedMemoryMB,
@@ -98,6 +106,26 @@ public static class SystemResourceReader
                 HostName = Environment.MachineName,
                 CollectionError = exception.Message
             };
+        }
+    }
+
+    /// <summary>
+    /// CPU usage between the previous reading and this one.
+    /// </summary>
+    private static double ReadRecentCpu(DateTime now, TimeSpan processorTime, double average)
+    {
+        lock (_cpuLock)
+        {
+            if (_lastCpu is { } last && now - last.At < _shortestCpuWindow)
+                return last.Percent;
+
+            var percent = _lastCpu is { } previous
+                ? (processorTime - previous.Processor).TotalMilliseconds / (now - previous.At).TotalMilliseconds / Environment.ProcessorCount * 100
+                : average;
+
+            _lastCpu = (now, processorTime, percent);
+
+            return percent;
         }
     }
 

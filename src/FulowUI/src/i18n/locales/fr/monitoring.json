@@ -5,11 +5,12 @@
     "Warning": "Avertissement",
     "Degraded": "Dégradé",
     "Critical": "Critique",
-    "Unknown": "Inconnu"
+    "Unknown": "Inconnu",
+    "Unavailable": "Injoignable"
   },
   "verdict": {
     "allHealthy": "Tous les systèmes sont sains",
-    "allGood": "Dispatcher en marche, files d'attente dans leur capacité, Redis répond.",
+    "allGood": "Le dispatcher est en marche et chaque composant répond.",
     "system": {
       "Healthy": "Système sain",
       "Warning": "Avertissement système",
@@ -25,7 +26,13 @@
       "redisFailing": "Redis échoue assez souvent pour mettre le disjoncteur en danger.",
       "queuesStarved_one": "{{count}} file d'attente contient des messages sans consommateur.",
       "queuesStarved_many": "{{count}} files d'attente contiennent des messages sans consommateur.",
-      "queuesStarved_other": "{{count}} files d'attente contiennent des messages sans consommateur."
+      "queuesStarved_other": "{{count}} files d'attente contiennent des messages sans consommateur.",
+      "componentDown": "{{name}} ne répond pas.",
+      "queuesUnreachable": "Les files ne peuvent pas être lues. Le broker de messages est peut-être arrêté.",
+      "noWorkers": "Aucun worker n'est en ligne, aucune tâche ne peut s'exécuter.",
+      "diskNearlyFull": "Le disque est presque plein.",
+      "connectionsNearlyFull": "La base de données n'a presque plus de connexions libres.",
+      "longWait": "Une exécution attend depuis {{time}}."
     }
   },
   "dispatcher": {
@@ -45,12 +52,14 @@
     "queueDepthHint": "Nombre total de messages en attente dans toutes les files.",
     "consumerLag": "Retard des consommateurs",
     "consumerLagHint": "Enregistrements non encore validés par leur groupe de consommateurs, tous topics confondus.",
-    "activeJobs": "Tâches actives",
-    "activeJobsHint": "Tâches actuellement éligibles à la distribution.",
     "redisSuccess": "Succès Redis",
-    "redisSuccessHint": "Part des opérations Redis réussies au cours de la dernière heure.",
+    "redisSuccessHint": "Part des opérations Redis réussies.",
     "consumers": "Consommateurs",
-    "consumersHint": "Workers rattachés à toutes les files."
+    "consumersHint": "Workers rattachés à toutes les files.",
+    "waiting": "Exécutions en attente",
+    "waitingHint": "Exécutions qui attendent un worker, et depuis combien de temps attend la plus ancienne.",
+    "running": "En cours",
+    "runningHint": "Exécutions sur un worker, tous projets confondus."
   },
   "queues": {
     "queues": "Files d'attente",
@@ -183,5 +192,56 @@
       "gc": "<b>GC Gen 0/1/2</b> — Nombre de collectes du ramasse-miettes par génération (à l'échelle du processus). Des collectes fréquentes de Gen 2 peuvent indiquer une forte pression mémoire.",
       "note": "Une véritable fuite de mémoire se traduit par une <b>Mémoire du processus</b> qui augmente régulièrement et par un nombre non nul de <b>Fuites potentielles</b> — et non par une grande valeur cumulée d'Alloué."
     }
+  },
+  "components": {
+    "title": "Composants",
+    "FileStore": "Stockage de fichiers",
+    "Workers": "Workers",
+    "online": "{{online}} sur {{total}} en ligne",
+    "states": {
+      "good": "Répond",
+      "warn": "Dégradé",
+      "bad": "Ne répond pas"
+    }
+  },
+  "attention": {
+    "title": "À traiter",
+    "failures_one": "échec non résolu",
+    "failures_many": "échecs non résolus",
+    "failures_other": "échecs non résolus",
+    "triggers_one": "déclencheur en erreur",
+    "triggers_many": "déclencheurs en erreur",
+    "triggers_other": "déclencheurs en erreur",
+    "gitSync_one": "synchronisation Git échouée",
+    "gitSync_many": "synchronisations Git échouées",
+    "gitSync_other": "synchronisations Git échouées",
+    "auditForwarders_one": "transfert d'audit en erreur",
+    "auditForwarders_many": "transferts d'audit en erreur",
+    "auditForwarders_other": "transferts d'audit en erreur",
+    "approvals_one": "approbation en attente",
+    "approvals_many": "approbations en attente",
+    "approvals_other": "approbations en attente",
+    "held_one": "exécution retenue par une limite",
+    "held_many": "exécutions retenues par une limite",
+    "held_other": "exécutions retenues par une limite"
+  },
+  "resources": {
+    "title": "Ressources",
+    "cpu": "CPU de l'API",
+    "cpuHint": "Utilisation de toute la machine par l'API depuis la dernière mesure.",
+    "memory": "Mémoire de l'API",
+    "memoryHint": "Sur {{total}} disponibles pour l'API.",
+    "disk": "Disque",
+    "diskHint": "{{free}} libres.",
+    "database": "Base de données",
+    "databaseHint": "La barre montre les connexions : {{used}} sur {{max}} utilisées.",
+    "files": "Fichiers",
+    "filesHint_one": "{{value}} fichier dans le stockage.",
+    "filesHint_many": "{{value}} fichiers dans le stockage.",
+    "filesHint_other": "{{value}} fichiers dans le stockage.",
+    "ai": "IA, 24 heures",
+    "aiHint_one": "{{value}} appel, {{tokens}} tokens.",
+    "aiHint_many": "{{value}} appels, {{tokens}} tokens.",
+    "aiHint_other": "{{value}} appels, {{tokens}} tokens."
   }
 }

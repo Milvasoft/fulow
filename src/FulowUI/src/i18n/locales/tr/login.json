@@ -1,9 +1,4 @@
 {
-  "features": {
-    "scheduling": "Akıllı iş zamanlama",
-    "workflows": "İş akışı otomasyonu",
-    "workers": "Worker yönetimi"
-  },
   "logoAlt": "Fulow logosu",
   "welcome": "Tekrar hoş geldiniz",
   "signInWithDirectory": "Fulow veya {{directory}} hesabınızla giriş yapın",

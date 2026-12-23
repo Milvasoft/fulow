@@ -28,7 +28,7 @@ function Figures({ items, className = '', label }) {
             <span className="fig-value" title={item.title}>{item.value}{item.unit && <span className="fig-unit">{item.unit}</span>}</span>
             {item.meter != null && (
               <span className="fig-meter" aria-hidden="true">
-                <span style={{ width: `${Math.max(1.5, Math.min(100, item.meter))}%` }} />
+                <span style={{ width: item.meter > 0 ? `${Math.max(1.5, Math.min(100, item.meter))}%` : 0 }} />
               </span>
             )}
             {item.foot && <span className="fig-foot">{item.foot}</span>}

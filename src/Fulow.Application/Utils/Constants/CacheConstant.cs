@@ -19,6 +19,7 @@ public static class CacheConstant
     {
         public const string DashboardStats = "dashboard";
         public const string DatabaseStats = "db_stats";
+        public const string PlatformActivity = "platform_activity";
     }
 }
 #pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

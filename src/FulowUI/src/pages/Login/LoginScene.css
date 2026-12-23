@@ -1,0 +1,138 @@
+/* The colours are the logo's, in both themes. */
+.login-scene {
+  --lean-x: 0;
+  --lean-y: 0;
+  --ink: #f7f3ef;
+  --sky: #6ba3be;
+  --deep: #1d3b53;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.scene-track {
+  fill: none;
+  stroke: rgba(247, 243, 239, 0.22);
+  stroke-width: 2;
+  stroke-dasharray: 1 9;
+  stroke-linecap: round;
+}
+
+/* -- Shapes: lean (pointer) > float (idle) > size (state) -- */
+.scene-node {
+  fill: var(--ink);
+  transform: translate(calc(var(--lean-x) * var(--reach)), calc(var(--lean-y) * var(--reach)));
+}
+
+.scene-node.last { fill: var(--sky); }
+
+.scene-node-1 { --reach: 22px; --turn: 7s; --wait: 0s; }
+.scene-node-2 { --reach: 34px; --turn: 8.5s; --wait: -2s; }
+.scene-node-3 { --reach: 26px; --turn: 6.5s; --wait: -4s; }
+.scene-node-4 { --reach: 38px; --turn: 9s; --wait: -1s; }
+.scene-node-5 { --reach: 30px; --turn: 7.5s; --wait: -5s; }
+
+.scene-float {
+  animation: scene-float var(--turn) ease-in-out var(--wait) infinite;
+}
+
+.scene-size {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.8);
+  transition: transform 0.6s var(--spring), fill 0.3s ease;
+}
+
+.scene-node.on .scene-size { transform: scale(1); }
+
+.scene-icon {
+  fill: var(--deep);
+  text-anchor: middle;
+  dominant-baseline: central;
+  opacity: 0.4;
+  transition: opacity 0.3s ease;
+  user-select: none;
+}
+
+.scene-node.on .scene-icon { opacity: 1; }
+
+/* -- Necks grow from the shape before them -- */
+.scene-neck {
+  stroke: var(--ink);
+  stroke-dasharray: 1 1.1;
+  stroke-dashoffset: 1.05;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.scene-neck.on { stroke-dashoffset: 0; }
+.scene-neck-4.on { transition-delay: 0.22s; }
+
+/* -- Drops run along the flow -- */
+.scene-drop,
+.scene-pulse {
+  fill: var(--ink);
+  animation: scene-run 9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.scene-drop-2 { animation-delay: -3s; }
+
+/* Drawn over the liquid, so it stays sharp and shows the flow where the shapes are joined. */
+.scene-pulse {
+  fill: var(--sky);
+  animation-delay: -6s;
+}
+
+.login-scene[data-stage='running'] .scene-pulse { animation-duration: 1.6s; }
+
+.scene-cursor { fill: var(--ink); }
+
+/* -- Signing in: the whole chain breathes, one shape after the other -- */
+.login-scene[data-stage='running'] .scene-float {
+  animation: scene-breathe 1.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.login-scene[data-stage='running'] .scene-node-2 .scene-float { animation-delay: 0.12s; }
+.login-scene[data-stage='running'] .scene-node-3 .scene-float { animation-delay: 0.24s; }
+.login-scene[data-stage='running'] .scene-node-4 .scene-float { animation-delay: 0.36s; }
+.login-scene[data-stage='running'] .scene-node-5 .scene-float { animation-delay: 0.48s; }
+
+/* -- Refused: the last shape turns red and the chain shakes its head -- */
+.login-scene.failed .last .scene-size { fill: #e2725b; transform: scale(0.92); }
+.login-scene.failed .last .scene-icon { fill: #fff; opacity: 1; }
+.login-scene.failed { animation: scene-refuse 0.45s ease; }
+
+@keyframes scene-float {
+  0%, 100% { transform: translate(0, 0); }
+  33% { transform: translate(5px, -7px); }
+  66% { transform: translate(-6px, 5px); }
+}
+
+@keyframes scene-run {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+@keyframes scene-breathe {
+  0%, 60%, 100% { transform: scale(1); }
+  30% { transform: scale(1.14); }
+}
+
+@keyframes scene-refuse {
+  20%, 60% { transform: translateX(-7px); }
+  40%, 80% { transform: translateX(7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-scene,
+  .login-scene * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .scene-drop,
+  .scene-pulse { display: none; }
+}

@@ -170,7 +170,7 @@
       "clock": "Saat",
       "clockHint": "Günün saatini hareketli çubuklarla gösterir, girişten sonra panele açılır. Zayıf cihazlarda daha hafif çizilir.",
       "classic": "Klasik",
-      "classicHint": "Animasyonsuz, sade bir kart. Açık veya koyu temaya uyar."
+      "classicHint": "Logonun şekilleri form doldukça birleşen bir kart. Açık veya koyu temaya uyar."
     }
   }
 }

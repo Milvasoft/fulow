@@ -170,7 +170,7 @@
       "clock": "Clock",
       "clockHint": "The time of day in moving bars, which open into the panel after signing in. Weaker devices get a lighter picture.",
       "classic": "Classic",
-      "classicHint": "A plain card without animation. Follows the light or dark theme."
+      "classicHint": "A card with the logo’s shapes, which join as the form is filled in. Follows the light or dark theme."
     }
   }
 }

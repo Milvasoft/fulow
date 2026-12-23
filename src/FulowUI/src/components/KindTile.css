@@ -1,0 +1,38 @@
+/* The picture of a worker or a job (KindTile.jsx): a soft tint of the kind's hue, readable on both themes. */
+.kind-tile {
+  --kind: var(--text-muted);
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--kind) 15%, var(--surface-1));
+  color: color-mix(in srgb, var(--kind) 78%, var(--text-primary));
+}
+
+.kind-tile.is-blue { --kind: #3b82f6; }
+.kind-tile.is-violet { --kind: #8b6cf0; }
+.kind-tile.is-amber { --kind: #d9901a; }
+.kind-tile.is-teal { --kind: #14a3a3; }
+.kind-tile.is-rose { --kind: #e0587f; }
+
+.kind-tile-mark {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--surface-1);
+  border-radius: 50%;
+  background: var(--text-muted);
+  color: var(--surface-1);
+}
+
+.kind-tile-mark.is-good { background: var(--success-color); }
+.kind-tile-mark.is-warn { background: var(--warning-color); }
+.kind-tile-mark.is-bad { background: var(--error-color); }
+.kind-tile-mark.is-paused { width: 16px; height: 16px; right: -5px; bottom: -5px; }

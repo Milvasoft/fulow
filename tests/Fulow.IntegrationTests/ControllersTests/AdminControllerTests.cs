@@ -66,6 +66,39 @@ public class AdminControllerTests(CustomWebApplicationFactory factory, ITestOutp
 
     #endregion
 
+    #region Platform Activity
+
+    [Fact]
+    public async Task GetPlatformActivityAsync_WithoutAuthorization_ShouldReturnUnauthorized()
+    {
+        var httpResponse = await _factory.CreateClient().GetAsync($"{_baseUrl}/activity");
+
+        httpResponse.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task GetPlatformActivityAsync_WithAuthorization_ShouldCountAcrossTheInstance()
+    {
+        await SeedRootUserAndSuperAdminRoleAsync();
+        var client = await _factory.CreateClient().LoginAsync();
+
+        var httpResponse = await client.GetAsync($"{_baseUrl}/activity");
+        var result = await httpResponse.Content.ReadFromJsonAsync<Response<PlatformActivityDto>>();
+
+        httpResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        result.IsSuccess.Should().BeTrue();
+        result.Data.Executions.Should().NotBeNull();
+        result.Data.Workflows.Should().NotBeNull();
+        result.Data.Triggers.FailingTriggers.Should().HaveCountLessThanOrEqualTo(5);
+        result.Data.Ai.Should().NotBeNull();
+        result.Data.Files.Should().NotBeNull();
+        result.Data.Database.SizeBytes.Should().BePositive();
+        result.Data.Database.Connections.Should().BePositive();
+        result.Data.Database.MaxConnections.Should().BeGreaterThanOrEqualTo(result.Data.Database.Connections);
+    }
+
+    #endregion
+
     #region System Health
 
     [Fact]

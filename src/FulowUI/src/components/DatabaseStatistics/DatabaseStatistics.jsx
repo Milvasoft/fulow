@@ -63,11 +63,10 @@ const loadTableSizes = async () => {
     const data = response?.data || response
     setTableSizes(data)
 
-    // Calculate total size
-    if (data && data.length > 0) {
-      const totalBytes = data.reduce((sum, t) => sum + t.sizeBytes, 0)
-      setTotalDbSize({ bytes: totalBytes, formatted: formatBytes(totalBytes) })
-    }
+    // The list holds the largest tables only, so the size of the database is asked for on its own.
+    const activity = (await api.get('/admin/activity'))?.data
+
+    if (activity?.database) setTotalDbSize({ bytes: activity.database.sizeBytes, formatted: formatBytes(activity.database.sizeBytes) })
   } catch (err) {
     console.error('Failed to load table sizes:', err)
     setErrors(prev => ({ ...prev, tables: 'database.errors.tables' }))

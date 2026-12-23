@@ -5,11 +5,12 @@
     "Warning": "警告",
     "Degraded": "降级",
     "Critical": "严重",
-    "Unknown": "未知"
+    "Unknown": "未知",
+    "Unavailable": "无法访问"
   },
   "verdict": {
     "allHealthy": "所有系统均健康",
-    "allGood": "调度器运行中，队列在容量范围内，Redis 响应正常。",
+    "allGood": "调度器运行中，所有组件均有响应。",
     "system": {
       "Healthy": "系统健康",
       "Warning": "系统存在警告",
@@ -21,7 +22,13 @@
       "dispatcherStopped": "调度器已停止，不再分派新工作。",
       "queuesAtCapacity_other": "{{count}} 个队列已达到容量上限。",
       "redisFailing": "Redis 失败过于频繁，可能触发熔断器。",
-      "queuesStarved_other": "{{count}} 个队列有消息但没有消费者。"
+      "queuesStarved_other": "{{count}} 个队列有消息但没有消费者。",
+      "componentDown": "{{name}} 没有响应。",
+      "queuesUnreachable": "无法读取队列，消息代理可能已停止。",
+      "noWorkers": "没有在线的工作节点，任务无法运行。",
+      "diskNearlyFull": "磁盘空间即将用尽。",
+      "connectionsNearlyFull": "数据库的可用连接即将用尽。",
+      "longWait": "有一次执行已等待 {{time}}。"
     }
   },
   "dispatcher": {
@@ -41,12 +48,14 @@
     "queueDepthHint": "所有队列中等待的消息总数。",
     "consumerLag": "消费者延迟",
     "consumerLagHint": "所有主题中消费者组尚未提交的记录。",
-    "activeJobs": "活动任务",
-    "activeJobsHint": "当前可被调度的任务。",
     "redisSuccess": "Redis 成功率",
-    "redisSuccessHint": "最近一小时内成功的 Redis 操作占比。",
+    "redisSuccessHint": "成功的 Redis 操作占比。",
     "consumers": "消费者",
-    "consumersHint": "连接到所有队列的工作节点。"
+    "consumersHint": "连接到所有队列的工作节点。",
+    "waiting": "等待中的执行",
+    "waitingHint": "等待工作节点的执行，以及最早一次的等待时间。",
+    "running": "正在运行",
+    "runningHint": "所有项目中正在工作节点上运行的执行。"
   },
   "queues": {
     "queues": "队列",
@@ -175,5 +184,40 @@
       "gc": "<b>GC 第 0/1/2 代</b> — 每一代的垃圾回收次数（整个进程）。频繁的第 2 代回收可能表明内存压力较高。",
       "note": "真正的内存泄漏表现为<b>进程内存</b>持续上升且<b>潜在泄漏</b>计数不为零，而不是累计的已分配值很大。"
     }
+  },
+  "components": {
+    "title": "组件",
+    "FileStore": "文件存储",
+    "Workers": "工作节点",
+    "online": "{{online}} / {{total}} 在线",
+    "states": {
+      "good": "有响应",
+      "warn": "性能下降",
+      "bad": "没有响应"
+    }
+  },
+  "attention": {
+    "title": "需要处理",
+    "failures_other": "个未解决的失败",
+    "triggers_other": "个出错的触发器",
+    "gitSync_other": "个失败的 Git 同步",
+    "auditForwarders_other": "个出错的审计转发",
+    "approvals_other": "个待审批",
+    "held_other": "个因限制而暂缓的执行"
+  },
+  "resources": {
+    "title": "资源",
+    "cpu": "API CPU",
+    "cpuHint": "自上次读取以来 API 占用整台机器的比例。",
+    "memory": "API 内存",
+    "memoryHint": "API 可用总量：{{total}}。",
+    "disk": "磁盘",
+    "diskHint": "剩余 {{free}}。",
+    "database": "数据库",
+    "databaseHint": "进度条表示连接数：已用 {{used}} / {{max}}。",
+    "files": "文件",
+    "filesHint_other": "文件存储中有 {{value}} 个文件。",
+    "ai": "AI，24 小时",
+    "aiHint_other": "{{value}} 次调用，{{tokens}} 个 token。"
   }
 }

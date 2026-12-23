@@ -41,7 +41,7 @@ public class FulowSettingsTools(IMediator mediator, McpPermissionGuard guard)
     public async Task<object> UpdateBrandingAsync(
         [Description("Application title shown in the browser tab, sidebar and login page.")] string title,
         [Description("Short subtitle/tagline shown on the login page.")] string subtitle,
-        [Description("Login page everyone sees: 'clock' (animated, the default) or 'classic' (plain card). Leave out to keep the current one.")] string loginPage = null,
+        [Description("Login page everyone sees: 'clock' (animated, the default) or 'classic' (a card with the logo). Leave out to keep the current one.")] string loginPage = null,
         CancellationToken cancellationToken = default)
     {
         _guard.Require(PermissionCatalog.SystemAdministration.Update);

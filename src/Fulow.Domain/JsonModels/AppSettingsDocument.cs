@@ -108,7 +108,7 @@ public static class LoginPages
     /// <summary>The animated 24-hour clock.</summary>
     public const string Clock = "clock";
 
-    /// <summary>The plain card, without animation.</summary>
+    /// <summary>The card with the logo's shapes.</summary>
     public const string Classic = "classic";
 
     /// <summary>Shown until another one is chosen.</summary>

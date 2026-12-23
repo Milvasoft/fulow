@@ -2101,6 +2101,259 @@
             Number of one-time jobs
             </summary>
         </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto">
+            <summary>
+            What the whole instance is doing right now and what in it needs attention, across every project.
+            </summary>
+            <remarks>
+            Counts only, except for the failing triggers, which are named so that someone can go and fix them.
+            </remarks>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Timestamp">
+            <summary>
+            UTC time the figures were read.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Workers">
+            <summary>
+            Registered workers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Executions">
+            <summary>
+            Runs of jobs.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Workflows">
+            <summary>
+            Runs of workflows and what they wait for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Triggers">
+            <summary>
+            Workflow triggers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Ai">
+            <summary>
+            AI calls of the last 24 hours.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Files">
+            <summary>
+            Files in the file store.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.GitSync">
+            <summary>
+            Connections to Git repositories. A failing one had an error in its last operation.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.AuditForwarders">
+            <summary>
+            Forwarders of the audit log. A failing one could not deliver its last batch.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.PlatformActivityDto.Database">
+            <summary>
+            The PostgreSQL database.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.WorkerActivityDto">
+            <summary>
+            Registered workers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.WorkerActivityDto.Total">
+            <summary>
+            Workers that registered and were not removed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.WorkerActivityDto.Online">
+            <summary>
+            The ones that report in.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto">
+            <summary>
+            Runs of jobs.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.Queued">
+            <summary>
+            Runs that wait for a worker.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.OldestQueuedAt">
+            <summary>
+            When the longest waiting of them was created, or null when none waits. Runs held back by a limit do not count.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.Running">
+            <summary>
+            Runs on a worker.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.Held">
+            <summary>
+            Runs held back by a concurrency or rate limit.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.Suspended">
+            <summary>
+            Durable runs that sleep until a time or an event.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.CompletedLastHour">
+            <summary>
+            Runs created in the last hour that completed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.FailedLastHour">
+            <summary>
+            Runs created in the last hour that failed or timed out.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.ExecutionActivityDto.UnresolvedFailures">
+            <summary>
+            Failures that used all their retries and that nobody resolved yet.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.WorkflowActivityDto">
+            <summary>
+            Runs of workflows and what they wait for.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.WorkflowActivityDto.Running">
+            <summary>
+            Runs in progress, the waiting ones included.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.WorkflowActivityDto.WaitingApprovals">
+            <summary>
+            Approvals that wait for an answer.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.WorkflowActivityDto.FailedLastHour">
+            <summary>
+            Runs created in the last hour that failed.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.TriggerActivityDto">
+            <summary>
+            Workflow triggers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.TriggerActivityDto.Enabled">
+            <summary>
+            Enabled triggers.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.TriggerActivityDto.Failing">
+            <summary>
+            Enabled triggers whose last check or start failed.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.TriggerActivityDto.FailingTriggers">
+            <summary>
+            The latest of the failing ones, at most five.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.FailingTriggerDto">
+            <summary>
+            An enabled trigger with an error.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.FailingTriggerDto.WorkflowId">
+            <summary>
+            The workflow the trigger starts.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.FailingTriggerDto.Name">
+            <summary>
+            Name of the trigger.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.FailingTriggerDto.LastErrorAt">
+            <summary>
+            When the error happened.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.AiActivityDto">
+            <summary>
+            AI calls of the last 24 hours.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.AiActivityDto.Calls">
+            <summary>
+            Calls to a model.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.AiActivityDto.Tokens">
+            <summary>
+            Input and output tokens.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.AiActivityDto.Cost">
+            <summary>
+            Cost in US dollars of the calls whose price is known.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.FileActivityDto">
+            <summary>
+            Files in the file store.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.FileActivityDto.Count">
+            <summary>
+            Number of files.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.FileActivityDto.SizeBytes">
+            <summary>
+            Their total size in bytes.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.IntegrationActivityDto">
+            <summary>
+            Connections to another system.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.IntegrationActivityDto.Total">
+            <summary>
+            Connections in use.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.IntegrationActivityDto.Failing">
+            <summary>
+            The ones whose last operation failed.
+            </summary>
+        </member>
+        <member name="T:Fulow.Application.Dtos.AdminDtos.DatabaseActivityDto">
+            <summary>
+            The PostgreSQL database.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.DatabaseActivityDto.SizeBytes">
+            <summary>
+            Size of the whole database in bytes.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.DatabaseActivityDto.Connections">
+            <summary>
+            Open connections to the server, from every client.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.DatabaseActivityDto.MaxConnections">
+            <summary>
+            The most connections the server accepts.
+            </summary>
+        </member>
+        <member name="P:Fulow.Application.Dtos.AdminDtos.DatabaseActivityDto.LongestQuerySeconds">
+            <summary>
+            How long the longest running query on this database has been running, in seconds.
+            </summary>
+        </member>
         <member name="T:Fulow.Application.Dtos.AdminDtos.QueueDepthInfo">
             <summary>
             Queue depth and health information.
@@ -4331,6 +4584,15 @@
             An average over the process lifetime, not an instantaneous reading: it is derived from total processor
             time divided by wall clock time. A process that was busy an hour ago and idle now still reports a high
             figure, so this answers "has this process been working hard" rather than "is it working hard right now".
+            </remarks>
+        </member>
+        <member name="P:Fulow.Application.Dtos.ConfigurationDtos.SystemResourceUsageDto.RecentCpuUsagePercent">
+            <summary>
+            CPU usage of this process since the previous reading, as a percentage of one machine's worth of CPU.
+            </summary>
+            <remarks>
+            This is the one that says whether the process is busy now. The first reading after a start has nothing to
+            compare with and returns the average.
             </remarks>
         </member>
         <member name="P:Fulow.Application.Dtos.ConfigurationDtos.SystemResourceUsageDto.TotalMemoryMB">
@@ -31734,6 +31996,13 @@
             </summary>
             <returns>System health information</returns>
         </member>
+        <member name="M:Fulow.Application.Interfaces.IAdminService.GetPlatformActivityAsync(System.Threading.CancellationToken)">
+            <summary>
+            Gets what the whole instance is doing and what needs attention, across every project.
+            </summary>
+            <param name="cancellationToken">Cancellation token</param>
+            <returns>Activity of the instance</returns>
+        </member>
         <member name="M:Fulow.Application.Interfaces.IAdminService.EmergencyStop(System.String)">
             <summary>
             Emergency stop - Disables the job dispatcher at runtime.
@@ -37590,6 +37859,11 @@
              configuration section.
              </remarks>
         </member>
+        <member name="F:Fulow.Application.Utils.SystemResourceReader._shortestCpuWindow">
+            <summary>
+            Readings closer together than this return the previous result: over a few milliseconds the figure is noise.
+            </summary>
+        </member>
         <member name="M:Fulow.Application.Utils.SystemResourceReader.Read">
             <summary>
             Takes a sample of the current process and host.
@@ -37599,6 +37873,11 @@
             set. It never throws: this is called from a query handler on a monitoring path, and a hardened container
             that denies access to process counters should degrade the answer rather than fail the request.
             </returns>
+        </member>
+        <member name="M:Fulow.Application.Utils.SystemResourceReader.ReadRecentCpu(System.DateTime,System.TimeSpan,System.Double)">
+            <summary>
+            CPU usage between the previous reading and this one.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Utils.SystemResourceReader.ToSystemResources(Fulow.Application.Dtos.ConfigurationDtos.SystemResourceUsageDto)">
             <summary>

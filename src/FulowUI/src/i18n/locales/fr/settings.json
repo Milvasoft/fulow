@@ -170,7 +170,7 @@
       "clock": "Horloge",
       "clockHint": "L’heure du jour en barres animées, qui s’ouvrent sur le panneau après la connexion. Les appareils plus lents reçoivent une image plus légère.",
       "classic": "Classique",
-      "classicHint": "Une carte simple, sans animation. Suit le thème clair ou sombre."
+      "classicHint": "Une carte avec les formes du logo, qui se rejoignent à mesure que le formulaire est rempli. Suit le thème clair ou sombre."
     }
   }
 }

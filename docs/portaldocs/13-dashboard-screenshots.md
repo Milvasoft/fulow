@@ -271,7 +271,7 @@ The AI usage report and AI evaluations stay in the sidebar. Old addresses such a
 **Settings → Branding → Login page** sets the login page of the whole installation:
 
 - **Clock** (default) shows the time of day in moving bars, and opens into the dashboard after signing in. It looks the same in the light and the dark theme. Slower devices get a lighter drawing, and a device without graphics acceleration, or one set to reduce motion, gets a still picture.
-- **Classic** is a plain card without animation, in the theme of the browser.
+- **Classic** is a card with the logo's shapes, which join as the form is filled in. It follows the light or dark theme.
 
 ### System Configuration
 

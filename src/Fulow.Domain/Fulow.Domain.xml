@@ -2857,7 +2857,7 @@
             <summary>The animated 24-hour clock.</summary>
         </member>
         <member name="F:Fulow.Domain.JsonModels.LoginPages.Classic">
-            <summary>The plain card, without animation.</summary>
+            <summary>The card with the logo's shapes.</summary>
         </member>
         <member name="F:Fulow.Domain.JsonModels.LoginPages.Default">
             <summary>Shown until another one is chosen.</summary>

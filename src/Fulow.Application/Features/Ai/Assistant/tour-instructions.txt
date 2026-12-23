@@ -107,7 +107,7 @@ projects.new | New project | page /settings/projects | open Settings (nav.settin
 projects.move | Move jobs | page /settings/projects | open Settings (nav.settings) > Projects (settings.projects) | Move jobs and workflows to another project | needs: permission to move between projects; more than one project
 projects.toggle-feature | Turn on / Turn off | page /settings/projects | open Settings (nav.settings) > Projects (settings.projects) | Switch the projects feature on or off | needs: super admin; not set in the server configuration
 projects.member-add | Add | page /settings/projects | open Settings (nav.settings) > Projects (settings.projects) > Members (projects.members) | Add or invite a user to a project with a role | needs: permission to update projects or project members
-branding.login-page | Login page | page /settings/branding | open Settings (nav.settings) > Branding (settings.branding) | Choose the sign-in page everyone sees: animated clock or classic without animation
+branding.login-page | Login page | page /settings/branding | open Settings (nav.settings) > Branding (settings.branding) | Choose the sign-in page everyone sees: animated clock or classic card
 single-sign-on.new | Add Provider | page /settings/single-sign-on | open Settings (nav.settings) > Single sign-on (settings.single-sign-on) | Set up SSO login with OIDC, Keycloak, LDAP or Active Directory | needs: an encryption key on the server
 single-sign-on.add-role-mapping | Add mapping | page /settings/single-sign-on | open Settings (nav.settings) > Single sign-on (settings.single-sign-on) > Add Provider (single-sign-on.new) | Map a provider's groups or roles to Fulow roles and projects
 users.new | Create User | page /settings/users | open Settings (nav.settings) > Users (settings.users) | Add a person or account; click a row to change roles or reset a password
@@ -137,6 +137,7 @@ workers.show-jobs | Show in jobs | page /workers/:id | open Workers (nav.workers
 workers.delete | Delete worker | page /workers/:id | open Workers (nav.workers) > Worker card (workers.open) | Remove the registration of an old or offline worker | needs: permission to delete workers
 monitoring.emergency-stop | Emergency stop | page /admin | open Monitoring (nav.admin) | Stop or pause dispatching of all jobs | needs: the dispatcher is running
 monitoring.resume | Resume dispatching | page /admin | open Monitoring (nav.admin) | Start dispatching jobs again after an emergency stop | needs: the dispatcher is stopped
+monitoring.attention | Needs attention | page /admin | open Monitoring (nav.admin) | Links to what waits for someone: unresolved failures, triggers with an error, approvals, failed Git sync or audit forwarding, runs held by a limit | needs: something that needs attention
 projects.switch | Project | Switch to another project; shows the current one | needs: projects on and more than one project
 projects.manage | Manage projects | open Project (projects.switch) | Go to the project list: members, archive, delete | needs: permission to list projects or project members
 notifications.mark-all-read | Mark all as read | open Notifications (nav.notifications) | Mark every notification as read | needs: an unread notification

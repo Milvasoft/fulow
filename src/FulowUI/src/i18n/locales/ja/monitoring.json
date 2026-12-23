@@ -5,11 +5,12 @@
     "Warning": "警告",
     "Degraded": "低下",
     "Critical": "重大",
-    "Unknown": "不明"
+    "Unknown": "不明",
+    "Unavailable": "接続できません"
   },
   "verdict": {
     "allHealthy": "すべてのシステムが正常です",
-    "allGood": "ディスパッチャーは稼働中、キューは容量内、Redis は応答しています。",
+    "allGood": "ディスパッチャーは稼働中で、すべてのコンポーネントが応答しています。",
     "system": {
       "Healthy": "システムは正常です",
       "Warning": "システムに警告があります",
@@ -21,7 +22,13 @@
       "dispatcherStopped": "ディスパッチャーが停止しています。新しい作業は割り当てられていません。",
       "queuesAtCapacity_other": "{{count}} 件のキューが容量の上限に達しています。",
       "redisFailing": "Redis のエラーが多く、サーキットブレーカーが作動するおそれがあります。",
-      "queuesStarved_other": "{{count}} 件のキューにメッセージがありますが、コンシューマーがいません。"
+      "queuesStarved_other": "{{count}} 件のキューにメッセージがありますが、コンシューマーがいません。",
+      "componentDown": "{{name}} が応答していません。",
+      "queuesUnreachable": "キューを読み取れません。メッセージブローカーが停止している可能性があります。",
+      "noWorkers": "オンラインのワーカーがないため、ジョブを実行できません。",
+      "diskNearlyFull": "ディスクの空きがほとんどありません。",
+      "connectionsNearlyFull": "データベースの空き接続がほとんどありません。",
+      "longWait": "{{time}} 待機している実行があります。"
     }
   },
   "dispatcher": {
@@ -41,12 +48,14 @@
     "queueDepthHint": "すべてのキューで待機しているメッセージの合計です。",
     "consumerLag": "コンシューマーラグ",
     "consumerLagHint": "すべてのトピックで、コンシューマーグループがまだコミットしていないレコードです。",
-    "activeJobs": "アクティブなジョブ",
-    "activeJobsHint": "現在ディスパッチ可能なジョブです。",
     "redisSuccess": "Redis 成功率",
-    "redisSuccessHint": "直近 1 時間に成功した Redis 操作の割合です。",
+    "redisSuccessHint": "成功した Redis 操作の割合です。",
     "consumers": "コンシューマー",
-    "consumersHint": "すべてのキューに接続しているワーカーです。"
+    "consumersHint": "すべてのキューに接続しているワーカーです。",
+    "waiting": "待機中の実行",
+    "waitingHint": "ワーカーを待っている実行と、最も古い実行の待機時間です。",
+    "running": "実行中",
+    "runningHint": "すべてのプロジェクトで、ワーカー上にある実行です。"
   },
   "queues": {
     "queues": "キュー",
@@ -175,5 +184,40 @@
       "gc": "<b>GC 第 0/1/2 世代</b> — 世代ごとのガベージコレクションの回数です（プロセス全体）。第 2 世代のコレクションが頻繁な場合、メモリ負荷が高い可能性があります。",
       "note": "実際のメモリリークは、累積の割り当て済みの値が大きいことではなく、<b>プロセスメモリ</b>が増え続け、<b>リークの可能性</b>の件数が 0 でないことで現れます。"
     }
+  },
+  "components": {
+    "title": "コンポーネント",
+    "FileStore": "ファイルストア",
+    "Workers": "ワーカー",
+    "online": "{{total}} 台中 {{online}} 台がオンライン",
+    "states": {
+      "good": "応答あり",
+      "warn": "性能低下",
+      "bad": "応答なし"
+    }
+  },
+  "attention": {
+    "title": "対応が必要",
+    "failures_other": "件の未解決の失敗",
+    "triggers_other": "件のエラーのあるトリガー",
+    "gitSync_other": "件の失敗した Git 同期",
+    "auditForwarders_other": "件のエラーのある監査転送",
+    "approvals_other": "件の承認待ち",
+    "held_other": "件の上限で保留中の実行"
+  },
+  "resources": {
+    "title": "リソース",
+    "cpu": "API の CPU",
+    "cpuHint": "前回の測定以降、API が使用したマシン全体の割合です。",
+    "memory": "API のメモリ",
+    "memoryHint": "API が使用できる合計: {{total}}。",
+    "disk": "ディスク",
+    "diskHint": "空き {{free}}。",
+    "database": "データベース",
+    "databaseHint": "バーは接続数を示します: {{max}} 中 {{used}} を使用中。",
+    "files": "ファイル",
+    "filesHint_other": "ファイルストアに {{value}} 個のファイル。",
+    "ai": "AI、24 時間",
+    "aiHint_other": "{{value}} 回の呼び出し、{{tokens}} トークン。"
   }
 }

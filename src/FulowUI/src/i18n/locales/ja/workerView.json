@@ -3,23 +3,17 @@
     "workers_other": "ワーカー {{count}} 件",
     "instances_other": "インスタンス {{count}} 件",
     "jobTypes_other": "ジョブタイプ {{count}} 件",
-    "refreshed": "{{time}}に更新",
     "live": "ライブ",
     "paused": "一時停止中"
   },
   "stats": {
-    "activeWorkers": "オンラインのインスタンスあり: {{count}}",
     "onlineInstances": "オンラインのインスタンス",
     "silent_other": "{{count}} 件のインスタンスが応答なし",
     "offline_other": "{{count}} 件のインスタンスがオフライン",
-    "allReporting": "すべてハートビート送信中",
     "runningOn_other": "オンラインのインスタンス {{count}} 件で実行",
     "resources": "CPU / メモリ",
     "busiest": "最大: {{worker}} {{cpu}}",
-    "resourcesSub": "オンラインのインスタンス",
-    "connection": "接続",
-    "connectionValue": "ブローカー {{broker}} · ゲートウェイ {{gateway}}",
-    "connectionSub": "ゲートウェイのワーカーはキーのプロジェクトのみを処理"
+    "connection": "接続"
   },
   "attention": {
     "silent": "{{worker}} の <b>{{instance}}</b> から {{age}} ハートビートがありません。Fulow はハートビートが {{timeout}} 途絶えたインスタンスを除外します。",
@@ -58,7 +52,6 @@
     "capacity": "容量",
     "ofSlots": "/ {{max}} スロット",
     "online": "{{online}}/{{total}} オンライン",
-    "more": "+{{count}}",
     "running_other": "{{count}} 件のジョブを実行中",
     "silentFooter_other": "{{count}} 件のインスタンスが応答なし · {{age}}",
     "lastHeartbeat": "最終ハートビート {{time}}",
