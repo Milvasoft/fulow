@@ -252,6 +252,22 @@ Track all system activities and user actions.
 
 ---
 
+## Monitoring
+
+**Monitoring** in the sidebar shows whether the platform itself is well, across all projects. The line at the top gives the verdict and its most urgent reason, for example a part that does not answer, no worker online, a queue at capacity or a nearly full disk.
+
+Below it:
+
+- **Components**: the parts Fulow depends on and the workers, each with its state.
+- **Waiting and running work**: how many runs wait for a worker, how long the oldest has waited, and how many run now.
+- **Resources**: what the API uses, the disk and the database connections.
+- **Needs attention**: links to what waits for someone, such as unresolved failures, triggers with an error and approvals. It is hidden when there is nothing.
+- **Queues**, database statistics and the memory of the background services.
+
+The dispatcher is also stopped and resumed here. A stop hands out no new work; work already on a worker keeps running.
+
+---
+
 ## Settings
 
 Everything that configures Fulow is under **Settings** in the sidebar: a list of sections on the left, the chosen one on the right. You see only the sections your permissions open.
