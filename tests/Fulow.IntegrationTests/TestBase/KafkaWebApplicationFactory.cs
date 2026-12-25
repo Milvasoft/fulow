@@ -10,7 +10,7 @@ namespace Fulow.IntegrationTests.TestBase;
 /// </summary>
 public class KafkaWebApplicationFactory : CustomWebApplicationFactory
 {
-    private readonly KafkaContainer _kafkaContainer = new KafkaBuilder("apache/kafka:3.8.0")
+    private readonly KafkaContainer _kafkaContainer = new KafkaBuilder("apache/kafka:4.2.2")
         .WithCleanUp(true)
         .Build();
 

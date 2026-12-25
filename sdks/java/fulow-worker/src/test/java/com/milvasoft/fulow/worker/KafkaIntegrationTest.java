@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 /**
  * Runs a worker against a real Kafka broker. Skipped unless FULOW_KAFKA_BROKERS is set, for example:
  * <pre>
- * docker run -d --name fulow-kafka -p 39092:9092 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:39092 ... apache/kafka:3.8.0
+ * docker run -d --name fulow-kafka -p 39092:9092 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:39092 ... apache/kafka:4.2.2
  * FULOW_KAFKA_BROKERS=localhost:39092 mvn test
  * </pre>
  * Every test uses its own topic prefix, so tests do not see each other's records.

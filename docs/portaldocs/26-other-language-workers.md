@@ -159,11 +159,11 @@ A handler can be `async def` or a plain function. Plain functions run in a threa
 <dependency>
   <groupId>com.milvasoft</groupId>
   <artifactId>fulow-worker</artifactId>
-  <version>1.4.1</version>
+  <version>1.5.0</version>
 </dependency>
 ```
 
-With Gradle: `implementation("com.milvasoft:fulow-worker:1.4.1")`.
+With Gradle: `implementation("com.milvasoft:fulow-worker:1.5.0")`.
 
 ```java
 FulowWorker worker = new FulowWorker(new WorkerOptions()
