@@ -57,6 +57,20 @@ public class PostgresLockService(NpgsqlDataSource dataSource, PostgresOutageGuar
     }, jobIds.Distinct().ToDictionary(id => id, _ => false));
 
     /// <inheritdoc/>
+    public Task<int> ExtendLocksBulkAsync(List<Guid> jobIds, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default) => outage.RunAsync<int>(async () =>
+    {
+        if (jobIds.Count == 0)
+            return 0;
+
+        return await dataSource.ExecuteAsync("""
+            UPDATE "CoordinationEntries" SET "ExpiresAt" = clock_timestamp() + @ttl WHERE "Key" IN (
+                SELECT "Key" FROM "CoordinationEntries"
+                WHERE "Key" = ANY(@keys) AND "Value" = @owner AND "ExpiresAt" > clock_timestamp()
+                ORDER BY "Key" FOR UPDATE)
+            """, cancellationToken, ("keys", jobIds.Select(JobKey).ToArray()), ("owner", workerId), ("ttl", ttl));
+    }, default);
+
+    /// <inheritdoc/>
     public Task<int> ReleaseLocksBulkAsync(List<Guid> jobIds, string workerId, CancellationToken cancellationToken = default) => outage.RunAsync<int>(async () =>
     {
         if (jobIds.Count == 0)

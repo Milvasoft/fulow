@@ -24,9 +24,9 @@ public class JobDispatcherOptions : BackgroundServiceOptions
 
     /// <summary>
     /// Lock TTL in seconds when checking if a job is already locked.
-    /// Default: 600 seconds (10 minutes).
+    /// Default: 60 seconds. The dispatcher renews its locks while it works, so this is how long the jobs of a dead API instance wait.
     /// </summary>
-    public int LockTtlSeconds { get; set; } = 600;
+    public int LockTtlSeconds { get; set; } = 60;
 
     /// <summary>
     /// Whether to perform zombie job recovery on startup.

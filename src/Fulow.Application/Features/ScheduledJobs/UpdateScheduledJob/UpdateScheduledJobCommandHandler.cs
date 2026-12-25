@@ -156,7 +156,12 @@ public record UpdateScheduledJobCommandHandler(IFulowRepositoryBase<ScheduledJob
 
         // Override ExecuteAt with calculated value from cron
         if (newExecuteAt.HasValue)
+        {
             setPropertyBuilder = setPropertyBuilder.SetPropertyValue(sj => sj.ExecuteAt, newExecuteAt.Value);
+
+            // A finished one-time job that gets a new run time runs again; with the stamp the dispatcher would drop it.
+            setPropertyBuilder = setPropertyBuilder.SetPropertyValue(sj => sj.CompletedAt, null);
+        }
 
         if (newJobName is not null)
             setPropertyBuilder = setPropertyBuilder.SetPropertyValue(sj => sj.JobNameInWorker, newJobName);

@@ -292,17 +292,32 @@ When running multiple API instances, you need to prevent:
 ```
 1. Dispatcher polls Redis for due jobs
 2. For each job, attempt to acquire lock:
-   SET Fulow:JobScheduler:lock:{jobId} {instanceId} NX EX 600
+   SET Fulow:JobScheduler:lock:{jobId} {instanceId} NX EX 60
 3. If lock acquired → dispatch job
 4. If lock exists → skip (another instance handling)
-5. Release lock after dispatch
+5. Renew the locks every LockTtlSeconds / 3 while the batch is being sent
+6. Release lock after dispatch
 ```
 
 ### Lock TTL
 
-Default: **10 minutes** (600 seconds)
+Default: **60 seconds** (`JobDispatcher:LockTtlSeconds`)
 
-This ensures that even if the dispatcher crashes, the lock will expire and another instance can take over.
+The dispatcher renews its locks for as long as it lives, so a large batch does not outlast them. When the process dies,
+the locks run out and another instance takes the jobs over, at most one TTL later.
+
+### One-Time Jobs and Crashes
+
+A one-time job is stamped as finished in the same transaction that stores its occurrence, before anything is sent. From
+then on the occurrence is what still has to be sent, not the job: a restart does not schedule the job again, and any
+instance sends the stored occurrence once the dead dispatcher has stopped renewing it.
+
+What has been sent is recorded in groups of 20. An API killed between sending a group and recording it can send that
+group a second time, under the same occurrence id. Delivery is at-least-once, so keep job bodies
+[idempotent](#idempotency).
+
+A recurring job moves its schedule on before it is sent. An API killed exactly between the two loses that one run (at
+most four jobs can be at that point at a time); its occurrence ends `Unknown` and the job fires again at its next time.
 
 ---
 
@@ -655,6 +670,7 @@ attempts of it ran at the same time.
 | Worker killed mid-job | both | Worker process killed while a job runs; another instance of the worker starts | The job is delivered again (RabbitMQ requeues the unacknowledged message; the gateway hands it out again when its lease expires) and runs once more, never in two places at once. The occurrence ends `Completed`, the second attempt is recorded as a redelivery, and the logs of the killed attempt are kept |
 | Worker killed and not replaced | both | Worker killed, no worker for a while | The zombie detector marks the occurrence `Unknown` once its heartbeat is older than its `ZombieTimeoutMinutes`, with the reason in the exception. A worker that comes back later still finishes the job, once |
 | API killed | both | API killed while jobs are queued, running and about to fall due; restarted after the due time | Every due job gets exactly one occurrence, including those that fell due while the API was down. Status updates and logs sent during the downtime are not lost; every body finishes once |
+| API killed while it sends a batch | both | 1,000 one-time jobs due in the same second; the API is killed when the first body starts, and restarted | Every job gets one occurrence and all of them run. At most the group of 20 that was being sent is sent again |
 | Several API instances | both | Three API instances poll the same due jobs | Each due job is dispatched once (a per-job lock plus a re-read of the schedule under the lock). A recurring job fires each slot once |
 | PostgreSQL restarted | both | Database stopped and started while jobs run and fall due | The API stays up and reconnects. Status updates and logs written during the outage reach the database; nothing is dispatched twice |
 | PostgreSQL frozen | both | Database paused, so connections hang instead of failing | Same as a restart |

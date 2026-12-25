@@ -112,7 +112,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         var stamped = await GetDbContext().ScheduledJobs.AsNoTracking().Where(j => ids.Contains(j.Id) && j.CompletedAt != null).Select(j => j.Id).ToListAsync();
 
         publisher.Published.Should().HaveCount(publishAfterStop ? 4 : 0, "four publishes run in parallel");
-        stamped.Should().BeEquivalentTo(publisher.Published, "a published one-time job must not run again after the restart, and an unpublished one must");
+        stamped.Should().BeEquivalentTo(ids, "startup recovery must schedule none of them again: the stored occurrence is what is sent after the restart");
 
         foreach (var occurrence in occurrences)
         {
@@ -125,6 +125,181 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         }
 
         occurrences.Should().HaveCount(jobs.Count);
+    }
+
+    /// <summary>
+    /// Sends some jobs and then never answers, like a dispatcher that is killed in the middle of its batch.
+    /// </summary>
+    private sealed class HangingPublisher(int answers) : IRabbitMQPublisher
+    {
+        private readonly TaskCompletionSource<bool> _never = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _started;
+
+        public TaskCompletionSource Hanging { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Release() => _never.TrySetResult(true);
+
+        public Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref _started) <= answers)
+                return Task.FromResult(true);
+
+            Hanging.TrySetResult();
+
+            return _never.Task;
+        }
+
+        public Task<int> PublishBatchAsync(Dictionary<ScheduledJob, Guid> jobsWithCorrelation, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+        public Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default) => Task.FromResult(0u);
+    }
+
+    [Fact]
+    public async Task MiddleOfABatch_ShouldAlreadyHoldEverythingARestartNeeds()
+    {
+        // Arrange: two send groups of 20 are answered, the third hangs.
+        await InitializeAsync();
+
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
+        var ids = new List<Guid>();
+
+        for (var i = 0; i < 60; i++)
+        {
+            var job = await SeedScheduledJobAsync($"BatchJob{i}_{Guid.CreateVersion7():N}", executeAt: DateTime.UtcNow.AddMinutes(-1));
+
+            await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
+            ids.Add(job.Id);
+        }
+
+        foreach (var id in ids)
+            await scheduler.AddToScheduledSetAsync(id, DateTime.UtcNow.AddMinutes(-1));
+
+        var publisher = new HangingPublisher(answers: 40);
+        var dispatcher = CreateDispatcher(publisher);
+
+        // Act
+        await dispatcher.StartAsync(CancellationToken.None);
+
+        try
+        {
+            await publisher.Hanging.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+            // Assert: what a kill at this moment would leave behind.
+            var stamped = await GetDbContext().ScheduledJobs.AsNoTracking().CountAsync(j => ids.Contains(j.Id) && j.CompletedAt != null);
+            var occurrences = await GetDbContext().JobOccurrences.AsNoTracking().Where(o => ids.Contains(o.JobId)).ToListAsync();
+
+            stamped.Should().Be(60, "a job whose occurrence is stored must not be scheduled again by startup recovery");
+            occurrences.Should().HaveCount(60);
+            occurrences.Count(o => o.NextDispatchRetryAt == null).Should().Be(40, "what was sent is recorded group by group");
+            occurrences.Where(o => o.NextDispatchRetryAt != null).Should().OnlyContain(o => o.NextDispatchRetryAt > DateTime.UtcNow, "another instance sends the rest once this one stops renewing it");
+        }
+        finally
+        {
+            publisher.Release();
+            await dispatcher.StopAsync(CancellationToken.None);
+        }
+    }
+
+    [Fact]
+    public async Task WhatADeadDispatcherLeft_ShouldBeSentOnce_AsTheStoredOccurrence()
+    {
+        // Arrange: killed after the occurrence was stored, before the job left the schedule.
+        await InitializeAsync();
+
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
+        var job = await SeedScheduledJobAsync($"Orphan_{Guid.CreateVersion7():N}", executeAt: DateTime.UtcNow.AddMinutes(-1));
+        var occurrence = await SeedJobOccurrenceAsync(job.Id, status: JobOccurrenceStatus.Queued);
+
+        await GetDbContext().ScheduledJobs.Where(j => j.Id == job.Id).ExecuteUpdateAsync(s => s.SetProperty(j => j.CompletedAt, DateTime.UtcNow));
+        await GetDbContext().JobOccurrences.Where(o => o.Id == occurrence.Id).ExecuteUpdateAsync(s => s.SetProperty(o => o.NextDispatchRetryAt, DateTime.UtcNow.AddSeconds(-1)));
+        await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
+        await scheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
+
+        var publisher = new FakePublisher(publishResult: true);
+        var dispatcher = CreateDispatcher(publisher);
+
+        // Act
+        await dispatcher.StartAsync(CancellationToken.None);
+        await WaitForConditionAsync(async () => (await GetOccurrenceAsync(occurrence.Id)).NextDispatchRetryAt == null && await scheduler.GetScheduledTimeAsync(job.Id) == null,
+                                    TimeSpan.FromSeconds(15), TimeSpan.FromMilliseconds(200), CancellationToken.None);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert
+        publisher.Published.Where(p => p.JobId == job.Id).Should().ContainSingle().Which.OccurrenceId.Should().Be(occurrence.Id);
+        (await GetDbContext().JobOccurrences.AsNoTracking().CountAsync(o => o.JobId == job.Id)).Should().Be(1);
+        (await scheduler.GetScheduledTimeAsync(job.Id)).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OccurrenceThatCanNeverBeSent_ShouldOnlyTakeBackItsOwnStamp(bool hadItsRunBefore)
+    {
+        // Arrange: the last allowed attempt fails as well.
+        await InitializeAsync();
+
+        var job = await SeedScheduledJobAsync($"GivenUp_{Guid.CreateVersion7():N}", executeAt: DateTime.UtcNow.AddMinutes(-5));
+        var occurrence = await SeedJobOccurrenceAsync(job.Id, status: JobOccurrenceStatus.Queued);
+
+        // Finished long before this occurrence, or stamped together with it.
+        var stamp = hadItsRunBefore ? DateTime.UtcNow.AddDays(-1) : DateTime.UtcNow.AddSeconds(1);
+
+        await GetDbContext().ScheduledJobs.Where(j => j.Id == job.Id).ExecuteUpdateAsync(s => s.SetProperty(j => j.CompletedAt, stamp));
+        await GetDbContext().JobOccurrences.Where(o => o.Id == occurrence.Id)
+                            .ExecuteUpdateAsync(s => s.SetProperty(o => o.NextDispatchRetryAt, DateTime.UtcNow.AddSeconds(-1)).SetProperty(o => o.DispatchRetryCount, 4));
+
+        var dispatcher = CreateDispatcher(new FakePublisher(publishResult: false));
+
+        // Act
+        await dispatcher.StartAsync(CancellationToken.None);
+        await WaitForConditionAsync(async () => (await GetOccurrenceAsync(occurrence.Id)).Status == JobOccurrenceStatus.Failed,
+                                    TimeSpan.FromSeconds(15), TimeSpan.FromMilliseconds(200), CancellationToken.None);
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert
+        (await GetOccurrenceAsync(occurrence.Id)).Status.Should().Be(JobOccurrenceStatus.Failed);
+
+        var completedAt = await GetDbContext().ScheduledJobs.AsNoTracking().Where(j => j.Id == job.Id).Select(j => j.CompletedAt).FirstAsync();
+
+        if (hadItsRunBefore)
+            completedAt.Should().NotBeNull("the job has had its run; an extra one that failed must not schedule it again");
+        else
+            completedAt.Should().BeNull("the job has not run");
+    }
+
+    [Fact]
+    public async Task LongBatch_ShouldKeepItsLocksAndItsUnsentOccurrences()
+    {
+        // Arrange: a lock TTL of 3 seconds and a publish that takes 8.
+        await InitializeAsync();
+
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
+        var job = await SeedScheduledJobAsync($"LongBatch_{Guid.CreateVersion7():N}", executeAt: DateTime.UtcNow.AddMinutes(-1));
+
+        await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
+        await scheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
+
+        var hanging = new HangingPublisher(answers: 0);
+        var other = new FakePublisher(publishResult: true);
+        var slow = CreateDispatcher(hanging, lockTtlSeconds: 3);
+        var second = CreateDispatcher(other, lockTtlSeconds: 3);
+
+        // Act
+        await slow.StartAsync(CancellationToken.None);
+        await hanging.Hanging.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await second.StartAsync(CancellationToken.None);
+        await Task.Delay(TimeSpan.FromSeconds(8));
+
+        var locked = await _serviceProvider.GetRequiredService<ILockService>().IsLockedAsync(job.Id);
+
+        hanging.Release();
+        await slow.StopAsync(CancellationToken.None);
+        await second.StopAsync(CancellationToken.None);
+
+        // Assert
+        locked.Should().BeTrue();
+        other.Published.Should().NotContain(p => p.JobId == job.Id, "the first dispatcher is alive and still sending it");
     }
 
     [Fact]
@@ -171,7 +346,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         (await GetDbContext().ScheduledJobs.AsNoTracking().FirstAsync(j => j.Id == job.Id)).CompletedAt.Should().NotBeNull();
     }
 
-    private JobDispatcherService CreateDispatcher(IRabbitMQPublisher publisher = null, ISchedulerStore scheduler = null) => new(
+    private JobDispatcherService CreateDispatcher(IRabbitMQPublisher publisher = null, ISchedulerStore scheduler = null, int lockTtlSeconds = 30) => new(
         _serviceProvider,
         scheduler ?? _serviceProvider.GetRequiredService<ISchedulerStore>(),
         _serviceProvider.GetRequiredService<ILockService>(),
@@ -184,7 +359,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
             Enabled = true,
             PollingIntervalSeconds = 1,
             BatchSize = 100,
-            LockTtlSeconds = 30,
+            LockTtlSeconds = lockTtlSeconds,
             EnableStartupRecovery = false
         }),
         _serviceProvider.GetRequiredService<IDispatcherControlService>(),

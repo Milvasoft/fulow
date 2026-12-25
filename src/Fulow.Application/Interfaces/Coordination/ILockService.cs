@@ -56,6 +56,12 @@ public interface ILockService
     Task<Dictionary<Guid, bool>> TryAcquireLocksBulkAsync(List<Guid> jobIds, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Extends the TTL of the locks that <paramref name="workerId"/> still holds.
+    /// </summary>
+    /// <returns>Number of locks extended.</returns>
+    Task<int> ExtendLocksBulkAsync(List<Guid> jobIds, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Releases multiple locks atomically (bulk optimization).
     /// </summary>
     Task<int> ReleaseLocksBulkAsync(List<Guid> jobIds, string workerId, CancellationToken cancellationToken = default);

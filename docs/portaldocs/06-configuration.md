@@ -64,7 +64,7 @@ This page documents all configuration options for Fulow API and Workers.
       "Enabled": true,
       "PollingIntervalSeconds": 1,
       "BatchSize": 100,
-      "LockTtlSeconds": 600,
+      "LockTtlSeconds": 60,
       "EnableStartupRecovery": true
     },
     "WorkerAutoDiscovery": {
@@ -238,7 +238,7 @@ Delivery is at least once. Dead job messages go to the failed occurrence queue; 
 | `Enabled` | `true` | Enable/disable job dispatching |
 | `PollingIntervalSeconds` | `10` | How often to check for due jobs. The shipped `appsettings.json` sets `1`. Every run can start up to this late, and a job scheduled more often than this runs at most once per poll, so keep it at 1-5 seconds. |
 | `BatchSize` | `100` | Max jobs to dispatch per poll |
-| `LockTtlSeconds` | `600` | Distributed lock TTL (10 min) |
+| `LockTtlSeconds` | `60` | TTL of the job locks. The dispatcher renews them while it works, so this is how long the jobs of a dead API instance wait before another one takes them |
 | `EnableStartupRecovery` | `true` | Whether to perform zombie job recovery on startup. Default: true. |
 
 ### Worker Auto Discovery Configuration

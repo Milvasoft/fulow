@@ -31139,6 +31139,12 @@
             Tries to acquire locks for multiple jobs atomically (bulk optimization).
             </summary>
         </member>
+        <member name="M:Fulow.Application.Interfaces.Coordination.ILockService.ExtendLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <summary>
+            Extends the TTL of the locks that <paramref name="workerId"/> still holds.
+            </summary>
+            <returns>Number of locks extended.</returns>
+        </member>
         <member name="M:Fulow.Application.Interfaces.Coordination.ILockService.ReleaseLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.Threading.CancellationToken)">
             <summary>
             Releases multiple locks atomically (bulk optimization).
@@ -36485,7 +36491,7 @@
         <member name="P:Fulow.Application.Utils.Models.Options.JobDispatcherOptions.LockTtlSeconds">
             <summary>
             Lock TTL in seconds when checking if a job is already locked.
-            Default: 600 seconds (10 minutes).
+            Default: 60 seconds. The dispatcher renews its locks while it works, so this is how long the jobs of a dead API instance wait.
             </summary>
         </member>
         <member name="P:Fulow.Application.Utils.Models.Options.JobDispatcherOptions.EnableStartupRecovery">

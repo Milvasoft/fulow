@@ -240,6 +240,29 @@ public class RedisLockService : ILockService
             cancellationToken: cancellationToken
         );
 
+    /// <inheritdoc/>
+    public Task<int> ExtendLocksBulkAsync(List<Guid> jobIds, string workerId, TimeSpan ttl, CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
+            operation: async () =>
+            {
+                const string bulkExtendScript = @"
+                        local extended = 0
+                        for i, key in ipairs(KEYS) do
+                            if redis.call('GET', key) == ARGV[1] then
+                                redis.call('EXPIRE', key, ARGV[2])
+                                extended = extended + 1
+                            end
+                        end
+                        return extended";
+
+                var keys = jobIds.Select(id => (RedisKey)_options.GetLockKey(id)).ToArray();
+
+                return (int)await _database.ScriptEvaluateAsync(bulkExtendScript, keys, [workerId, (int)ttl.TotalSeconds]);
+            },
+            fallback: async () => 0,
+            operationName: "ExtendLocksBulk",
+            cancellationToken: cancellationToken
+        );
+
     /// <summary>
     /// Releases multiple locks atomically using Lua script (bulk optimization).
     /// </summary>

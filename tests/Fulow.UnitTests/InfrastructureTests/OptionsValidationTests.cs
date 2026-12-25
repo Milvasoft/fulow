@@ -64,7 +64,7 @@ public class OptionsValidationTests
         // Assert
         options.PollingIntervalSeconds.Should().Be(10);
         options.BatchSize.Should().Be(100);
-        options.LockTtlSeconds.Should().Be(600);
+        options.LockTtlSeconds.Should().Be(60);
         options.EnableStartupRecovery.Should().BeTrue();
         options.Enabled.Should().BeTrue();
     }

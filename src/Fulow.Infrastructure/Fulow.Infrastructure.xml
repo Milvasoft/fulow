@@ -236,6 +236,48 @@
             Logs garbage collection statistics.
             </summary>
         </member>
+        <member name="T:Fulow.Infrastructure.BackgroundServices.DispatchLease">
+            <summary>
+            What a dispatcher holds while it sends one batch: the locks of the batch's jobs, and the send time of the occurrences
+            it has stored but not sent yet. Both are renewed for as long as the dispatcher lives.
+            </summary>
+            <remarks>
+            Because they are renewed they can be short: when the process dies, another instance takes the jobs and the unsent
+            occurrences over one lock TTL later, however large the batch was.
+            </remarks>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.DispatchLease.#ctor(Microsoft.Extensions.DependencyInjection.IServiceScopeFactory,Fulow.Application.Interfaces.Coordination.ILockService,Milvasoft.Core.Abstractions.IMilvaLogger,System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.DateTime)">
+            <param name="scopeFactory">Gives the renewal a database context of its own.</param>
+            <param name="locks">The lock service that holds the job locks.</param>
+            <param name="logger">Logger of the dispatcher.</param>
+            <param name="jobIds">The jobs this instance has locked.</param>
+            <param name="owner">Owner of the locks.</param>
+            <param name="ttl">TTL of the locks.</param>
+            <param name="acquiredAtUtc">A time before the locks were taken.</param>
+        </member>
+        <member name="P:Fulow.Infrastructure.BackgroundServices.DispatchLease.IsHeld">
+            <summary>
+            False once a renewal is overdue: another instance may own the jobs by now, so nothing more may be sent.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.DispatchLease.TakeoverTime">
+            <summary>
+            When another instance may send an occurrence that is stored now.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.DispatchLease.Track(System.Collections.Generic.IEnumerable{System.Guid})">
+            <summary>
+            Keeps pushing back the takeover time of these occurrences until they are settled.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.DispatchLease.Settle(System.Collections.Generic.IEnumerable{System.Guid})">
+            <summary>
+            The outcome of these occurrences is known; they are not renewed any more.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.DispatchLease.DisposeAsync">
+            <inheritdoc/>
+        </member>
         <member name="T:Fulow.Infrastructure.BackgroundServices.EventTriggerService">
             <summary>
             Runs the polling, mail, file, queue, database and WebSocket triggers. Flow triggers need no service: the status tracker and the workflow
@@ -486,23 +528,39 @@
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.DescribeUnservedWorkerAsync(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,System.Threading.CancellationToken)">
+            <summary>
+            Why a job cannot be published when it is because no worker of its project serves its worker id: a gateway worker
+            receives the jobs of its API key's project only. Null otherwise.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.StoreOccurrencesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.HashSet{System.Guid},System.Threading.CancellationToken)">
              <summary>
-             Stamps one-time jobs that were dispatched in this cycle as finished.
+             Stores the occurrences and, in the same transaction, stamps their one-time jobs as finished.
              </summary>
              <remarks>
-             A one-time job runs once and must never be scheduled again. Until this column
-             existed the only record of that was the job's absence from the Redis sorted set,
-             and Redis is a cache: a flush or a restart erased the fact and startup recovery
-             put the job back, running it a second time.
+             A one-time job runs once and must never be scheduled again. The stamp is the durable record of that; the job's
+             absence from the schedule is not, because startup recovery fills the schedule from the database.
             
-             One statement per dispatch cycle, and only for jobs without a cron expression -
-             so in a recurring-only installation it never runs at all. A one-time job is
-             stamped once in its life, so this does not grow with traffic.
+             It is written before anything is sent. Written afterwards, an API killed while it sent a batch left every job of
+             the batch unstamped, and recovery ran the ones already sent a second time. What replaces the job as the reminder
+             that something still has to be sent is the occurrence: it is stored with a retry time, which is cleared once it
+             has been sent, so <see cref="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.RetryFailedDispatchesAsync(System.Threading.CancellationToken)"/> of any instance sends what a dead dispatcher left.
              </remarks>
-             <summary>
-             Why a job cannot be published when it is because no worker of its project serves its worker id: a gateway worker
-             receives the jobs of its API key's project only. Null otherwise.
-             </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.ClearCompletedStampAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Takes the finished stamp off one-time jobs whose occurrence failed for good without being sent: they have not run.
+            </summary>
+            <remarks>
+            Only a stamp that came with that occurrence. A finished job can be triggered by hand; when that extra run cannot be
+            sent, the job has still had its own run and must not be scheduled again.
+            </remarks>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.TryRecordSentAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Records that occurrences have been sent, so that no other instance sends them again.
+            </summary>
+            <returns>False when the database did not take it. The caller tries again with the next group.</returns>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.GetDueJobIdsFromRedisAsync(System.Threading.CancellationToken)">
             <summary>
@@ -524,10 +582,19 @@
             Validates jobs and filters based on concurrency policy and worker capacity.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.AcquireLocksAndCreateOccurrencesAsync(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},Fulow.Application.Utils.Scheduling.DispatcherOutage,System.Collections.Generic.Dictionary{System.Guid,System.Collections.Generic.List{Fulow.Domain.ExclusionCalendar}},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.AcquireLocksAndCreateOccurrencesAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},Fulow.Application.Utils.Scheduling.DispatcherOutage,System.Collections.Generic.Dictionary{System.Guid,System.Collections.Generic.List{Fulow.Domain.ExclusionCalendar}},System.Threading.CancellationToken)">
             <summary>
             Acquires distributed locks and creates job occurrences.
             </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.RemoveFinishedOneTimeJobsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
+            <summary>
+            Takes one-time jobs off the schedule that already have their run. A dispatcher that died after it had stored the
+            occurrences and before it had moved the schedule on leaves such entries behind.
+            </summary>
+            <remarks>
+            Only under the lock: until then the entry may belong to an instance that is just sending the job.
+            </remarks>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.NewSchedulerLog(System.Guid,Milvasoft.Fulow.Sdk.Domain.ScheduledJob,Fulow.Application.Utils.Scheduling.RunDecision)">
             <summary>
@@ -561,12 +628,12 @@
             a few milliseconds after the one the other instance had just sent.
             </remarks>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.PersistOccurrencesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.PersistOccurrencesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.HashSet{System.Guid},System.Threading.CancellationToken)">
             <summary>
             Persists occurrences to database and publishes events.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.RemoveJobsMissingFromDatabaseAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.RemoveJobsMissingFromDatabaseAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.HashSet{System.Guid},System.Threading.CancellationToken)">
             <summary>
             Handles a failed insert by removing jobs that exist in Redis but no longer in the database, then inserting the rest.
             Without this a single stale entry fails the whole batch on every poll.
@@ -583,7 +650,7 @@
             Updates Redis counters after successful dispatch.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.DispatchJobsToRabbitMQAsync(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Fulow.Application.Utils.Scheduling.RunDecision},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrenceLog},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.DispatchJobsToRabbitMQAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Infrastructure.BackgroundServices.DispatchLease,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Fulow.Application.Utils.Scheduling.RunDecision},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrenceLog},System.Threading.CancellationToken)">
             <summary>
             Dispatches jobs to RabbitMQ in parallel.
             </summary>
@@ -592,11 +659,12 @@
             without being published because the schedule could not be advanced.
             </returns>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.AdvanceAndPublishAsync(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,Milvasoft.Fulow.Sdk.Domain.JobOccurrence,Fulow.Application.Utils.Scheduling.RunDecision,System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrenceLog},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.AdvanceAndPublishAsync(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,Milvasoft.Fulow.Sdk.Domain.JobOccurrence,Fulow.Application.Utils.Scheduling.RunDecision,Fulow.Infrastructure.BackgroundServices.DispatchLease,System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrenceLog},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
             <summary>
             Moves one job's schedule on and, unless its run was skipped, publishes it. A shutdown stops publishing only: the
             occurrence then keeps a retry time, so the next dispatcher sends it.
             </summary>
+            <returns>True when the occurrence was sent.</returns>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.HandleFailedDispatchesAsync(Microsoft.Extensions.DependencyInjection.AsyncServiceScope,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Concurrent.ConcurrentBag{Milvasoft.Fulow.Sdk.Domain.JobOccurrenceLog},System.Threading.CancellationToken)">
             <summary>
@@ -6202,6 +6270,9 @@
         <member name="M:Fulow.Infrastructure.Services.Postgres.PostgresLockService.TryAcquireLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Postgres.PostgresLockService.ExtendLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.Postgres.PostgresLockService.ReleaseLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -7695,6 +7766,9 @@
             <summary>
             Tries to acquire locks for multiple jobs atomically using Lua script.
             </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Redis.RedisLockService.ExtendLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.TimeSpan,System.Threading.CancellationToken)">
+            <inheritdoc/>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Redis.RedisLockService.ReleaseLocksBulkAsync(System.Collections.Generic.List{System.Guid},System.String,System.Threading.CancellationToken)">
             <summary>

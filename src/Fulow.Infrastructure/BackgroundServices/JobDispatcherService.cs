@@ -65,6 +65,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
     // Max dispatch attempts after the first publish failed (~6 minutes of retries in total).
     private const int _maxDispatchRetryAttempts = 5;
+
+    // Sent occurrences are recorded in groups of this size. An API killed between sending a group and recording it leaves
+    // at most this many occurrences that are sent again, under the same occurrence id.
+    private const int _sendGroupSize = 20;
     private const string _dispatchRetryLockName = "dispatch_retry";
 
     // Unique per service instance: two pods can share a host name, and a lock must only ever be released by its real owner.
@@ -313,7 +317,11 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         jobsPassedValidation = OrderByPriority(jobsPassedValidation);
 
         // 5. Acquire locks, decide each run (dispatch, catch up, or skip) and create occurrences
-        var (occurrences, occurrencesAsEvents, logsToInsert, jobsToDispatch, lockedJobIds, decisions) = await AcquireLocksAndCreateOccurrencesAsync(jobsPassedValidation, outage, calendarsByJob, cancellationToken);
+        var lockTtl = TimeSpan.FromSeconds(_options.LockTtlSeconds);
+        var lockingAt = DateTime.UtcNow;
+        var (occurrences, occurrencesAsEvents, logsToInsert, jobsToDispatch, lockedJobIds, decisions) = await AcquireLocksAndCreateOccurrencesAsync(dbContext, jobsPassedValidation, outage, calendarsByJob, cancellationToken);
+
+        var lease = new DispatchLease(_serviceProvider.GetRequiredService<IServiceScopeFactory>(), _redisLock, _logger, lockedJobIds, _instanceId, lockTtl, lockingAt);
 
         try
         {
@@ -333,14 +341,23 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             _logger.Debug("Created {Count} job occurrences, dispatching them", occurrences.Count);
 
             // From here on a shutdown only stops publishing. What has been persisted and published must also be recorded:
-            // a stop between the writes would lose the finished stamp of a one-time job, which then runs again after the restart.
+            // a stop between the writes would send occurrences again that were already sent.
             cancellationToken.ThrowIfCancellationRequested();
 
             // 7. Persist occurrences to database
             await using var scope2 = _serviceProvider.CreateAsyncScope();
             var jobOccurrenceRepository = scope2.ServiceProvider.GetRequiredService<IFulowRepositoryBase<JobOccurrence>>();
 
-            await PersistOccurrencesAsync(scope2, dbContext, jobOccurrenceRepository, allJobs, occurrences, occurrencesAsEvents, CancellationToken.None);
+            var oneTimeJobIds = jobsToDispatch.Where(IsOneTime).Select(j => j.Id).ToHashSet();
+            var takeoverTime = lease.TakeoverTime();
+
+            // Until it is sent, the occurrence of a one-time job is one that any instance may send after this time.
+            foreach (var occurrence in occurrences.Where(o => o.Status == JobOccurrenceStatus.Queued && oneTimeJobIds.Contains(o.JobId)))
+                occurrence.NextDispatchRetryAt = takeoverTime;
+
+            lease.Track(occurrences.Where(o => o.NextDispatchRetryAt != null).Select(o => o.Id));
+
+            await PersistOccurrencesAsync(scope2, dbContext, jobOccurrenceRepository, allJobs, occurrences, occurrencesAsEvents, oneTimeJobIds, CancellationToken.None);
 
             // A job that the database no longer has loses its occurrence above. Its logs and its dispatch go with it: a log
             // of a missing occurrence failed the insert of every log of the cycle, and its publish found no occurrence.
@@ -363,13 +380,13 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 await UpdateSkippedCounterAsync(skippedCount, CancellationToken.None);
 
             // 9. Advance the schedule and dispatch to RabbitMQ
-            var (retryOccurrences, abandonedOccurrences) = await DispatchJobsToRabbitMQAsync(jobsToDispatch, occurrences, decisions, logsToInsert, cancellationToken);
+            var (retryOccurrences, abandonedOccurrences) = await DispatchJobsToRabbitMQAsync(dbContext, lease, jobsToDispatch, occurrences, decisions, logsToInsert, cancellationToken);
 
             // 10. Handle failed dispatches
             await HandleFailedDispatchesAsync(scope2, retryOccurrences, abandonedOccurrences, logsToInsert, CancellationToken.None);
 
-            // 11. Mark one-time jobs as finished
-            await MarkCompletedOneTimeJobsAsync(dbContext, jobsToDispatch, [.. retryOccurrences, .. abandonedOccurrences], CancellationToken.None);
+            // 11. A one-time job that was given up on has not run
+            await ClearCompletedStampAsync(dbContext, [.. abandonedOccurrences.Select(o => o.Id)], CancellationToken.None);
 
             // 12. Insert logs
             var jobOccurrenceLogRepository = scope2.ServiceProvider.GetRequiredService<IFulowRepositoryBase<JobOccurrenceLog>>();
@@ -382,6 +399,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         }
         finally
         {
+            await lease.DisposeAsync();
+
             // The only release path: also runs when persisting fails, so a job is not blocked for the whole lock TTL.
             if (lockedJobIds.Count > 0)
             {
@@ -391,19 +410,6 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         }
     }
 
-    /// <summary>
-    /// Stamps one-time jobs that were dispatched in this cycle as finished.
-    /// </summary>
-    /// <remarks>
-    /// A one-time job runs once and must never be scheduled again. Until this column
-    /// existed the only record of that was the job's absence from the Redis sorted set,
-    /// and Redis is a cache: a flush or a restart erased the fact and startup recovery
-    /// put the job back, running it a second time.
-    ///
-    /// One statement per dispatch cycle, and only for jobs without a cron expression -
-    /// so in a recurring-only installation it never runs at all. A one-time job is
-    /// stamped once in its life, so this does not grow with traffic.
-    /// </remarks>
     /// <summary>
     /// Why a job cannot be published when it is because no worker of its project serves its worker id: a gateway worker
     /// receives the jobs of its API key's project only. Null otherwise.
@@ -457,44 +463,82 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         }
     }
 
-    private async Task MarkCompletedOneTimeJobsAsync(FulowDbContext dbContext,
-                                                     List<ScheduledJob> jobsToDispatch,
-                                                     List<JobOccurrence> failedToDispatchOccurrences,
-                                                     CancellationToken cancellationToken)
+    /// <summary>
+    /// Stores the occurrences and, in the same transaction, stamps their one-time jobs as finished.
+    /// </summary>
+    /// <remarks>
+    /// A one-time job runs once and must never be scheduled again. The stamp is the durable record of that; the job's
+    /// absence from the schedule is not, because startup recovery fills the schedule from the database.
+    ///
+    /// It is written before anything is sent. Written afterwards, an API killed while it sent a batch left every job of
+    /// the batch unstamped, and recovery ran the ones already sent a second time. What replaces the job as the reminder
+    /// that something still has to be sent is the occurrence: it is stored with a retry time, which is cleared once it
+    /// has been sent, so <see cref="RetryFailedDispatchesAsync"/> of any instance sends what a dead dispatcher left.
+    /// </remarks>
+    private static Task StoreOccurrencesAsync(AsyncServiceScope scope, IFulowRepositoryBase<JobOccurrence> jobOccurrenceRepository, List<JobOccurrence> occurrences, HashSet<Guid> oneTimeJobIds, CancellationToken cancellationToken)
     {
-        if (jobsToDispatch.Count == 0)
-            return;
-
-        // A job whose publish failed has not run. It keeps its schedule and is retried,
-        // so stamping it here would silently drop it.
-        var failedJobIds = failedToDispatchOccurrences.Select(o => o.JobId).ToHashSet();
-
-        var completedIds = jobsToDispatch.Where(j => string.IsNullOrWhiteSpace(j.CronExpression) && !failedJobIds.Contains(j.Id))
-                                         .Select(j => j.Id)
-                                         .ToList();
+        // The context the repository works on, so the insert takes part in the transaction.
+        var dbContext = scope.ServiceProvider.GetRequiredService<FulowDbContext>();
+        var completedIds = occurrences.Where(o => oneTimeJobIds.Contains(o.JobId)).Select(o => o.JobId).ToList();
 
         if (completedIds.Count == 0)
-            return;
+            return jobOccurrenceRepository.BulkAddAsync(occurrences, cancellationToken: cancellationToken);
 
-        try
+        return dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async ct =>
         {
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(ct);
+
+            await jobOccurrenceRepository.BulkAddAsync(occurrences, cancellationToken: ct);
+
             var stampedAt = DateTime.UtcNow;
 
-            // Guarded on CompletedAt being null so a re-dispatch cannot move the timestamp
-            // forward; the first run is the one that counts.
-            var stamped = await dbContext.ScheduledJobs
-                                         .Where(j => completedIds.Contains(j.Id) && j.CompletedAt == null)
-                                         .ExecuteUpdateAsync(setters => setters.SetProperty(j => j.CompletedAt, stampedAt), cancellationToken);
+            // Guarded on CompletedAt being null so a re-dispatch cannot move the timestamp forward; the first run counts.
+            await dbContext.ScheduledJobs
+                           .Where(j => completedIds.Contains(j.Id) && j.CompletedAt == null)
+                           .ExecuteUpdateAsync(setters => setters.SetProperty(j => j.CompletedAt, stampedAt), ct);
 
-            _logger.Debug("Marked {Count} one-time job(s) as completed", stamped);
+            await transaction.CommitAsync(ct);
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Takes the finished stamp off one-time jobs whose occurrence failed for good without being sent: they have not run.
+    /// </summary>
+    /// <remarks>
+    /// Only a stamp that came with that occurrence. A finished job can be triggered by hand; when that extra run cannot be
+    /// sent, the job has still had its own run and must not be scheduled again.
+    /// </remarks>
+    private static async Task ClearCompletedStampAsync(FulowDbContext dbContext, List<Guid> occurrenceIds, CancellationToken cancellationToken)
+    {
+        if (occurrenceIds.Count == 0)
+            return;
+
+        await dbContext.ScheduledJobs
+                       .Where(j => (j.CronExpression == null || j.CronExpression == "")
+                                   && dbContext.JobOccurrences.Any(o => occurrenceIds.Contains(o.Id) && o.JobId == j.Id && o.CreatedAt <= j.CompletedAt)
+                                   && !dbContext.JobOccurrences.Any(o => o.JobId == j.Id && !occurrenceIds.Contains(o.Id)))
+                       .ExecuteUpdateAsync(setters => setters.SetProperty(j => j.CompletedAt, (DateTime?)null), cancellationToken);
+    }
+
+    /// <summary>
+    /// Records that occurrences have been sent, so that no other instance sends them again.
+    /// </summary>
+    /// <returns>False when the database did not take it. The caller tries again with the next group.</returns>
+    private async Task<bool> TryRecordSentAsync(FulowDbContext dbContext, List<Guid> occurrenceIds, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await dbContext.JobOccurrences
+                           .Where(o => occurrenceIds.Contains(o.Id))
+                           .ExecuteUpdateAsync(setters => setters.SetProperty(o => o.NextDispatchRetryAt, (DateTime?)null), cancellationToken);
+
+            return true;
         }
         catch (Exception ex)
         {
-            // The jobs were dispatched successfully; failing the cycle over the bookkeeping
-            // would be worse than a late stamp. The next cycle does not retry this, but the
-            // job is already out of the sorted set, so the only exposure is a restart before
-            // it is stamped - which is the behaviour that existed before this method.
-            _logger.Error(ex, "Failed to mark one-time jobs as completed: {JobIds}", string.Join(", ", completedIds));
+            _logger.Error(ex, "Could not record {Count} occurrences as sent", occurrenceIds.Count);
+
+            return false;
         }
     }
 
@@ -603,7 +647,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// Acquires distributed locks and creates job occurrences.
     /// </summary>
     private async Task<(List<JobOccurrence> Occurrences, List<JobOccurrence> OccurrencesAsEvents, ConcurrentBag<JobOccurrenceLog> LogsToInsert, List<ScheduledJob> JobsToDispatch, List<Guid> LockedJobIds, Dictionary<Guid, RunDecision> Decisions)>
-        AcquireLocksAndCreateOccurrencesAsync(List<ScheduledJob> jobsPassedValidation,
+        AcquireLocksAndCreateOccurrencesAsync(FulowDbContext dbContext,
+                                              List<ScheduledJob> jobsPassedValidation,
                                               DispatcherOutage outage,
                                               Dictionary<Guid, List<ExclusionCalendar>> calendarsByJob,
                                               CancellationToken cancellationToken)
@@ -623,10 +668,15 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         // without a lock, so another instance may have dispatched the job and released its lock since.
         var scoresUnderLock = lockedJobIds.Count > 0 ? await _redisScheduler.GetScheduledTimesBulkAsync(lockedJobIds, cancellationToken) : [];
 
+        var finishedJobIds = await RemoveFinishedOneTimeJobsAsync(dbContext, jobsPassedValidation, lockedJobIds, cancellationToken);
+
         // Create occurrences only for jobs with acquired locks
         foreach (var job in jobsPassedValidation)
         {
             if (!lockResults.TryGetValue(job.Id, out var hasLock) || !hasLock)
+                continue;
+
+            if (finishedJobIds.Contains(job.Id))
                 continue;
 
             if (!IsStillDueUnderLock(scoresUnderLock, job, DateTime.UtcNow))
@@ -713,6 +763,48 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         }
 
         return (occurrences, occurrencesAsEvents, logsToInsert, jobsToDispatch, lockedJobIds, decisions);
+    }
+
+    private static bool IsOneTime(ScheduledJob job) => string.IsNullOrWhiteSpace(job.CronExpression);
+
+    /// <summary>
+    /// Takes one-time jobs off the schedule that already have their run. A dispatcher that died after it had stored the
+    /// occurrences and before it had moved the schedule on leaves such entries behind.
+    /// </summary>
+    /// <remarks>
+    /// Only under the lock: until then the entry may belong to an instance that is just sending the job.
+    /// </remarks>
+    private async Task<HashSet<Guid>> RemoveFinishedOneTimeJobsAsync(FulowDbContext dbContext, List<ScheduledJob> jobs, List<Guid> lockedJobIds, CancellationToken cancellationToken)
+    {
+        var locked = lockedJobIds.ToHashSet();
+        var oneTimeIds = jobs.Where(j => IsOneTime(j) && locked.Contains(j.Id)).Select(j => j.Id).ToList();
+
+        if (oneTimeIds.Count == 0)
+            return [];
+
+        try
+        {
+            var finished = await dbContext.ScheduledJobs
+                                          .AsNoTracking()
+                                          .Where(j => oneTimeIds.Contains(j.Id) && j.CompletedAt != null)
+                                          .Select(j => j.Id)
+                                          .ToListAsync(cancellationToken);
+
+            if (finished.Count > 0)
+            {
+                _logger.Information("Removing {Count} one-time jobs from the schedule that already have their run", finished.Count);
+                await _redisScheduler.RemoveFromScheduledSetBulkAsync(finished, cancellationToken);
+            }
+
+            return [.. finished];
+        }
+        catch
+        {
+            // The caller has no list of the locks yet, so it could not release them.
+            await _redisLock.ReleaseLocksBulkAsync(lockedJobIds, _instanceId, CancellationToken.None);
+
+            throw;
+        }
     }
 
     /// <summary>
@@ -823,11 +915,12 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         Dictionary<Guid, ScheduledJob> allJobs,
         List<JobOccurrence> occurrences,
         List<JobOccurrence> occurrencesAsEvents,
+        HashSet<Guid> oneTimeJobIds,
         CancellationToken cancellationToken)
     {
         try
         {
-            await jobOccurrenceRepository.BulkAddAsync(occurrences, cancellationToken: cancellationToken);
+            await StoreOccurrencesAsync(scope, jobOccurrenceRepository, occurrences, oneTimeJobIds, cancellationToken);
 
             try
             {
@@ -845,7 +938,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         catch (Exception ex) when (ex is DbUpdateException or Npgsql.PostgresException { SqlState: "23503" }) // BulkExtensions throws the Postgres exception as is
         {
             // Nothing was written. Continuing would publish occurrences that do not exist, so an unexplained failure stays a failure.
-            if (!await RemoveJobsMissingFromDatabaseAsync(dbContext, jobOccurrenceRepository, allJobs, occurrences, cancellationToken))
+            if (!await RemoveJobsMissingFromDatabaseAsync(scope, dbContext, jobOccurrenceRepository, allJobs, occurrences, oneTimeJobIds, cancellationToken))
                 throw;
         }
     }
@@ -856,10 +949,12 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// </summary>
     /// <returns>False when no stale job explains the failure.</returns>
     private async Task<bool> RemoveJobsMissingFromDatabaseAsync(
+        AsyncServiceScope scope,
         FulowDbContext dbContext,
         IFulowRepositoryBase<JobOccurrence> jobOccurrenceRepository,
         Dictionary<Guid, ScheduledJob> allJobs,
         List<JobOccurrence> occurrences,
+        HashSet<Guid> oneTimeJobIds,
         CancellationToken cancellationToken)
     {
         var jobIdsToVerify = allJobs.Keys.ToList();
@@ -885,7 +980,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             }
 
             occurrences.RemoveAll(j => invalidJobIds.Contains(j.JobId));
-            await jobOccurrenceRepository.BulkAddAsync(occurrences, cancellationToken: cancellationToken);
+            await StoreOccurrencesAsync(scope, jobOccurrenceRepository, occurrences, oneTimeJobIds, cancellationToken);
 
             return true;
         }
@@ -929,6 +1024,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// without being published because the schedule could not be advanced.
     /// </returns>
     private async Task<(List<JobOccurrence> Retry, List<JobOccurrence> Abandoned)> DispatchJobsToRabbitMQAsync(
+        FulowDbContext dbContext,
+        DispatchLease lease,
         List<ScheduledJob> jobsToDispatch,
         List<JobOccurrence> occurrences,
         Dictionary<Guid, RunDecision> decisions,
@@ -942,16 +1039,42 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         // A job may have been dropped while persisting (FK verification path).
         var dispatchable = jobsToDispatch.Where(j => occurrenceByJobId.ContainsKey(j.Id)).ToList();
 
+        // Sent, but the database does not say so yet.
+        var unrecorded = new List<Guid>();
+
         // One priority level at a time, highest first, so a lower priority message never reaches the broker ahead
         // of a higher priority one from the same cycle. Within a level publishes still run in parallel.
         foreach (var priorityGroup in dispatchable.GroupBy(j => Math.Clamp(j.Priority, ScheduledJob.MinPriority, ScheduledJob.MaxPriority)).OrderByDescending(g => g.Key))
         {
-            await Parallel.ForEachAsync(priorityGroup, new ParallelOptions
+            foreach (var group in priorityGroup.Chunk(_sendGroupSize))
             {
-                MaxDegreeOfParallelism = 4,
-                CancellationToken = CancellationToken.None
-            }, async (job, _) => await AdvanceAndPublishAsync(job, occurrenceByJobId[job.Id], decisions.GetValueOrDefault(job.Id), logsToInsert, retry, abandoned, cancellationToken));
+                var sent = new ConcurrentBag<Guid>();
+
+                await Parallel.ForEachAsync(group, new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = 4,
+                    CancellationToken = CancellationToken.None
+                }, async (job, _) =>
+                {
+                    if (await AdvanceAndPublishAsync(job, occurrenceByJobId[job.Id], decisions.GetValueOrDefault(job.Id), lease, logsToInsert, retry, abandoned, cancellationToken) && IsOneTime(job))
+                        sent.Add(occurrenceByJobId[job.Id].Id);
+                });
+
+                unrecorded.AddRange(sent);
+
+                if (unrecorded.Count > 0 && await TryRecordSentAsync(dbContext, unrecorded, CancellationToken.None))
+                {
+                    lease.Settle(unrecorded);
+                    unrecorded.Clear();
+                }
+            }
         }
+
+        if (unrecorded.Count > 0 && await TryRecordSentAsync(dbContext, unrecorded, CancellationToken.None))
+            lease.Settle(unrecorded);
+
+        lease.Settle(retry.Select(o => o.Id));
+        lease.Settle(abandoned.Select(o => o.Id));
 
         return ([.. retry], [.. abandoned]);
     }
@@ -960,17 +1083,31 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     /// Moves one job's schedule on and, unless its run was skipped, publishes it. A shutdown stops publishing only: the
     /// occurrence then keeps a retry time, so the next dispatcher sends it.
     /// </summary>
-    private async Task AdvanceAndPublishAsync(ScheduledJob job,
+    /// <returns>True when the occurrence was sent.</returns>
+    private async Task<bool> AdvanceAndPublishAsync(ScheduledJob job,
                                               JobOccurrence occurrence,
                                               RunDecision decision,
+                                              DispatchLease lease,
                                               ConcurrentBag<JobOccurrenceLog> logsToInsert,
                                               ConcurrentBag<JobOccurrence> retry,
                                               ConcurrentBag<JobOccurrence> abandoned,
                                               CancellationToken ct)
     {
+        var oneTime = IsOneTime(job);
+
+        // This process was held up for longer than its locks last, so another instance may be at work on the job. It sends
+        // the stored occurrence of a one-time job; a recurring job is still due and fires there.
+        if (!lease.IsHeld && oneTime)
+        {
+            _logger.Warning("Occurrence {OccurrenceId} of job {JobId} is left to the dispatch retry: the lock of the job ran out", occurrence.Id, job.Id);
+
+            return false;
+        }
+
         // The schedule moves first. The other order - publish, then reschedule - sends the job
-        // twice whenever the Redis write after a successful publish fails.
-        if (!await TryAdvanceScheduleAsync(job, decision, CancellationToken.None))
+        // twice whenever the Redis write after a successful publish fails. A one-time job is stamped as finished already:
+        // an entry that could not be removed is dropped in a later cycle and must not keep its run from being sent.
+        if (!lease.IsHeld || (!await TryAdvanceScheduleAsync(job, decision, CancellationToken.None) && !oneTime))
         {
             occurrence.Status = JobOccurrenceStatus.Failed;
             occurrence.Exception = "The schedule could not be advanced, so this occurrence was not dispatched. The job stays due and will fire again.";
@@ -979,12 +1116,12 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             abandoned.Add(occurrence);
 
-            return;
+            return false;
         }
 
         // Skipped by the missed-run policy or a calendar: the schedule has moved on and there is nothing to send.
         if (occurrence.Status == JobOccurrenceStatus.Skipped)
-            return;
+            return false;
 
         try
         {
@@ -993,7 +1130,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             if (await _rabbitMQPublisher.PublishJobAsync(job, occurrence.Id, ct))
             {
                 _logger.Debug("Job {JobId} ({JobType}) dispatched successfully with OccurrenceId {OccurrenceId}", job.Id, job.JobNameInWorker, occurrence.Id);
-                return;
+                return true;
             }
 
             _logger.Error("Failed to publish job {JobId}", job.Id);
@@ -1010,6 +1147,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             occurrence.Status = JobOccurrenceStatus.Failed;
             occurrence.Exception = ex.Message;
+            occurrence.NextDispatchRetryAt = null;
             logsToInsert.Add(NewDispatchLog(occurrence, "Error", ex.Message));
 
             abandoned.Add(occurrence);
@@ -1028,6 +1166,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             retry.Add(occurrence);
         }
+
+        return false;
     }
 
     private static JobOccurrenceLog NewDispatchLog(JobOccurrence occurrence, string level, string message, Dictionary<string, object> data = null) => new()
@@ -1640,6 +1780,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                     retryLogs.Add(NewDispatchLog(occurrence, "Information", $"Dispatch retry successful (attempt {occurrence.DispatchRetryCount})"));
                     successfulRetries.Add(occurrence);
 
+                    // Recorded in small groups for the same reason as in the dispatch: what is not recorded is sent again.
+                    if (successfulRetries.Count % _sendGroupSize == 0)
+                        await CompleteSuccessfulRetriesAsync(dbContext, successfulRetries[^_sendGroupSize..], jobs, CancellationToken.None);
+
                     _logger.Debug("Occurrence {OccurrenceId} successfully dispatched on retry attempt {Attempt}", occurrence.Id, occurrence.DispatchRetryCount);
 
                     continue;
@@ -1682,8 +1826,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             failedRetries.Add(occurrence);
         }
 
-        if (successfulRetries.Count > 0)
-            await CompleteSuccessfulRetriesAsync(dbContext, successfulRetries, jobs, CancellationToken.None);
+        if (successfulRetries.Count % _sendGroupSize != 0)
+            await CompleteSuccessfulRetriesAsync(dbContext, successfulRetries[^(successfulRetries.Count % _sendGroupSize)..], jobs, CancellationToken.None);
 
         if (failedRetries.Count > 0)
         {
@@ -1692,6 +1836,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                                                    (_, row) => row.Status == JobOccurrenceStatus.Queued,
                                                    bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _updatePropNames,
                                                    CancellationToken.None);
+
+            await ClearCompletedStampAsync(dbContext, [.. failedRetries.Where(o => o.Status == JobOccurrenceStatus.Failed).Select(o => o.Id)], CancellationToken.None);
 
             await UpdateFailedStatusCountersAsync(failedRetries.Count(o => o.Status == JobOccurrenceStatus.Failed), CancellationToken.None);
         }

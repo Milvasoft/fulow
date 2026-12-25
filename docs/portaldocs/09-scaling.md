@@ -171,7 +171,7 @@ Configure lock TTL:
 {
   "FulowConfig": {
     "JobDispatcher": {
-      "LockTtlSeconds": 600
+      "LockTtlSeconds": 60
     }
   }
 }

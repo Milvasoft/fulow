@@ -140,6 +140,26 @@ public abstract class CoordinationContractTests(ServicesWebApplicationFactory fa
     }
 
     [Fact]
+    public async Task BulkExtend_KeepsOnlyTheLocksOfItsOwner()
+    {
+        var x = NewMany(1)[0];
+        var mine = Enumerable.Range(0, 3).Select(_ => Guid.CreateVersion7()).ToList();
+        var other = Guid.CreateVersion7();
+
+        await x.Locks.TryAcquireLocksBulkAsync(mine, "a", TimeSpan.FromSeconds(2));
+        await x.Locks.TryAcquireLockAsync(other, "b", TimeSpan.FromSeconds(2));
+
+        (await x.Locks.ExtendLocksBulkAsync([.. mine, other], "a", TimeSpan.FromSeconds(30))).Should().Be(3);
+
+        await Task.Delay(TimeSpan.FromSeconds(3));
+
+        foreach (var id in mine)
+            (await x.Locks.IsLockedAsync(id)).Should().BeTrue();
+
+        (await x.Locks.IsLockedAsync(other)).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task NamedLock_HasOneOwner_AndExpires()
     {
         var instances = NewMany(5);
