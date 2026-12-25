@@ -236,7 +236,7 @@ Delivery is at least once. Dead job messages go to the failed occurrence queue; 
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `Enabled` | `true` | Enable/disable job dispatching |
-| `PollingIntervalSeconds` | `10` | How often to check for due jobs. The shipped `appsettings.json` sets `1`. Every run can start up to this late, and a job scheduled more often than this runs at most once per poll, so keep it at 1-5 seconds. |
+| `PollingIntervalSeconds` | `10` | How often to check for due jobs, measured from the start of one check to the start of the next. The shipped `appsettings.json` sets `1`. Every run can start up to this late, and a job scheduled more often than this runs at most once per poll, so keep it at 1-5 seconds. A job that is not scheduled more often gets every run, a little late if need be, as long as the dispatcher is at most 10 seconds behind; after a longer delay it goes on from the current time. |
 | `BatchSize` | `100` | Max jobs to dispatch per poll |
 | `LockTtlSeconds` | `60` | TTL of the job locks. The dispatcher renews them while it works, so this is how long the jobs of a dead API instance wait before another one takes them |
 | `EnableStartupRecovery` | `true` | Whether to perform zombie job recovery on startup. Default: true. |

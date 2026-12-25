@@ -37685,10 +37685,16 @@
         <member name="F:Fulow.Application.Utils.Scheduling.RunPlanner._maxMissedRunsToEnumerate">
             <summary>Bounds the count of missed runs, so an every-second job after a long outage cannot stall a cycle.</summary>
         </member>
+        <member name="F:Fulow.Application.Utils.Scheduling.RunPlanner._maxSlippedRunAge">
+            <summary>
+            How far behind the dispatcher may be and still send every run it passed over. Longer delays - a job held back by
+            its worker's capacity, a stalled process - collapse into one run, as they always did.
+            </summary>
+        </member>
         <member name="F:Fulow.Application.Utils.Scheduling.RunPlanner._maxExcludedDaysToSkip">
             <summary>Bounds the search for a non-excluded day (ten years of days).</summary>
         </member>
-        <member name="M:Fulow.Application.Utils.Scheduling.RunPlanner.Plan(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,System.DateTime,Fulow.Application.Utils.Scheduling.DispatcherOutage,System.Collections.Generic.IReadOnlyCollection{Fulow.Domain.ExclusionCalendar})">
+        <member name="M:Fulow.Application.Utils.Scheduling.RunPlanner.Plan(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,System.DateTime,Fulow.Application.Utils.Scheduling.DispatcherOutage,System.Collections.Generic.IReadOnlyCollection{Fulow.Domain.ExclusionCalendar},System.Nullable{System.TimeSpan})">
             <summary>
             Plans one due run.
             </summary>
@@ -37696,6 +37702,20 @@
             <param name="nowUtc">Current time.</param>
             <param name="outage">The most recent dispatcher outage, or null when none is known.</param>
             <param name="calendars">The job's exclusion calendars; may be empty.</param>
+            <param name="pollingInterval">
+            How often the dispatcher polls. A schedule that is not denser than this loses no run to a poll that came a little
+            late; a denser one runs once per poll.
+            </param>
+        </member>
+        <member name="M:Fulow.Application.Utils.Scheduling.RunPlanner.NextSlippedRun(Cronos.CronExpression,System.TimeZoneInfo,System.DateTime,System.DateTime,System.Nullable{System.TimeSpan})">
+            <summary>
+            The run after <paramref name="scheduledAt"/> when it fell due before the dispatcher got to this one, or null when
+            the schedule simply goes on from now.
+            </summary>
+            <remarks>
+            Going on from now lost such a run without a trace: with polls 1.09 seconds apart, a job scheduled every second
+            ran 9% less often than its schedule says.
+            </remarks>
         </member>
         <member name="M:Fulow.Application.Utils.Scheduling.RunPlanner.GetNextAllowedOccurrence(Cronos.CronExpression,System.DateTime,System.TimeZoneInfo,System.Collections.Generic.IReadOnlyCollection{Fulow.Domain.ExclusionCalendar},System.Boolean)">
             <summary>

@@ -82,6 +82,12 @@ public static class RunPlanner
     /// <summary>Bounds the count of missed runs, so an every-second job after a long outage cannot stall a cycle.</summary>
     private const int _maxMissedRunsToEnumerate = 100_000;
 
+    /// <summary>
+    /// How far behind the dispatcher may be and still send every run it passed over. Longer delays - a job held back by
+    /// its worker's capacity, a stalled process - collapse into one run, as they always did.
+    /// </summary>
+    private static readonly TimeSpan _maxSlippedRunAge = TimeSpan.FromSeconds(10);
+
     /// <summary>Bounds the search for a non-excluded day (ten years of days).</summary>
     private const int _maxExcludedDaysToSkip = 3660;
 
@@ -92,7 +98,11 @@ public static class RunPlanner
     /// <param name="nowUtc">Current time.</param>
     /// <param name="outage">The most recent dispatcher outage, or null when none is known.</param>
     /// <param name="calendars">The job's exclusion calendars; may be empty.</param>
-    public static RunDecision Plan(ScheduledJob job, DateTime nowUtc, DispatcherOutage outage, IReadOnlyCollection<ExclusionCalendar> calendars)
+    /// <param name="pollingInterval">
+    /// How often the dispatcher polls. A schedule that is not denser than this loses no run to a poll that came a little
+    /// late; a denser one runs once per poll.
+    /// </param>
+    public static RunDecision Plan(ScheduledJob job, DateTime nowUtc, DispatcherOutage outage, IReadOnlyCollection<ExclusionCalendar> calendars, TimeSpan? pollingInterval = null)
     {
         var zone = ZonedCron.ResolveTimeZone(job.TimeZoneId);
         var scheduledAt = DateTime.SpecifyKind(job.ExecuteAt, DateTimeKind.Utc);
@@ -128,7 +138,7 @@ public static class RunPlanner
         if (!missed)
         {
             kind = RunDecisionKind.Run;
-            next = ZonedCron.GetNextOccurrence(cron, nowUtc, zone);
+            next = NextSlippedRun(cron, zone, scheduledAt, nowUtc, pollingInterval) ?? ZonedCron.GetNextOccurrence(cron, nowUtc, zone);
         }
         else
         {
@@ -218,6 +228,24 @@ public static class RunPlanner
                 _ => null
             }
         };
+    }
+
+    /// <summary>
+    /// The run after <paramref name="scheduledAt"/> when it fell due before the dispatcher got to this one, or null when
+    /// the schedule simply goes on from now.
+    /// </summary>
+    /// <remarks>
+    /// Going on from now lost such a run without a trace: with polls 1.09 seconds apart, a job scheduled every second
+    /// ran 9% less often than its schedule says.
+    /// </remarks>
+    private static DateTime? NextSlippedRun(CronExpression cron, TimeZoneInfo zone, DateTime scheduledAt, DateTime nowUtc, TimeSpan? pollingInterval)
+    {
+        if (pollingInterval is null)
+            return null;
+
+        var following = ZonedCron.GetNextOccurrence(cron, scheduledAt, zone);
+
+        return following <= nowUtc && nowUtc - following <= _maxSlippedRunAge && following - scheduledAt >= pollingInterval ? following : null;
     }
 
     /// <summary>

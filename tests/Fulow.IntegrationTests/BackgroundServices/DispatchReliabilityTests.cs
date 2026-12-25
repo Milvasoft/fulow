@@ -231,6 +231,59 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         (await scheduler.GetScheduledTimeAsync(job.Id)).Should().BeNull();
     }
 
+    /// <summary>
+    /// Every publish takes a while, so that a poll does not fit into the polling interval.
+    /// </summary>
+    private sealed class SlowPublisher(TimeSpan delay) : IRabbitMQPublisher
+    {
+        private int _published;
+
+        public int Published => _published;
+
+        public async Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
+        {
+            await Task.Delay(delay, CancellationToken.None);
+            Interlocked.Increment(ref _published);
+
+            return true;
+        }
+
+        public Task<int> PublishBatchAsync(Dictionary<ScheduledJob, Guid> jobsWithCorrelation, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+        public Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default) => Task.FromResult(0u);
+    }
+
+    [Fact]
+    public async Task EverySecondJob_ShouldRunForEverySecond_WhenPollsTakeAWhile()
+    {
+        // Arrange: a publish of 400 ms made polls 1.4 seconds apart, so 3 of 10 seconds had no run.
+        await InitializeAsync();
+
+        var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
+        var first = DateTime.UtcNow.AddSeconds(3);
+        first = new DateTime(first.Ticks - (first.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);
+
+        var job = await SeedScheduledJobAsync($"EverySecond_{Guid.CreateVersion7():N}", cronExpression: "* * * * * *", executeAt: first);
+
+        await scheduler.CacheJobDetailsAsync(job, TimeSpan.FromHours(1));
+        await scheduler.AddToScheduledSetAsync(job.Id, first);
+
+        var publisher = new SlowPublisher(TimeSpan.FromMilliseconds(400));
+        var dispatcher = CreateDispatcher(publisher);
+
+        // Act
+        await dispatcher.StartAsync(CancellationToken.None);
+        await Task.Delay(first.AddSeconds(15) - DateTime.UtcNow);
+        await dispatcher.StopAsync(CancellationToken.None);
+
+        // Assert: one run per second of the schedule, none twice.
+        var next = await scheduler.GetScheduledTimeAsync(job.Id);
+
+        next.Should().NotBeNull();
+        publisher.Published.Should().Be((int)Math.Round((next.Value - first).TotalSeconds), "every second up to the next run must have had its run");
+        publisher.Published.Should().BeGreaterThanOrEqualTo(12);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

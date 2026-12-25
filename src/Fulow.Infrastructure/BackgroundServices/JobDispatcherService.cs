@@ -69,6 +69,12 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     // Sent occurrences are recorded in groups of this size. An API killed between sending a group and recording it leaves
     // at most this many occurrences that are sent again, under the same occurrence id.
     private const int _sendGroupSize = 20;
+
+    // The rest between two polls when a poll took as long as the polling interval or longer.
+    private static readonly TimeSpan _minPollRest = TimeSpan.FromMilliseconds(100);
+
+    // A job of the last cycle has a next run that is due already.
+    private bool _hasSlippedRuns;
     private const string _dispatchRetryLockName = "dispatch_retry";
 
     // Unique per service instance: two pods can share a host name, and a lock must only ever be released by its real owner.
@@ -139,6 +145,9 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            var pollStarted = Stopwatch.GetTimestamp();
+            _hasSlippedRuns = false;
+
             try
             {
                 // The emergency stop is shared by every API instance, so pick up changes made through another one.
@@ -210,8 +219,13 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 }
             }
 
-            // Wait before next poll
-            if (!await WaitAsync(TimeSpan.FromSeconds(_options.PollingIntervalSeconds), stoppingToken))
+            // Polls start one interval apart: the time a poll takes is part of the interval, not added to it.
+            var rest = TimeSpan.FromSeconds(_options.PollingIntervalSeconds) - Stopwatch.GetElapsedTime(pollStarted);
+
+            if (rest < _minPollRest || _hasSlippedRuns)
+                rest = _minPollRest;
+
+            if (!await WaitAsync(rest, stoppingToken))
                 break;
         }
 
@@ -687,9 +701,10 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
             // Decided under the lock, so two instances can never both record the same skip or catch-up.
             var now = DateTime.UtcNow;
-            var decision = RunPlanner.Plan(job, now, outage, calendarsByJob.GetValueOrDefault(job.Id) ?? []);
+            var decision = RunPlanner.Plan(job, now, outage, calendarsByJob.GetValueOrDefault(job.Id) ?? [], TimeSpan.FromSeconds(_options.PollingIntervalSeconds));
 
             decisions[job.Id] = decision;
+            _hasSlippedRuns |= decision.Kind == RunDecisionKind.Run && decision.NextRunAtUtc <= now;
 
             // RunAll may drop the oldest missed runs, so the run actually sent can be later than the score.
             job.ExecuteAt = decision.RunSlotUtc;

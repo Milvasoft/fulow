@@ -53,6 +53,24 @@ public class RunPlannerTests
         decision.MissedCount.Should().Be(0);
     }
 
+    [Theory]
+    [InlineData("* * * * * *", 1, 1.2, 1)]      // The poll came 0.2 s after the next run: that run is sent too.
+    [InlineData("* * * * * *", 1, 0.9, 1)]      // On time: the next run is simply the next second.
+    [InlineData("* * * * * *", 1, 6.5, 1)]      // A stall of a few seconds: one run after the other.
+    [InlineData("* * * * * *", 1, 30.5, 31)]    // Held back for long: goes on from now.
+    [InlineData("* * * * * *", 5, 5.2, 6)]      // Denser than the polling interval: once per poll.
+    [InlineData("*/5 * * * * *", 5, 5.2, 5)]
+    public void Plan_ShouldNotLoseARun_ToAPollThatCameALittleLate(string cron, int pollSeconds, double lateSeconds, int expectedNextSecond)
+    {
+        var job = Job(executeAt: Utc(11, 0));
+        job.CronExpression = cron;
+
+        var decision = RunPlanner.Plan(job, Utc(11, 0).AddSeconds(lateSeconds), outage: null, [], TimeSpan.FromSeconds(pollSeconds));
+
+        decision.Kind.Should().Be(RunDecisionKind.Run);
+        decision.NextRunAtUtc.Should().Be(Utc(11, 0).AddSeconds(expectedNextSecond));
+    }
+
     [Fact]
     public void Plan_ShouldRunNormally_WhenRunWasBeforeTheOutage()
     {
