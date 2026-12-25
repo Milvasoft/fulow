@@ -1,3 +1,8 @@
+/* Everything beside the open sidebar measures from this: the page, the docked assistant, the dialogs next to it. */
+:root {
+  --sidebar-width: 250px;
+}
+
 .layout {
   display: flex;
   min-height: 100vh;
@@ -13,7 +18,7 @@
 }
 
 .sidebar {
-  width: 250px;
+  width: var(--sidebar-width);
   background-color: var(--sidebar-bg);
   padding: 1rem 0 0 0;
   border-right: 1px solid var(--border-color);
@@ -561,10 +566,10 @@
 
 .main-content {
   flex: 1;
-  margin-left: 250px;
+  margin-left: var(--sidebar-width);
   padding: 1rem 1.5rem 2rem;
-  width: calc(100% - 250px);
-  max-width: calc(100% - 250px);
+  width: calc(100% - var(--sidebar-width));
+  max-width: calc(100% - var(--sidebar-width));
   /* See `.layout` above: `clip` keeps sticky children working. */
   overflow-x: clip;
   transition: margin-left 0.3s ease, width 0.3s ease, background-color 0.3s ease;
@@ -820,25 +825,12 @@
 
 /* Tablet */
 @media (min-width: 769px) and (max-width: 1024px) {
-  .sidebar {
-    width: 220px;
-  }
-
-  .sidebar.collapsed {
-    width: 70px;
+  :root {
+    --sidebar-width: 220px;
   }
 
   .main-content {
-    margin-left: 220px;
-    width: calc(100% - 220px);
-    max-width: calc(100% - 220px);
     padding: 1rem 1.25rem;
-  }
-
-  .main-content.sidebar-collapsed {
-    margin-left: 70px;
-    width: calc(100% - 70px);
-    max-width: calc(100% - 70px);
   }
 }
 

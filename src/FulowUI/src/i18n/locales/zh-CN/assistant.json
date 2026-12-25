@@ -51,6 +51,7 @@
     "run": "运行"
   },
   "errors": {
+    "unavailable": "无法加载助手。请关闭后重新打开。",
     "notAllowed": "你无权使用助手。",
     "failed": "助手出错了。",
     "openFailed": "无法打开对话。",

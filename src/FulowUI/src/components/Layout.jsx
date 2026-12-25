@@ -135,7 +135,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
 
   // Where the dock ends, for a dialog that opens beside it (an editor attached to the assistant).
   useEffect(() => {
-    const offset = dockOpen && window.innerWidth > 768 ? `${(isSidebarCollapsed ? 70 : 250) + assistantWidth}px` : '0px'
+    const offset = dockOpen && window.innerWidth > 768 ? `calc(${isSidebarCollapsed ? '70px' : 'var(--sidebar-width)'} + ${assistantWidth}px)` : '0px'
     document.documentElement.style.setProperty('--assistant-offset', offset)
   }, [dockOpen, isSidebarCollapsed, assistantWidth])
 
@@ -540,7 +540,7 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
       </main>
       <NotificationPanel isOpen={isNotificationOpen} onClose={handleNotificationClose} />
       {dockOpen && (
-        <div className="as-dock-host" data-klavoz-ui="assistant" style={{ '--assistant-width': `${assistantWidth}px`, '--as-dock-left': isSidebarCollapsed ? '70px' : '250px' }}>
+        <div className="as-dock-host" data-klavoz-ui="assistant" style={{ '--assistant-width': `${assistantWidth}px`, '--as-dock-left': isSidebarCollapsed ? '70px' : 'var(--sidebar-width)' }}>
           <Assistant
             key={projectSlug}
             variant="dock"

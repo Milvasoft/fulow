@@ -51,6 +51,7 @@
     "run": "Exécuter"
   },
   "errors": {
+    "unavailable": "L’assistant n’a pas pu être chargé. Fermez-le puis rouvrez-le.",
     "notAllowed": "Vous n'êtes pas autorisé à utiliser l'assistant.",
     "failed": "L'assistant a échoué.",
     "openFailed": "La conversation n'a pas pu être ouverte.",

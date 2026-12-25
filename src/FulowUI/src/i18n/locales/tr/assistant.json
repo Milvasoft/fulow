@@ -51,6 +51,7 @@
     "run": "Çalıştır"
   },
   "errors": {
+    "unavailable": "Asistan yüklenemedi. Kapatıp yeniden açın.",
     "notAllowed": "Asistanı kullanma yetkiniz yok.",
     "failed": "Asistan başarısız oldu.",
     "openFailed": "Konuşma açılamadı.",

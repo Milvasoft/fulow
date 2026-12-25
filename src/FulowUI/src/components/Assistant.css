@@ -14,7 +14,7 @@
   position: fixed;
   top: 0;
   bottom: 0;
-  left: var(--as-dock-left, 250px);
+  left: var(--as-dock-left, var(--sidebar-width));
   z-index: 900;
   width: var(--assistant-width, 420px);
   border-right: 1px solid var(--border-color);
@@ -40,9 +40,9 @@
 }
 
 .main-content.assistant-open {
-  margin-left: calc(250px + var(--assistant-width));
-  width: calc(100% - 250px - var(--assistant-width));
-  max-width: calc(100% - 250px - var(--assistant-width));
+  margin-left: calc(var(--sidebar-width) + var(--assistant-width));
+  width: calc(100% - var(--sidebar-width) - var(--assistant-width));
+  max-width: calc(100% - var(--sidebar-width) - var(--assistant-width));
 }
 
 .main-content.sidebar-collapsed.assistant-open {

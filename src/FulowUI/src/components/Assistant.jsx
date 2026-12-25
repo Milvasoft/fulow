@@ -205,11 +205,15 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   const draftSeqRef = useRef(0)
   useEffect(() => { editorRef.current = editor }, [editor])
 
+  // The settings could not be read: the docked panel says so instead of leaving the space it takes empty.
+  const [settingsFailed, setSettingsFailed] = useState(false)
+
   const loadSettings = useCallback(() => (
     assistantService.getSettings().then(response => {
       const data = response?.data
-      if (!data) return
+      if (!data) { setSettingsFailed(true); return }
 
+      setSettingsFailed(false)
       const connections = data.connections || []
       setSettings(data)
       setConnectionId(current => (connections.some(c => c.id === current) ? current : connections[0]?.id ?? ''))
@@ -217,7 +221,7 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
   ), [])
 
   useEffect(() => {
-    loadSettings().catch(() => setSettings(null))
+    loadSettings().catch(() => { setSettings(null); setSettingsFailed(true) })
     inputRef.current?.focus()
   }, [loadSettings])
 
@@ -698,7 +702,24 @@ function Assistant({ variant = 'dock', conversationId: requestedId = null, onClo
     else if (event.key === 'ArrowRight') onResize(Math.min(DOCK_MAX, width + 20))
   }
 
-  if (!settings) return isPage ? <p className="as-note">{t('errors.notAllowed')}</p> : null
+  if (!settings) {
+    if (isPage) return <p className="as-note">{t('errors.notAllowed')}</p>
+
+    // The page has already made room for the dock.
+    return (
+      <section className="as-panel as-dock" aria-label={t('title')} aria-busy={!settingsFailed}>
+        <header className="as-head">
+          <Icon name="smart_toy" size={20} />
+          <b>{t('title')}</b>
+          <div className="as-space" />
+          <button type="button" className="as-icon" onClick={onClose} title={t('closeShortcut')} aria-label={t('common:actions.close')}><Icon name="close" size={18} /></button>
+        </header>
+        <div className="as-list">
+          <p className="as-note" role="status">{settingsFailed ? t('errors.unavailable') : t('common:state.loading')}</p>
+        </div>
+      </section>
+    )
+  }
 
   const history = (
     <div className="as-list">

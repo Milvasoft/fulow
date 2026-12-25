@@ -51,6 +51,7 @@
     "run": "Run it"
   },
   "errors": {
+    "unavailable": "The assistant could not be loaded. Close it and open it again.",
     "notAllowed": "You may not use the assistant.",
     "failed": "The assistant failed.",
     "openFailed": "The conversation could not be opened.",

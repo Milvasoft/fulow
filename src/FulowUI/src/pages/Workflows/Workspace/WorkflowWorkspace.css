@@ -30,6 +30,13 @@
   }
 }
 
+/* Layout.css gives the page less padding here: 1rem 1.25rem. */
+@media (min-width: 769px) and (max-width: 1024px) {
+  .wsx {
+    margin: -1rem -1.25rem;
+  }
+}
+
 .wsx {
   transition: grid-template-columns var(--wsx-motion);
 }
