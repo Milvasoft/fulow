@@ -651,10 +651,23 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
 
         foreach (var workerId in workerIds)
         {
-            // -1 marks the worker as inactive
-            workerCapacities[workerId] = activeWorkers.TryGetValue(workerId, out var worker)
-                ? (worker.Instances?.Sum(i => i.CurrentJobs) ?? 0, worker.MaxParallelJobs)
-                : (-1, null);
+            if (!activeWorkers.TryGetValue(workerId, out var worker))
+            {
+                // -1 marks the worker as inactive
+                workerCapacities[workerId] = (-1, null);
+                continue;
+            }
+
+            // The limit is the one of an instance
+            var maxJobs = worker.MaxParallelJobs * Math.Max(1, worker.Instances?.Count(i => i.Status == WorkerStatus.Active) ?? 0);
+            var currentJobs = worker.Instances?.Sum(i => i.CurrentJobs) ?? 0;
+
+            // The heartbeats say it is full, but they are seconds old: short jobs are long done, and waiting for the next
+            // heartbeat would leave the worker idle until then.
+            if (currentJobs >= maxJobs)
+                currentJobs = await _redisWorkerService.GetRunningJobCountAsync(workerId, cancellationToken);
+
+            workerCapacities[workerId] = (currentJobs, maxJobs);
         }
 
         return workerCapacities;

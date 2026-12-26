@@ -31664,6 +31664,12 @@
             Gets worker capacity information (current jobs vs max).
             </summary>
         </member>
+        <member name="M:Fulow.Application.Interfaces.Coordination.IWorkerStore.GetRunningJobCountAsync(System.String,System.Threading.CancellationToken)">
+            <summary>
+            Counts the jobs that run on the instances of a worker right now, as the status updates tell it. The count of an
+            instance is capped by the one of its last heartbeat, which can be a heartbeat interval old.
+            </summary>
+        </member>
         <member name="M:Fulow.Application.Interfaces.Coordination.IWorkerStore.GetConsumerCapacityAsync(System.String,System.String,System.Threading.CancellationToken)">
             <summary>
             Gets consumer-level capacity for a specific job type within a worker group.

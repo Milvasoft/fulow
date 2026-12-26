@@ -48,6 +48,12 @@ public interface IWorkerStore
     Task<(int CurrentJobs, int? MaxParallelJobs)> GetWorkerCapacityAsync(string workerId, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Counts the jobs that run on the instances of a worker right now, as the status updates tell it. The count of an
+    /// instance is capped by the one of its last heartbeat, which can be a heartbeat interval old.
+    /// </summary>
+    Task<int> GetRunningJobCountAsync(string workerId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gets consumer-level capacity for a specific job type within a worker group.
     /// Returns current running jobs and max parallel jobs configured for that consumer.
     /// </summary>

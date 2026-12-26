@@ -461,6 +461,12 @@ public abstract class CoordinationContractTests(ServicesWebApplicationFactory fa
         await x.Workers.BatchUpdateConsumerJobCountsAsync(new() { ["w1:w1-a:SendEmailJob"] = 9, ["w1:w1-b:SendEmailJob"] = -4 });
 
         (await other.Workers.GetConsumerCapacityAsync("w1", "SendEmailJob")).Should().Be((2, (int?)4), "a count is capped by the heartbeat and never negative");
+        (await other.Workers.GetRunningJobCountAsync("w1")).Should().Be(2);
+
+        await x.Workers.BatchUpdateConsumerJobCountsAsync(new() { ["w1:w1-b:SendEmailJob"] = 1, ["w1:w1-b:OtherJob"] = 1 });
+
+        (await other.Workers.GetRunningJobCountAsync("w1")).Should().Be(4, "all job types of all instances count");
+        (await other.Workers.GetRunningJobCountAsync("unknown")).Should().Be(0);
 
         await x.Workers.RemoveWorkerInstanceAsync("w1", "w1-a");
         (await other.Workers.GetWorkerAsync("w1")).Instances.Should().ContainSingle();

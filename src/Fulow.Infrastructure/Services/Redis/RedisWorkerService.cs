@@ -561,6 +561,28 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
             cancellationToken: cancellationToken
         );
 
+    /// <inheritdoc/>
+    public Task<int> GetRunningJobCountAsync(string workerId, CancellationToken cancellationToken = default) => _circuitBreaker.ExecuteAsync(
+            operation: async () =>
+            {
+                var instanceIds = await _db.SetMembersAsync($"{_options.KeyPrefix}workers:{workerId}:instances");
+
+                var batch = _db.CreateBatch();
+
+                var perInstance = instanceIds.Select(id => (Counts: batch.HashValuesAsync($"{_options.KeyPrefix}workers:{workerId}:instances:{id}:job_counts"),
+                                                            Reported: batch.HashGetAsync($"{_options.KeyPrefix}workers:{workerId}:instances:{id}", "currentJobs"))).ToList();
+
+                batch.Execute();
+
+                await Task.WhenAll(perInstance.SelectMany(p => new Task[] { p.Counts, p.Reported }));
+
+                return perInstance.Sum(p => Math.Min(p.Counts.Result.Sum(ParseCount), ParseCount(p.Reported.Result)));
+            },
+            fallback: async () => 0,
+            operationName: "GetRunningJobCount",
+            cancellationToken: cancellationToken
+        );
+
     /// <summary>
     /// Totals the running jobs of one type. The status tracker counts per instance, so the total covers the live instances.
     /// An instance's count is capped by the job count it reports in its heartbeat: the counters are only decremented on a

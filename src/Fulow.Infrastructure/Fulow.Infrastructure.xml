@@ -6746,6 +6746,9 @@
         <member name="M:Fulow.Infrastructure.Services.Postgres.PostgresWorkerStore.GetConsumerCapacityAsync(System.String,System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
+        <member name="M:Fulow.Infrastructure.Services.Postgres.PostgresWorkerStore.GetRunningJobCountAsync(System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.Postgres.PostgresWorkerStore.IncrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
@@ -8073,6 +8076,9 @@
             <inheritdoc/>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Redis.RedisWorkerService.GetConsumerCapacityAsync(System.String,System.String,System.Threading.CancellationToken)">
+            <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Redis.RedisWorkerService.GetRunningJobCountAsync(System.String,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Redis.RedisWorkerService.GetConsumerJobCountAsync(System.String,System.String,System.String)">

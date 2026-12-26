@@ -916,7 +916,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
             _serviceProvider.GetRequiredService<BackgroundServiceMetrics>()
         );
 
-    private async Task SeedWorkerInRedisAsync(string workerId, int maxParallelJobs = 5, string jobType = "TestJob", int? consumerMaxParallel = null)
+    private async Task SeedWorkerInRedisAsync(string workerId, int maxParallelJobs = 5, string jobType = "TestJob", int? consumerMaxParallel = null, string instanceId = null)
     {
         var workerService = _serviceProvider.GetRequiredService<IWorkerStore>();
 
@@ -933,7 +933,7 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         var registration = new Milvasoft.Fulow.Sdk.Models.WorkerDiscoveryRequest
         {
             WorkerId = workerId,
-            InstanceId = $"{workerId}-test-instance",
+            InstanceId = instanceId ?? $"{workerId}-test-instance",
             DisplayName = $"Test Worker {workerId}",
             HostName = "test-host",
             IpAddress = "127.0.0.1",
@@ -992,8 +992,11 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
         occurrences.Should().BeEmpty("no occurrence should be created for deleted job");
     }
 
-    [Fact]
-    public async Task DispatchDueJobs_ShouldSkipJob_WhenWorkerAtCapacity()
+    [Theory]
+    [InlineData(1, 1, false)]   // Its only slot is taken.
+    [InlineData(1, 0, true)]    // The heartbeat says so too, but the job has finished since.
+    [InlineData(2, 1, true)]    // The other instance has a free slot.
+    public async Task DispatchDueJobs_ShouldHoldTheJobBack_OnlyWhenEveryInstanceIsFull(int instances, int runningNow, bool dispatched)
     {
         // Arrange
         await InitializeAsync();
@@ -1005,6 +1008,10 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
 
         // Simulate the worker already running 1 job via heartbeat
         await workerService.UpdateHeartbeatAsync("cap-worker", "cap-worker-test-instance", currentJobs: 1);
+        await workerService.BatchUpdateConsumerJobCountsAsync(new() { ["cap-worker:cap-worker-test-instance:TestJob"] = runningNow });
+
+        if (instances > 1)
+            await SeedWorkerInRedisAsync("cap-worker", maxParallelJobs: 1, instanceId: "cap-worker-second-instance");
 
         var dbContext = GetDbContext();
         var job = new ScheduledJob
@@ -1039,14 +1046,14 @@ public class JobDispatcherServiceTests(ServicesWebApplicationFactory factory, IT
 
         await dispatcher.StopAsync(cts.Token);
 
-        // Assert - No occurrence should be created since worker is at capacity
+        // Assert
         var dbContextAssert = GetDbContext();
         var occurrences = await dbContextAssert.JobOccurrences
             .AsNoTracking()
             .Where(o => o.JobId == job.Id)
             .ToListAsync(cts.Token);
 
-        occurrences.Should().BeEmpty("job should be skipped when worker is at capacity");
+        occurrences.Should().HaveCount(dispatched ? 1 : 0);
     }
 
     [Fact]

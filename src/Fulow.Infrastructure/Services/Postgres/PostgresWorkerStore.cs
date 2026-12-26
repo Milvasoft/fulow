@@ -166,6 +166,18 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
     }, default);
 
     /// <inheritdoc/>
+    public Task<int> GetRunningJobCountAsync(string workerId, CancellationToken cancellationToken = default) => outage.RunAsync(async () =>
+        (int)await dataSource.ScalarAsync<long>("""
+            SELECT COALESCE(SUM(LEAST(c."Running", i."CurrentJobs")), 0)::bigint
+            FROM "CoordinationWorkerInstances" i
+            JOIN (SELECT "InstanceId", SUM("Count") AS "Running"
+                  FROM "CoordinationJobCounts"
+                  WHERE "WorkerId" = @worker AND "ExpiresAt" > clock_timestamp()
+                  GROUP BY "InstanceId") c ON c."InstanceId" = i."InstanceId"
+            WHERE i."WorkerId" = @worker AND i."ExpiresAt" > clock_timestamp()
+            """, cancellationToken, ("worker", workerId)), default);
+
+    /// <inheritdoc/>
     public Task IncrementConsumerJobCountAsync(string workerId, string jobType, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
         AddCountAsync(workerId, _workerLevel, jobType, 1, _workerJobCountTtl, cancellationToken));
 
