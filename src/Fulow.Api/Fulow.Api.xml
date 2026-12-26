@@ -5693,6 +5693,15 @@
         <member name="M:Fulow.Api.Migrations._20261221040000_DataAssets.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
             <inheritdoc />
         </member>
+        <member name="T:Fulow.Api.Migrations._20261226010000_ListSearchIndexes">
+            <summary>Indexes for the searches of the job list and the execution list.</summary>
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261226010000_ListSearchIndexes.Up(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
+        <member name="M:Fulow.Api.Migrations._20261226010000_ListSearchIndexes.Down(Microsoft.EntityFrameworkCore.Migrations.MigrationBuilder)">
+            <inheritdoc />
+        </member>
         <member name="T:Fulow.Api.Migrations.MigrationHostedService">
             <summary>
             Applies migrations when the application starts.

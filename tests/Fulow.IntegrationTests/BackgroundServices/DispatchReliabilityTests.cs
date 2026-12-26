@@ -87,7 +87,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         var jobs = new List<ScheduledJob>();
 
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < 20; i++)
         {
             var job = await SeedScheduledJobAsync($"StopJob{i}_{Guid.CreateVersion7():N}", executeAt: DateTime.UtcNow.AddMinutes(-1));
 
@@ -98,7 +98,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         foreach (var job in jobs)
             await scheduler.AddToScheduledSetAsync(job.Id, job.ExecuteAt);
 
-        var publisher = new StoppingPublisher(publishAfterStop, parallelPublishes: 4);
+        var publisher = new StoppingPublisher(publishAfterStop, parallelPublishes: 16);
         var dispatcher = CreateDispatcher(publisher);
 
         // Act
@@ -111,7 +111,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         var occurrences = await GetDbContext().JobOccurrences.AsNoTracking().Where(o => ids.Contains(o.JobId)).ToListAsync();
         var stamped = await GetDbContext().ScheduledJobs.AsNoTracking().Where(j => ids.Contains(j.Id) && j.CompletedAt != null).Select(j => j.Id).ToListAsync();
 
-        publisher.Published.Should().HaveCount(publishAfterStop ? 4 : 0, "four publishes run in parallel");
+        publisher.Published.Should().HaveCount(publishAfterStop ? 16 : 0, "sixteen publishes run in parallel");
         stamped.Should().BeEquivalentTo(ids, "startup recovery must schedule none of them again: the stored occurrence is what is sent after the restart");
 
         foreach (var occurrence in occurrences)

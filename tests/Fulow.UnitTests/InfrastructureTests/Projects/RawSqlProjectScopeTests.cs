@@ -16,6 +16,7 @@ public partial class RawSqlProjectScopeTests
     private static readonly Dictionary<string, string> _reviewed = new(StringComparer.OrdinalIgnoreCase)
     {
         ["src/Fulow.Infrastructure/Services/Execution/DurableExecutionService.cs"] = "Row locks on DurableStates by occurrence id (ids of the batch or a due timer), and event delivery filtered by the ProjectId of the request.",
+        ["src/Fulow.Application/Features/ScheduledJobs/JobOccurrenceListSearch.cs"] = "Reads the distinct job names of executions across projects to turn a search term into a list of names. The names are never returned: they only filter a query that goes through the model and its project filter.",
         ["src/Fulow.Infrastructure/HealthChecks/DbContextHealthCheck.cs"] = "SELECT 1 health probe, reads no data.",
         ["src/Fulow.Infrastructure/Services/Triggers/EventTriggerStore.cs"] = "Claims of event triggers and inserts of their events, by trigger id, across projects on purpose: the trigger service works for every project, and runs are started in the trigger's own project.",
         ["src/Fulow.Infrastructure/BackgroundServices/WorkflowEngineService.StepRuns.cs"] = "Reads the stamps of step runs by the run ids the engine holds, across projects on purpose: the engine works for every project.",

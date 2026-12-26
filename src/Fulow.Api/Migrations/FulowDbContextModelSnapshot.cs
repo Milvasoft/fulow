@@ -3774,6 +3774,10 @@ partial class FulowDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlIndexBuilderExtensions.IsCreatedConcurrently(b.HasIndex("ConcurrencyGroup"), true);
 
+                b.HasIndex("JobName");
+
+                NpgsqlIndexBuilderExtensions.IsCreatedConcurrently(b.HasIndex("JobName"), true);
+
                 b.HasIndex("ConcurrencyScope")
                     .HasDatabaseName("IX_JobOccurrences_ActiveConcurrencyScope")
                     .HasFilter("\"ConcurrencyScope\" IS NOT NULL AND \"Status\" IN (0, 1)");

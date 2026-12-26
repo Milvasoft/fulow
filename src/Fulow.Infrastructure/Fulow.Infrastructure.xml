@@ -516,6 +516,12 @@
             jobs never ran and recurring jobs stopped. Found by the failure-injection suite.
             </remarks>
         </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.WarnAboutDroppedRuns">
+            <summary>
+            Says, at most once a minute, that runs of recurring jobs were passed over. Each of them is in the log of the run
+            that was started in its place; this is the line that tells an operator that the installation cannot keep up.
+            </summary>
+        </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.WaitAsync(System.TimeSpan,System.Threading.CancellationToken)">
             <returns>False when the dispatcher is stopping.</returns>
         </member>
@@ -555,6 +561,12 @@
             Only a stamp that came with that occurrence. A finished job can be triggered by hand; when that extra run cannot be
             sent, the job has still had its own run and must not be scheduled again.
             </remarks>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.RecordSentAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Infrastructure.BackgroundServices.DispatchLease,System.Threading.Channels.ChannelReader{System.Guid})">
+            <summary>
+            Records sends until the last one is in. What the database did not take is tried again with the sends that follow,
+            and once more at the end.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.JobDispatcherService.TryRecordSentAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{System.Guid},System.Threading.CancellationToken)">
             <summary>
@@ -7548,6 +7560,12 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.RabbitMQPublisher.PublishJobAsync(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.RabbitMQ.RabbitMQPublisher.RentChannelAsync(System.Threading.CancellationToken)">
+            <summary>
+            Takes an open channel for one publish. Opening and closing one for every message cost more round trips to the
+            broker than the publish itself.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.RabbitMQPublisher.BuildMessageBodyAsync(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,System.Guid,System.Threading.CancellationToken)">
             <summary>

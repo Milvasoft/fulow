@@ -20914,16 +20914,25 @@
             </summary>
             <param name="scheduledjobRepository"></param>
             <param name="fulowDbContextAccessor"></param>
+            <param name="cache"></param>
+            <param name="projectContext"></param>
         </member>
-        <member name="M:Fulow.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},Fulow.Application.Interfaces.IFulowDbContextAccessor)">
+        <member name="M:Fulow.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQueryHandler.#ctor(Fulow.Application.Interfaces.IFulowRepositoryBase{Milvasoft.Fulow.Sdk.Domain.ScheduledJob},Fulow.Application.Interfaces.IFulowDbContextAccessor,Microsoft.Extensions.Caching.Memory.IMemoryCache,Fulow.Application.Interfaces.IProjectContext)">
             <summary>
             Handles the scheduledjob list operation.
             </summary>
             <param name="scheduledjobRepository"></param>
             <param name="fulowDbContextAccessor"></param>
+            <param name="cache"></param>
+            <param name="projectContext"></param>
         </member>
         <member name="M:Fulow.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQueryHandler.Handle(Fulow.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQuery,System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQueryHandler.CountAsync(Fulow.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQuery,System.Linq.Expressions.Expression{System.Func{Milvasoft.Fulow.Sdk.Domain.ScheduledJob,System.Boolean}},System.Threading.CancellationToken)">
+            <summary>
+            Counts the way the repository does: the filters of the request name fields of the list item, not of the entity.
+            </summary>
         </member>
         <member name="T:Fulow.Application.Features.ScheduledJobs.GetScheduledJobList.GetScheduledJobListQueryValidator">
             <summary>
@@ -21132,6 +21141,22 @@
         <member name="T:Fulow.Application.Features.ScheduledJobs.JobOccurrenceListSearch">
             <summary>
             Search and count logic shared by the paged and cursor based occurrence lists.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Features.ScheduledJobs.JobOccurrenceListSearch.SearchCountCap">
+            <summary>
+            Matches of a search are counted up to this many.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.ScheduledJobs.JobOccurrenceListSearch.BuildPredicateAsync(Milvasoft.DataAccess.EfCore.Bulk.IMilvaBulkDbContextBase,System.String,System.Threading.CancellationToken)">
+            <summary>
+            Builds the search predicate for a term. A job name search first finds the names that match and then the rows with
+            those names: comparing the text of every row took seconds once there were millions of them.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Features.ScheduledJobs.JobOccurrenceListSearch.CountAsync(System.Linq.IQueryable{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.String,System.Threading.CancellationToken)">
+            <summary>
+            Counts up to <see cref="F:Fulow.Application.Features.ScheduledJobs.JobOccurrenceListSearch.SearchCountCap"/> rows when there is a search term, all of them otherwise.
             </summary>
         </member>
         <member name="M:Fulow.Application.Features.ScheduledJobs.JobOccurrenceListSearch.BuildPredicate(System.String)">
@@ -34926,7 +34951,7 @@
             <param name="dataUriBase64"></param>
             <returns></returns>
         </member>
-        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.ToListResponseAsync``2(System.Linq.IQueryable{``0},Milvasoft.Components.Rest.Request.ListRequest,System.Linq.Expressions.Expression{System.Func{``0,``1}},System.Nullable{System.Int32},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.ToListResponseAsync``2(System.Linq.IQueryable{``0},Milvasoft.Components.Rest.Request.ListRequest,System.Linq.Expressions.Expression{System.Func{``0,``1}},System.Nullable{System.Int32},System.Func{System.Linq.IQueryable{``0},System.Threading.Tasks.Task{System.Int32}},System.Threading.CancellationToken)">
             <summary>
             ToListResponseAsync extension method for IQueryable with filtering, sorting, and pagination.
             </summary>
@@ -34936,6 +34961,7 @@
             <param name="listRequest"></param>
             <param name="projection"></param>
             <param name="manualTotalCount"></param>
+            <param name="count">Counts the filtered rows in place of a plain count.</param>
             <param name="cancellationToken"></param>
             <returns></returns>
         </member>
@@ -35195,6 +35221,33 @@
             </summary>
             <param name="fileExtension"></param>
             <returns></returns>
+        </member>
+        <member name="T:Fulow.Application.Utils.Extensions.SlowCountCache">
+            <summary>
+            Remembers the total of a list for a few seconds, but only when counting it was slow.
+            </summary>
+            <remarks>
+            A list page counts every row that matches. On a small table that is free and the total is always exact. On a large
+            one the count is most of what the page costs, and a total that is a few seconds old serves as well.
+            </remarks>
+        </member>
+        <member name="F:Fulow.Application.Utils.Extensions.SlowCountCache.SlowAfter">
+            <summary>
+            A count that took at least this long is remembered.
+            </summary>
+        </member>
+        <member name="F:Fulow.Application.Utils.Extensions.SlowCountCache.KeepFor">
+            <summary>
+            How long it is remembered.
+            </summary>
+        </member>
+        <member name="M:Fulow.Application.Utils.Extensions.SlowCountCache.CountAsync(Microsoft.Extensions.Caching.Memory.IMemoryCache,System.Object,System.Func{System.Threading.Tasks.Task{System.Int32}})">
+            <summary>
+            Returns the remembered count of <paramref name="key"/>, or counts.
+            </summary>
+            <param name="cache"></param>
+            <param name="key">Everything the count depends on, the project included.</param>
+            <param name="count"></param>
         </member>
         <member name="T:Fulow.Application.Utils.FulowVersion">
             <summary>
@@ -37645,7 +37698,10 @@
             <summary>Number of runs missed during the outage, counting this one. Zero when nothing was missed.</summary>
         </member>
         <member name="P:Fulow.Application.Utils.Scheduling.RunDecision.DroppedCount">
-            <summary>Missed runs dropped because they exceeded the maximum number of catch-up runs.</summary>
+            <summary>
+            Missed runs dropped because they exceeded the maximum number of catch-up runs. For a normal run: the runs after it
+            that the schedule jumps over because this one was reached too late.
+            </summary>
         </member>
         <member name="P:Fulow.Application.Utils.Scheduling.RunDecision.FirstMissedUtc">
             <summary>Earliest missed run (UTC).</summary>
@@ -37716,6 +37772,12 @@
             Going on from now lost such a run without a trace: with polls 1.09 seconds apart, a job scheduled every second
             ran 9% less often than its schedule says.
             </remarks>
+        </member>
+        <member name="M:Fulow.Application.Utils.Scheduling.RunPlanner.CountPassedOverRuns(Cronos.CronExpression,System.TimeZoneInfo,System.DateTime,System.DateTime,System.Nullable{System.TimeSpan})">
+            <summary>
+            The runs between this one and now that the schedule jumps over. None for a schedule denser than the polling
+            interval: running once per poll is what it is documented to do.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Utils.Scheduling.RunPlanner.GetNextAllowedOccurrence(Cronos.CronExpression,System.DateTime,System.TimeZoneInfo,System.Collections.Generic.IReadOnlyCollection{Fulow.Domain.ExclusionCalendar},System.Boolean)">
             <summary>

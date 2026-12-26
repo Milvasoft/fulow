@@ -228,6 +228,25 @@ CREATE INDEX IX_JobOccurrenceLogs_Level_Timestamp
 ON "JobOccurrenceLogs" ("Level", "Timestamp" DESC);
 ```
 
+### Search Indexes of the Lists
+
+An update creates two indexes for the searches in the dashboard:
+
+- `IX_JobOccurrences_JobName`, for the search of the execution list. It is built without a lock on the table.
+- `IX_ScheduledJobs_Search`, for the search of the job list. It needs the `pg_trgm` extension, which ships with PostgreSQL.
+  Where the database user may not create it, the update goes on without this index and the search still works, only slower.
+  To add it later, allow the extension and run:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE INDEX "IX_ScheduledJobs_Search" ON "ScheduledJobs" USING gin
+    ("DisplayName" gin_trgm_ops, "Description" gin_trgm_ops, "Tags" gin_trgm_ops,
+     "JobNameInWorker" gin_trgm_ops, "ExternalJobId" gin_trgm_ops);
+```
+
+The total of an execution search stops at 100,000. The total of a job list that takes long to count can be up to 10 seconds old.
+
 ### Optional: Trigram Index for Message Search
 
 Message search uses `ILIKE '%term%'`, which no B-tree can serve. Without a trigram index

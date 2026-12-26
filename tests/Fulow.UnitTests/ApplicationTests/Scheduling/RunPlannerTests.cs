@@ -71,6 +71,28 @@ public class RunPlannerTests
         decision.NextRunAtUtc.Should().Be(Utc(11, 0).AddSeconds(expectedNextSecond));
     }
 
+    [Theory]
+    [InlineData("* * * * * *", 1, 30.5, 30)]    // Reached too late: the runs in between are said to be gone.
+    [InlineData("* * * * * *", 1, 6.5, 0)]      // Stepped through one by one, none is lost.
+    [InlineData("* * * * * *", 5, 30.5, 0)]     // Denser than the polling interval: once per poll is what it does.
+    [InlineData("0 0 * * * *", 1, 30.5, 0)]     // Late, but no other run was due meanwhile.
+    public void Plan_ShouldSayWhichRunsItPassedOver(string cron, int pollSeconds, double lateSeconds, int expectedDropped)
+    {
+        var job = Job(executeAt: Utc(11, 0));
+        job.CronExpression = cron;
+
+        var decision = RunPlanner.Plan(job, Utc(11, 0).AddSeconds(lateSeconds), outage: null, [], TimeSpan.FromSeconds(pollSeconds));
+
+        decision.Kind.Should().Be(RunDecisionKind.Run);
+        decision.MissedCount.Should().Be(0);
+        decision.DroppedCount.Should().Be(expectedDropped);
+
+        if (expectedDropped == 0)
+            decision.Message.Should().BeNull();
+        else
+            decision.Message.Should().StartWith($"{expectedDropped} runs after this one").And.Contain("30 seconds late");
+    }
+
     [Fact]
     public void Plan_ShouldRunNormally_WhenRunWasBeforeTheOutage()
     {

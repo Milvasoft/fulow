@@ -8,6 +8,9 @@ using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
 using Milvasoft.Fulow.Sdk.Utils;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
+using RabbitMQ.Client.Exceptions;
+using System.Collections.Concurrent;
 
 namespace Fulow.Infrastructure.Services.RabbitMQ;
 
@@ -16,6 +19,10 @@ namespace Fulow.Infrastructure.Services.RabbitMQ;
 /// </summary>
 public class RabbitMQPublisher : IRabbitMQPublisher
 {
+    // Channels kept open between publishes. More may be open at a time; those are closed after use.
+    private const int _maxIdleChannels = 32;
+
+    private readonly ConcurrentStack<IChannel> _idleChannels = new();
     private readonly RabbitMQConnectionFactory _connectionFactory;
     private readonly IMilvaLogger _logger;
     private readonly JobMessageBodyBuilder _bodyBuilder;
@@ -42,10 +49,13 @@ public class RabbitMQPublisher : IRabbitMQPublisher
         // "return false" (which callers retry) but reach the caller, which fails the occurrence.
         var body = await BuildMessageBodyAsync(job, occurrenceId, cancellationToken);
 
+        IChannel channel = null;
+        var reusable = false;
+
         try
         {
             // Publisher confirms enabled: BasicPublishAsync below only completes once RabbitMQ has acked the message.
-            await using var channel = await _connectionFactory.CreateChannelAsync(enablePublisherConfirms: true, cancellationToken);
+            channel = await RentChannelAsync(cancellationToken);
 
             // Determine routing key:
             // 1. If job has specific routing patterns (from worker), use first one
@@ -97,19 +107,36 @@ public class RabbitMQPublisher : IRabbitMQPublisher
             // the routing key (i.e. the target worker is offline or its queue was never declared).
             var returnTcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            channel.BasicReturnAsync += (_, args) =>
+            Task OnReturnAsync(object sender, BasicReturnEventArgs args)
             {
                 returnTcs.TrySetResult(args.ReplyText ?? "No route");
                 return Task.CompletedTask;
-            };
+            }
 
-            // Publish to TOPIC EXCHANGE with routing key
-            await channel.BasicPublishAsync(exchange: WorkerConstant.ExchangeName,
-                                            routingKey: routingKey,
-                                            mandatory: true,
-                                            basicProperties: properties,
-                                            body: body,
-                                            cancellationToken: cancellationToken);
+            channel.BasicReturnAsync += OnReturnAsync;
+
+            try
+            {
+                // Publish to TOPIC EXCHANGE with routing key
+                await channel.BasicPublishAsync(exchange: WorkerConstant.ExchangeName,
+                                                routingKey: routingKey,
+                                                mandatory: true,
+                                                basicProperties: properties,
+                                                body: body,
+                                                cancellationToken: cancellationToken);
+            }
+            catch (PublishReturnException ex)
+            {
+                returnTcs.TrySetResult(ex.ReplyText ?? "No route");
+            }
+            finally
+            {
+                channel.BasicReturnAsync -= OnReturnAsync;
+            }
+
+            // The broker has answered for this message, so nothing of it can turn up in the next publish. Without confirms
+            // that is never known, and after any other failure the state of the channel is not.
+            reusable = _connectionFactory.PublisherConfirmsEnabled;
 
             // With confirms, the broker sends basic.return before basic.ack, so once the publish above has
             // returned the answer is already known. Without confirms nothing marks the end of the exchange,
@@ -135,6 +162,49 @@ public class RabbitMQPublisher : IRabbitMQPublisher
             _logger.Error(ex, "Failed to publish job {JobId} with OccurrenceId {OccurrenceId} to RabbitMQ", job.Id, occurrenceId);
 
             return false;
+        }
+        finally
+        {
+            if (channel is not null)
+                await ReturnChannelAsync(channel, reusable);
+        }
+    }
+
+    /// <summary>
+    /// Takes an open channel for one publish. Opening and closing one for every message cost more round trips to the
+    /// broker than the publish itself.
+    /// </summary>
+    private async Task<IChannel> RentChannelAsync(CancellationToken cancellationToken)
+    {
+        while (_idleChannels.TryPop(out var channel))
+        {
+            if (channel.IsOpen)
+                return channel;
+
+            await CloseChannelAsync(channel);
+        }
+
+        return await _connectionFactory.CreateChannelAsync(enablePublisherConfirms: true, cancellationToken);
+    }
+
+    private async Task ReturnChannelAsync(IChannel channel, bool reusable)
+    {
+        if (reusable && channel.IsOpen && _idleChannels.Count < _maxIdleChannels)
+            _idleChannels.Push(channel);
+        else
+            await CloseChannelAsync(channel);
+    }
+
+    private async Task CloseChannelAsync(IChannel channel)
+    {
+        try
+        {
+            await channel.DisposeAsync();
+        }
+        catch (Exception ex)
+        {
+            // The message has its answer already; a channel that does not close cleanly must not change it.
+            _logger.Debug(ex, "A publish channel did not close cleanly");
         }
     }
 

@@ -40,7 +40,10 @@ public sealed class RunDecision
     /// <summary>Number of runs missed during the outage, counting this one. Zero when nothing was missed.</summary>
     public int MissedCount { get; init; }
 
-    /// <summary>Missed runs dropped because they exceeded the maximum number of catch-up runs.</summary>
+    /// <summary>
+    /// Missed runs dropped because they exceeded the maximum number of catch-up runs. For a normal run: the runs after it
+    /// that the schedule jumps over because this one was reached too late.
+    /// </summary>
     public int DroppedCount { get; init; }
 
     /// <summary>Earliest missed run (UTC).</summary>
@@ -138,7 +141,13 @@ public static class RunPlanner
         if (!missed)
         {
             kind = RunDecisionKind.Run;
-            next = NextSlippedRun(cron, zone, scheduledAt, nowUtc, pollingInterval) ?? ZonedCron.GetNextOccurrence(cron, nowUtc, zone);
+            next = NextSlippedRun(cron, zone, scheduledAt, nowUtc, pollingInterval);
+
+            if (next is null)
+            {
+                next = ZonedCron.GetNextOccurrence(cron, nowUtc, zone);
+                (droppedCount, firstMissed, lastMissed) = CountPassedOverRuns(cron, zone, scheduledAt, nowUtc, pollingInterval);
+            }
         }
         else
         {
@@ -225,6 +234,8 @@ public static class RunPlanner
                 RunDecisionKind.CatchUp => CatchUpMessage(job.MissedRunPolicy, scheduledAt, lastMissed, runSlot, missedCount, droppedCount, job.MaxCatchUpRuns),
                 RunDecisionKind.SkipMissed => $"Skipped {Runs(missedCount)} missed while the scheduler was down "
                                               + $"({Format(firstMissed)} to {Format(lastMissed)} UTC). Missed-run policy: Skip. Next run: {Format(next)} UTC.",
+                RunDecisionKind.Run when droppedCount > 0 => $"{Runs(droppedCount)} after this one ({Format(firstMissed)} to {Format(lastMissed)} UTC) "
+                                                             + $"will not start: this run was reached {(int)(nowUtc - scheduledAt).TotalSeconds} seconds late. Next run: {Format(next)} UTC.",
                 _ => null
             }
         };
@@ -246,6 +257,22 @@ public static class RunPlanner
         var following = ZonedCron.GetNextOccurrence(cron, scheduledAt, zone);
 
         return following <= nowUtc && nowUtc - following <= _maxSlippedRunAge && following - scheduledAt >= pollingInterval ? following : null;
+    }
+
+    /// <summary>
+    /// The runs between this one and now that the schedule jumps over. None for a schedule denser than the polling
+    /// interval: running once per poll is what it is documented to do.
+    /// </summary>
+    private static (int Count, DateTime? First, DateTime? Last) CountPassedOverRuns(CronExpression cron, TimeZoneInfo zone, DateTime scheduledAt, DateTime nowUtc, TimeSpan? pollingInterval)
+    {
+        var first = ZonedCron.GetNextOccurrence(cron, scheduledAt, zone);
+
+        if (pollingInterval is null || first is null || first > nowUtc || first - scheduledAt < pollingInterval)
+            return (0, null, null);
+
+        var (count, last, _) = CountMissedRuns(cron, zone, first.Value, nowUtc, keep: 1);
+
+        return (count, first, last);
     }
 
     /// <summary>

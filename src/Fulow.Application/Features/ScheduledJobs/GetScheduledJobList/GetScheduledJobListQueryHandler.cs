@@ -1,10 +1,13 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Fulow.Application.Dtos.ScheduledJobDtos;
 using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Core.Helpers;
+using Milvasoft.DataAccess.EfCore.Utils;
 using System.Linq.Expressions;
+using System.Text.Json;
 
 namespace Fulow.Application.Features.ScheduledJobs.GetScheduledJobList;
 
@@ -13,7 +16,9 @@ namespace Fulow.Application.Features.ScheduledJobs.GetScheduledJobList;
 /// </summary>
 /// <param name="scheduledjobRepository"></param>
 /// <param name="fulowDbContextAccessor"></param>
-public class GetScheduledJobListQueryHandler(IFulowRepositoryBase<ScheduledJob> scheduledjobRepository, IFulowDbContextAccessor fulowDbContextAccessor) : IInterceptable, IListQueryHandler<GetScheduledJobListQuery, ScheduledJobListDto>
+/// <param name="cache"></param>
+/// <param name="projectContext"></param>
+public class GetScheduledJobListQueryHandler(IFulowRepositoryBase<ScheduledJob> scheduledjobRepository, IFulowDbContextAccessor fulowDbContextAccessor, IMemoryCache cache, IProjectContext projectContext = null) : IInterceptable, IListQueryHandler<GetScheduledJobListQuery, ScheduledJobListDto>
 {
     private readonly IFulowRepositoryBase<ScheduledJob> _scheduledjobRepository = scheduledjobRepository;
     private readonly IFulowDbContextAccessor _fulowDbContextAccessor = fulowDbContextAccessor;
@@ -23,6 +28,7 @@ public class GetScheduledJobListQueryHandler(IFulowRepositoryBase<ScheduledJob> 
     {
         Expression<Func<ScheduledJob, bool>> predicate = null;
 
+        // The conditions on several columns below are answered by a trigram index over exactly these columns.
         if (!string.IsNullOrWhiteSpace(request.SearchTerm))
         {
 
@@ -56,9 +62,30 @@ public class GetScheduledJobListQueryHandler(IFulowRepositoryBase<ScheduledJob> 
         if (request.LastStatus is JobOccurrenceStatus lastStatus)
             predicate = And(predicate, c => c.Occurrences.OrderByDescending(o => o.CreatedAt).Select(o => (JobOccurrenceStatus?)o.Status).FirstOrDefault() == lastStatus);
 
-        var response = await _scheduledjobRepository.GetAllAsync(request, condition: predicate, projection: ScheduledJobListDto.Projection, cancellationToken: cancellationToken);
+        var total = request.PageNumber.HasValue && request.RowCount.HasValue ? await CountAsync(request, predicate, cancellationToken) : (int?)null;
 
-        return response;
+        return await _scheduledjobRepository.GetAllAsync(request, condition: predicate, projection: ScheduledJobListDto.Projection, preCalculatedTotalCount: total, cancellationToken: cancellationToken);
+    }
+
+    /// <summary>
+    /// Counts the way the repository does: the filters of the request name fields of the list item, not of the entity.
+    /// </summary>
+    private Task<int> CountAsync(GetScheduledJobListQuery request, Expression<Func<ScheduledJob, bool>> predicate, CancellationToken cancellationToken)
+    {
+        var key = (nameof(GetScheduledJobListQuery),
+                   projectContext?.BypassFilter == false ? projectContext.ProjectId : (int?)null,
+                   request.SearchTerm,
+                   request.OwnerWorkflowId,
+                   request.OwnedByWorkflow,
+                   request.LastStatus,
+                   JsonSerializer.Serialize(request.Filtering));
+
+        return cache.CountAsync(key, () => _fulowDbContextAccessor.GetDbContext()
+                                                                  .Set<ScheduledJob>()
+                                                                  .Where(predicate ?? (_ => true))
+                                                                  .Select(ScheduledJobListDto.Projection)
+                                                                  .WithFiltering(request.Filtering)
+                                                                  .CountAsync(cancellationToken));
     }
 
     private static Expression<Func<ScheduledJob, bool>> And(Expression<Func<ScheduledJob, bool>> left, Expression<Func<ScheduledJob, bool>> right)

@@ -312,12 +312,12 @@ A one-time job is stamped as finished in the same transaction that stores its oc
 then on the occurrence is what still has to be sent, not the job: a restart does not schedule the job again, and any
 instance sends the stored occurrence once the dead dispatcher has stopped renewing it.
 
-What has been sent is recorded in groups of 20. An API killed between sending a group and recording it can send that
-group a second time, under the same occurrence id. Delivery is at-least-once, so keep job bodies
+What has been sent is recorded all the time while the rest of the batch goes out, one database write after the other. The
+few jobs that were sent during the last write before an API was killed can be sent a second time, under the same occurrence id. Delivery is at-least-once, so keep job bodies
 [idempotent](#idempotency).
 
 A recurring job moves its schedule on before it is sent. An API killed exactly between the two loses that one run (at
-most four jobs can be at that point at a time); its occurrence ends `Unknown` and the job fires again at its next time.
+most 16 jobs can be at that point at a time); its occurrence ends `Unknown` and the job fires again at its next time.
 
 ---
 

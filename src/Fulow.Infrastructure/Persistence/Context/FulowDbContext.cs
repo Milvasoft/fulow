@@ -221,6 +221,8 @@ public class FulowDbContext(DbContextOptions options) : MilvaBulkDbContext(optio
         modelBuilder.Entity<DurableEventRecord>().HasOne<Project>().WithMany().HasForeignKey(e => e.ProjectId).OnDelete(DeleteBehavior.Cascade);
         modelBuilder.Entity<JobOccurrence>().HasIndex(o => o.ConcurrencyScope).HasDatabaseName("IX_JobOccurrences_ActiveConcurrencyScope").HasFilter("\"ConcurrencyScope\" IS NOT NULL AND \"Status\" IN (0, 1)").IsCreatedConcurrently();
         modelBuilder.Entity<JobOccurrence>().HasIndex(o => o.ConcurrencyGroup).HasDatabaseName("IX_JobOccurrences_ActiveConcurrencyGroup").HasFilter("\"ConcurrencyGroup\" IS NOT NULL AND \"Status\" IN (0, 1)").IsCreatedConcurrently();
+        // Finds the names an execution search matches. Few names, many rows: PostgreSQL stores each name once per page.
+        modelBuilder.Entity<JobOccurrence>().HasIndex(o => o.JobName).IsCreatedConcurrently();
         // The index below is filtered, so it does not cover the foreign key: keep the plain one EF would otherwise drop.
         modelBuilder.Entity<WorkflowRun>().HasIndex(r => r.WorkflowId).HasDatabaseName("IX_WorkflowRuns_WorkflowId");
         modelBuilder.Entity<WorkflowRun>().HasIndex(r => new { r.WorkflowId, r.ConcurrencyKey }).HasDatabaseName("IX_WorkflowRuns_RunningConcurrencyKey").HasFilter("\"ConcurrencyKey\" IS NOT NULL AND \"Status\" = 1").IsCreatedConcurrently();

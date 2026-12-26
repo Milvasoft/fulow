@@ -25,7 +25,15 @@ public class GetJobOccurrenceListQueryHandler(IFulowDbContextAccessor fulowDbCon
 
         var context = _fulowDbContextAccessor.GetDbContext();
 
-        var response = await context.Set<JobOccurrence>().Where(JobOccurrenceListSearch.BuildPredicate(request.SearchTerm)).ToListResponseAsync(request, JobOccurrenceListDto.Projection, manualCount, cancellationToken: cancellationToken);
+        var predicate = await JobOccurrenceListSearch.BuildPredicateAsync(context, request.SearchTerm, cancellationToken);
+
+        var response = await context.Set<JobOccurrence>()
+                                    .Where(predicate)
+                                    .ToListResponseAsync(request,
+                                                         JobOccurrenceListDto.Projection,
+                                                         manualCount,
+                                                         filtered => JobOccurrenceListSearch.CountAsync(filtered, request.SearchTerm, cancellationToken),
+                                                         cancellationToken);
 
         return response;
     }

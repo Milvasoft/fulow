@@ -187,12 +187,14 @@ public static partial class FulowExtensions
     /// <param name="listRequest"></param>
     /// <param name="projection"></param>
     /// <param name="manualTotalCount"></param>
+    /// <param name="count">Counts the filtered rows in place of a plain count.</param>
     /// <param name="cancellationToken"></param>
     /// <returns></returns>
     public static async Task<ListResponse<TDto>> ToListResponseAsync<TEntity, TDto>(this IQueryable<TEntity> query,
                                                                                     ListRequest listRequest,
                                                                                     Expression<Func<TEntity, TDto>> projection,
                                                                                     int? manualTotalCount = null,
+                                                                                    Func<IQueryable<TEntity>, Task<int>> count = null,
                                                                                     CancellationToken cancellationToken = default) where TEntity : class
     {
         if (query == null)
@@ -211,7 +213,7 @@ public static partial class FulowExtensions
                 query = query.OrderBy(e => EF.Property<object>(e, "Id"));
 
             if (!totalDataCount.HasValue)
-                totalDataCount = await query.CountAsync(cancellationToken);
+                totalDataCount = count is null ? await query.CountAsync(cancellationToken) : await count(query);
 
             totalPageCount = listRequest.CalculatePageCountAndCompareWithRequested(totalDataCount);
 

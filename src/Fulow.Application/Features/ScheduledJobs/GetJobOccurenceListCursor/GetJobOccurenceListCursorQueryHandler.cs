@@ -30,14 +30,16 @@ public class GetJobOccurenceListCursorQueryHandler(IFulowDbContextAccessor fulow
 
         var context = _fulowDbContextAccessor.GetDbContext();
 
-        var response = await context.Set<JobOccurrence>().Where(JobOccurrenceListSearch.BuildPredicate(request.SearchTerm)).ToCursorListResponseAsync(request, JobOccurrenceListDto.Projection, cancellationToken: cancellationToken);
+        var predicate = await JobOccurrenceListSearch.BuildPredicateAsync(context, request.SearchTerm, cancellationToken);
+
+        var response = await context.Set<JobOccurrence>().Where(predicate).ToCursorListResponseAsync(request, JobOccurrenceListDto.Projection, cancellationToken: cancellationToken);
 
         response.TotalDataCount = manualCount ?? response.TotalDataCount;
 
         // The instance-wide counters cannot answer for a project other than Default, and a cursor page does not count.
         // Count that project's rows, capped: the table can be very large.
         if (manualCount is null && response.TotalDataCount is not > 0 && projectContext?.BypassFilter == false)
-            response.TotalDataCount = await context.Set<JobOccurrence>().Where(JobOccurrenceListSearch.BuildPredicate(request.SearchTerm))
+            response.TotalDataCount = await context.Set<JobOccurrence>().Where(predicate)
                                                                        .Take(ProjectCountCap)
                                                                        .CountAsync(cancellationToken);
 

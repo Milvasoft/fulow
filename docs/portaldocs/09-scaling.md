@@ -250,6 +250,10 @@ What this says for short jobs:
 * **Long jobs are different.** A job that takes seconds keeps its slot that long, and there the number of workers and
   `MaxParallelJobs` decide. Use the formula at the top of this page.
 
+These runs were made before the dispatcher sent up to 16 jobs at a time over channels that stay open. On another machine,
+one dispatcher that handed 5000 due jobs to RabbitMQ went from 302 to about 790 jobs per second with that change. The table
+has not been measured again since.
+
 Method: one Windows 11 PC with 16 logical processors and Docker Desktop (15.6 GB of memory), shared with other
 containers; a new, empty stack for every run; workers with 64 parallel jobs; each job a GET of an nginx container that
 answers at once. Every job completed exactly once in all ten runs. To measure your own machine:

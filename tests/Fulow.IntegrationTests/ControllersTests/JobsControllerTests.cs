@@ -169,6 +169,7 @@ public class JobsControllerTests(CustomWebApplicationFactory factory, ITestOutpu
             // Assert
             result.IsSuccess.Should().BeTrue($"{filterBy} is a filter of the job list");
             result.Data.Should().ContainSingle().Which.DisplayName.Should().Be("Wanted");
+            result.TotalDataCount.Should().Be(1);
         }
     }
 

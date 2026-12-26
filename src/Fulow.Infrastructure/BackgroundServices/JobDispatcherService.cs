@@ -22,6 +22,7 @@ using Milvasoft.Core.Helpers;
 using Milvasoft.Fulow.Sdk.Utils;
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Threading.Channels;
 
 namespace Fulow.Infrastructure.BackgroundServices;
 
@@ -66,15 +67,23 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     // Max dispatch attempts after the first publish failed (~6 minutes of retries in total).
     private const int _maxDispatchRetryAttempts = 5;
 
-    // Sent occurrences are recorded in groups of this size. An API killed between sending a group and recording it leaves
+    // Dispatch retries are recorded in groups of this size. An API killed between sending a group and recording it leaves
     // at most this many occurrences that are sent again, under the same occurrence id.
     private const int _sendGroupSize = 20;
 
     // The rest between two polls when a poll took as long as the polling interval or longer.
     private static readonly TimeSpan _minPollRest = TimeSpan.FromMilliseconds(100);
 
-    // A job of the last cycle has a next run that is due already.
-    private bool _hasSlippedRuns;
+    // How many jobs are sent at the same time.
+    private const int _parallelSends = 16;
+
+    // More work is due already: a job of the last cycle has a next run in the past, or the cycle took a full batch.
+    private bool _moreIsDue;
+
+    // Runs that were passed over because the dispatcher got to their jobs too late, since the last warning about it.
+    private long _droppedRuns;
+    private DateTime _nextDroppedRunsWarningUtc = DateTime.MinValue;
+    private static readonly TimeSpan _droppedRunsWarningInterval = TimeSpan.FromMinutes(1);
     private const string _dispatchRetryLockName = "dispatch_retry";
 
     // Unique per service instance: two pods can share a host name, and a lock must only ever be released by its real owner.
@@ -146,7 +155,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         while (!stoppingToken.IsCancellationRequested)
         {
             var pollStarted = Stopwatch.GetTimestamp();
-            _hasSlippedRuns = false;
+            _moreIsDue = false;
 
             try
             {
@@ -219,10 +228,12 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 }
             }
 
+            WarnAboutDroppedRuns();
+
             // Polls start one interval apart: the time a poll takes is part of the interval, not added to it.
             var rest = TimeSpan.FromSeconds(_options.PollingIntervalSeconds) - Stopwatch.GetElapsedTime(pollStarted);
 
-            if (rest < _minPollRest || _hasSlippedRuns)
+            if (rest < _minPollRest || _moreIsDue)
                 rest = _minPollRest;
 
             if (!await WaitAsync(rest, stoppingToken))
@@ -256,6 +267,21 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         _logger.Warning("The schedule store has lost its data (its loaded marker is gone). Rebuilding the schedule from the database.");
 
         await PerformStartupRecoveryAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Says, at most once a minute, that runs of recurring jobs were passed over. Each of them is in the log of the run
+    /// that was started in its place; this is the line that tells an operator that the installation cannot keep up.
+    /// </summary>
+    private void WarnAboutDroppedRuns()
+    {
+        if (_droppedRuns == 0 || DateTime.UtcNow < _nextDroppedRunsWarningUtc)
+            return;
+
+        _logger.Warning("{Count} runs of recurring jobs were not started because their jobs were reached too late: the dispatcher cannot keep up, or the workers had no free capacity.", _droppedRuns);
+
+        _droppedRuns = 0;
+        _nextDroppedRunsWarningUtc = DateTime.UtcNow + _droppedRunsWarningInterval;
     }
 
     /// <returns>False when the dispatcher is stopping.</returns>
@@ -301,6 +327,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             return;
 
         _logger.Debug("Found {Count} due jobs", dueJobIds.Count);
+
+        var fullBatch = dueJobIds.Count >= _options.BatchSize;
 
         // 2. Fetch job details from cache/DB
         await using var scope = _serviceProvider.CreateAsyncScope();
@@ -353,6 +381,9 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             }
 
             _logger.Debug("Created {Count} job occurrences, dispatching them", occurrences.Count);
+
+            // Only after progress: a batch of jobs that are all held back is looked at again at the next regular poll.
+            _moreIsDue |= fullBatch;
 
             // From here on a shutdown only stops publishing. What has been persisted and published must also be recorded:
             // a stop between the writes would send occurrences again that were already sent.
@@ -535,6 +566,34 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
     }
 
     /// <summary>
+    /// Records sends until the last one is in. What the database did not take is tried again with the sends that follow,
+    /// and once more at the end.
+    /// </summary>
+    private async Task RecordSentAsync(FulowDbContext dbContext, DispatchLease lease, ChannelReader<Guid> sent)
+    {
+        var unrecorded = new List<Guid>();
+
+        while (await sent.WaitToReadAsync(CancellationToken.None))
+        {
+            while (sent.TryRead(out var occurrenceId))
+                unrecorded.Add(occurrenceId);
+
+            await RecordAsync();
+        }
+
+        await RecordAsync();
+
+        async Task RecordAsync()
+        {
+            if (unrecorded.Count == 0 || !await TryRecordSentAsync(dbContext, unrecorded, CancellationToken.None))
+                return;
+
+            lease.Settle(unrecorded);
+            unrecorded.Clear();
+        }
+    }
+
+    /// <summary>
     /// Records that occurrences have been sent, so that no other instance sends them again.
     /// </summary>
     /// <returns>False when the database did not take it. The caller tries again with the next group.</returns>
@@ -704,7 +763,8 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             var decision = RunPlanner.Plan(job, now, outage, calendarsByJob.GetValueOrDefault(job.Id) ?? [], TimeSpan.FromSeconds(_options.PollingIntervalSeconds));
 
             decisions[job.Id] = decision;
-            _hasSlippedRuns |= decision.Kind == RunDecisionKind.Run && decision.NextRunAtUtc <= now;
+            _droppedRuns += decision.Kind == RunDecisionKind.Run ? decision.DroppedCount : 0;
+            _moreIsDue |= decision.Kind == RunDecisionKind.Run && decision.NextRunAtUtc <= now;
 
             // RunAll may drop the oldest missed runs, so the run actually sent can be later than the score.
             job.ExecuteAt = decision.RunSlotUtc;
@@ -845,6 +905,12 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             data["FirstMissedAt"] = decision.FirstMissedUtc?.ToString("O");
             data["LastMissedAt"] = decision.LastMissedUtc?.ToString("O");
         }
+        else if (decision.DroppedCount > 0)
+        {
+            data["DroppedCount"] = decision.DroppedCount;
+            data["FirstDroppedAt"] = decision.FirstMissedUtc?.ToString("O");
+            data["LastDroppedAt"] = decision.LastMissedUtc?.ToString("O");
+        }
 
         if (decision.ExcludedBy is not null)
         {
@@ -858,7 +924,7 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
             ProjectId = job.ProjectId,
             OccurrenceId = occurrenceId,
             Timestamp = DateTime.UtcNow,
-            Level = decision.Kind == RunDecisionKind.CatchUp ? "Warning" : "Information",
+            Level = decision.Kind == RunDecisionKind.CatchUp || decision.DroppedCount > 0 ? "Warning" : "Information",
             Message = decision.Message,
             Category = "Scheduler",
             Data = data
@@ -1054,39 +1120,33 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
         // A job may have been dropped while persisting (FK verification path).
         var dispatchable = jobsToDispatch.Where(j => occurrenceByJobId.ContainsKey(j.Id)).ToList();
 
-        // Sent, but the database does not say so yet.
-        var unrecorded = new List<Guid>();
+        // Sends are recorded while the next ones go out: whatever was sent during one write goes into the next. Only what
+        // is sent in that short time is sent again when this process dies.
+        var sent = Channel.CreateUnbounded<Guid>(new UnboundedChannelOptions { SingleReader = true });
+        var recording = RecordSentAsync(dbContext, lease, sent.Reader);
 
         // One priority level at a time, highest first, so a lower priority message never reaches the broker ahead
         // of a higher priority one from the same cycle. Within a level publishes still run in parallel.
-        foreach (var priorityGroup in dispatchable.GroupBy(j => Math.Clamp(j.Priority, ScheduledJob.MinPriority, ScheduledJob.MaxPriority)).OrderByDescending(g => g.Key))
+        try
         {
-            foreach (var group in priorityGroup.Chunk(_sendGroupSize))
+            foreach (var priorityGroup in dispatchable.GroupBy(j => Math.Clamp(j.Priority, ScheduledJob.MinPriority, ScheduledJob.MaxPriority)).OrderByDescending(g => g.Key))
             {
-                var sent = new ConcurrentBag<Guid>();
-
-                await Parallel.ForEachAsync(group, new ParallelOptions
+                await Parallel.ForEachAsync(priorityGroup, new ParallelOptions
                 {
-                    MaxDegreeOfParallelism = 4,
+                    MaxDegreeOfParallelism = _parallelSends,
                     CancellationToken = CancellationToken.None
                 }, async (job, _) =>
                 {
                     if (await AdvanceAndPublishAsync(job, occurrenceByJobId[job.Id], decisions.GetValueOrDefault(job.Id), lease, logsToInsert, retry, abandoned, cancellationToken) && IsOneTime(job))
-                        sent.Add(occurrenceByJobId[job.Id].Id);
+                        sent.Writer.TryWrite(occurrenceByJobId[job.Id].Id);
                 });
-
-                unrecorded.AddRange(sent);
-
-                if (unrecorded.Count > 0 && await TryRecordSentAsync(dbContext, unrecorded, CancellationToken.None))
-                {
-                    lease.Settle(unrecorded);
-                    unrecorded.Clear();
-                }
             }
         }
-
-        if (unrecorded.Count > 0 && await TryRecordSentAsync(dbContext, unrecorded, CancellationToken.None))
-            lease.Settle(unrecorded);
+        finally
+        {
+            sent.Writer.Complete();
+            await recording;
+        }
 
         lease.Settle(retry.Select(o => o.Id));
         lease.Settle(abandoned.Select(o => o.Id));

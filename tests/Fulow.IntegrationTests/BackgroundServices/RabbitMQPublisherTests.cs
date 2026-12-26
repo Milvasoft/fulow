@@ -55,6 +55,38 @@ public class RabbitMQPublisherTests(ServicesWebApplicationFactory factory, ITest
         published.Should().BeFalse("an unroutable mandatory publish (no bound worker queue) must be reported as failed");
     }
 
+    [Fact]
+    public async Task PublishJobAsync_ShouldAnswerForEachMessage_WhenChannelsAreReused()
+    {
+        // Arrange: only one of the two jobs has a queue.
+        await InitializeAsync();
+        await RemoveCatchAllQueueAndEnsureExchangeAsync();
+
+        var routable = await SeedScheduledJobAsync($"Bound_{Guid.CreateVersion7():N}", workerId: $"w-{Guid.CreateVersion7():N}");
+        var unroutable = await SeedScheduledJobAsync($"Unbound_{Guid.CreateVersion7():N}", workerId: $"w-{Guid.CreateVersion7():N}");
+        var publisher = _serviceProvider.GetRequiredService<IRabbitMQPublisher>();
+
+        var rabbitFactory = new ConnectionFactory { HostName = _factory.GetRabbitMqHost(), Port = _factory.GetRabbitMqPort(), UserName = "guest", Password = "guest" };
+
+        await using var connection = await rabbitFactory.CreateConnectionAsync();
+        await using var channel = await connection.CreateChannelAsync();
+
+        var queue = (await channel.QueueDeclareAsync()).QueueName;
+        await channel.QueueBindAsync(queue, WorkerConstant.ExchangeName, routable.RoutingPattern);
+
+        // Act: far more messages than channels, mixed.
+        var answers = await Task.WhenAll(Enumerable.Range(0, 400).Select(async i =>
+        {
+            var job = i % 2 == 0 ? routable : unroutable;
+
+            return (Expected: i % 2 == 0, Actual: await publisher.PublishJobAsync(job, Guid.CreateVersion7()));
+        }));
+
+        // Assert: a returned message must never be taken for the answer of another one.
+        answers.Should().OnlyContain(a => a.Actual == a.Expected);
+        (await channel.MessageCountAsync(queue)).Should().Be(200);
+    }
+
     private async Task RemoveCatchAllQueueAndEnsureExchangeAsync()
     {
         var rabbitFactory = new ConnectionFactory
