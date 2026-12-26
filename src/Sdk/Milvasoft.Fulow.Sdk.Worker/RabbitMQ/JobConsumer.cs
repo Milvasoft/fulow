@@ -103,6 +103,9 @@ public class JobConsumer : BackgroundService
     // Offline resilience (optional - null if disabled)
     private protected readonly OutboxService _outboxService;
 
+    // Finished runs of all instances of this worker (inactive without Redis)
+    private readonly FinishedJobMarks _finishedJobs;
+
     // Heartbeat debounce: prevent flooding RabbitMQ with immediate heartbeats
     private DateTime _lastImmediateHeartbeat = DateTime.MinValue;
     private readonly Lock _heartbeatDebouncelock = new();
@@ -119,6 +122,7 @@ public class JobConsumer : BackgroundService
         // Case-insensitive like ResolveJob: a config miss on a job that does resolve would run it without its settings.
         _jobConfigs = new Dictionary<string, JobConsumerConfig>(jobConsumerOptions.Value ?? new Dictionary<string, JobConsumerConfig>(), StringComparer.OrdinalIgnoreCase);
         _outboxService = outboxService;
+        _finishedJobs = new FinishedJobMarks(serviceProvider.GetService<StackExchange.Redis.IConnectionMultiplexer>(), _options, logger);
         _shutdownTimeout = serviceProvider.GetService<IOptions<HostOptions>>()?.Value.ShutdownTimeout ?? TimeSpan.FromSeconds(30);
 
         _logger.Debug("[JOBCONSUMER INIT] JobConsumerOptions.Value is null: {IsNull}", jobConsumerOptions.Value == null);
@@ -449,6 +453,16 @@ public class JobConsumer : BackgroundService
 
                     return;
                 }
+            }
+
+            // The same for a run that another instance of this worker finished
+            if (delivery is RabbitMQJobDelivery { Redelivered: true } && await _finishedJobs.IsMarkedAsync(correlationId, cancellationToken))
+            {
+                logger?.Information("Job {JobId} (CorrelationId: {CorrelationId}) was delivered again, but has finished already. Skipping it.", job.Id, correlationId);
+
+                await AckAsync(delivery, logger, job.Id);
+
+                return;
             }
 
             // REDELIVERY DETECTION: Log warning if message was redelivered (worker may have crashed)
@@ -932,7 +946,8 @@ public class JobConsumer : BackgroundService
                     catch { /* Ignore log failure */ }
                 }
 
-                await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger);
+                if (await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger))
+                    MarkFinished(delivery);
 
                 return MessageDisposition.Ack;
             }
@@ -1010,6 +1025,8 @@ public class JobConsumer : BackgroundService
                 else
                 {
                     // Max retries exceeded → DLQ
+                    var reported = false;
+
                     logger?.Debug("Job {JobId} failed after {MaxRetries} retries. Moving to DLQ.", job.Id, maxRetries);
 
                     if (_outboxService != null)
@@ -1042,7 +1059,7 @@ public class JobConsumer : BackgroundService
                             Exception = $"Max retries ({maxRetries}) exceeded. Original exception: {result.Exception}"
                         };
 
-                        await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger);
+                        reported = await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger);
                     }
 
                     // Publish to DLQ
@@ -1057,6 +1074,10 @@ public class JobConsumer : BackgroundService
                         Status = result.Status
                     }, correlationId, maxRetries, maxRetries, cancellationToken);
 
+                    // Not before the DLQ message is out: a skipped redelivery would lose it
+                    if (reported)
+                        MarkFinished(delivery);
+
                     // ACK original message NOW (DLQ message published)
                     await AckAsync(delivery, logger, job.Id);
 
@@ -1067,6 +1088,8 @@ public class JobConsumer : BackgroundService
             else if (result.Status == JobOccurrenceStatus.Failed && result.IsPermanentFailure)
             {
                 logger?.Debug("Job {JobId} failed with permanent error. Skipping retry, moving to DLQ. Exception: {Exception}", job.Id, result.Exception);
+
+                var reported = false;
 
                 if (_outboxService != null)
                 {
@@ -1090,7 +1113,7 @@ public class JobConsumer : BackgroundService
                     catch { /* Ignore log failure */ }
 
                     // The workflow engine recognises a permanent failure by the prefix and does not retry the step.
-                    await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result with { Exception = $"[PERMANENT FAILURE] {result.Exception}" }, logger);
+                    reported = await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result with { Exception = $"[PERMANENT FAILURE] {result.Exception}" }, logger);
                 }
 
                 // Publish to DLQ
@@ -1105,6 +1128,9 @@ public class JobConsumer : BackgroundService
                     Status = result.Status
                 }, correlationId, retryCount, 0, cancellationToken); // maxRetries=0 indicates permanent failure
 
+                if (reported)
+                    MarkFinished(delivery);
+
                 // ACK original message NOW (DLQ message published)
                 await AckAsync(delivery, logger, job.Id);
 
@@ -1112,7 +1138,11 @@ public class JobConsumer : BackgroundService
             }
 
             // Publish final status for successful/cancelled/timeout jobs
-            await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger);
+            var published = await PublishFinalStatusAndFinalizeAsync(correlationId, job.Id, result, logger);
+
+            // A suspended run is not finished: its resume comes with the same occurrence and attempt.
+            if (published && result.Status != JobOccurrenceStatus.Suspended)
+                MarkFinished(delivery);
 
             return MessageDisposition.Ack;
         }
@@ -1312,7 +1342,17 @@ public class JobConsumer : BackgroundService
         }
     }
 
-    private async Task PublishFinalStatusAndFinalizeAsync(Guid correlationId, Guid jobId, JobExecutionResult result, IMilvaLogger logger)
+    /// <summary>
+    /// Marks a completely handled run for the other instances. Called before the message is acknowledged.
+    /// </summary>
+    private void MarkFinished(JobDelivery delivery)
+    {
+        if (delivery is RabbitMQJobDelivery)
+            _finishedJobs.Mark(delivery.CorrelationId);
+    }
+
+    /// <returns>True when the status is certain to arrive (confirmed by the broker or in the local store).</returns>
+    private async Task<bool> PublishFinalStatusAndFinalizeAsync(Guid correlationId, Guid jobId, JobExecutionResult result, IMilvaLogger logger)
     {
         if (_outboxService != null)
         {
@@ -1354,11 +1394,16 @@ public class JobConsumer : BackgroundService
                     await _outboxService.GetLocalStore().ForgetJobAsync(correlationId, CancellationToken.None);
                 else
                     await _outboxService.GetLocalStore().FinalizeJobAsync(correlationId, result.Status, CancellationToken.None);
+
+                // Without a local store or publisher confirms the status may be lost, and only a second run reports one.
+                return _options.RabbitMQ.PublisherConfirms && _outboxService.GetLocalStore() is not NullLocalStateStore;
             }
             catch (Exception ex)
             {
                 logger?.Warning(ex, "Failed to publish final status or finalize job");
             }
         }
+
+        return false;
     }
 }

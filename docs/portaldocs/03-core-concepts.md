@@ -406,7 +406,7 @@ Time window: 10 minutes
 
 ### Idempotency
 
-Each occurrence has a unique `CorrelationId`. Workers track completed jobs to avoid duplicate execution if a message is redelivered.
+Each occurrence has a unique `CorrelationId`. Workers track completed jobs to avoid duplicate execution if a message is redelivered. A job that was still running when its worker or the broker died runs again, so keep job bodies [idempotent](08-reliability.md#idempotency).
 
 ## What's Next?
 

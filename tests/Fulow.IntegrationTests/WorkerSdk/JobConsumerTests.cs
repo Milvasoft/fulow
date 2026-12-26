@@ -9,6 +9,7 @@ using Milvasoft.Fulow.Sdk.Utils;
 using Milvasoft.Fulow.Sdk.Worker.Abstractions;
 using Milvasoft.Fulow.Sdk.Worker.Core;
 using Milvasoft.Fulow.Sdk.Worker.Options;
+using Milvasoft.Fulow.Sdk.Worker.Persistence;
 using Milvasoft.Fulow.Sdk.Worker.RabbitMQ;
 using RabbitMQ.Client;
 using System.Text;
@@ -201,8 +202,6 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
     public async Task RabbitMQ_ShouldPublishAndConsumeMessage()
     {
         // Arrange
-        await PurgeTestQueuesAsync();
-
         var rabbitFactory = new ConnectionFactory
         {
             HostName = GetRabbitMqHost(),
@@ -211,9 +210,10 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
             Password = "guest"
         };
 
+        // A queue of its own: the consumer's queue has dead-letter arguments
         var exchangeName = WorkerConstant.ExchangeName;
-        var routingKey = "test-consumer.testjob";
-        var queueName = $"{WorkerConstant.Queues.Jobs}.test-consumer.wildcard";
+        var routingKey = "test-plain.testjob";
+        var queueName = $"{WorkerConstant.Queues.Jobs}.test-plain.wildcard";
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 
@@ -223,7 +223,7 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         // Declare exchange and queue
         await channel.ExchangeDeclareAsync(exchange: exchangeName, type: "topic", durable: true, cancellationToken: cts.Token);
         await channel.QueueDeclareAsync(queue: queueName, durable: true, exclusive: false, autoDelete: false, cancellationToken: cts.Token);
-        await channel.QueueBindAsync(queue: queueName, exchange: exchangeName, routingKey: _testRoutingPattern, cancellationToken: cts.Token);
+        await channel.QueueBindAsync(queue: queueName, exchange: exchangeName, routingKey: "test-plain.*", cancellationToken: cts.Token);
 
         // Publish a test job message
         var correlationId = Guid.CreateVersion7();
@@ -604,6 +604,7 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         var dlqResult = await channel.BasicGetAsync(WorkerConstant.Queues.FailedOccurrences, autoAck: true, cts.Token);
         dlqResult.Should().NotBeNull("invalid message should be routed to DLQ");
     }
+
 
     [Fact]
     public async Task JobConsumer_ShouldHandleConcurrentJobs()
@@ -1047,6 +1048,114 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         dlqResult.Should().NotBeNull("permanent failure should be routed directly to DLQ");
     }
 
+    /// <summary>
+    /// A killed broker delivers messages again whose acknowledgement it had not written yet, to any instance of the worker.
+    /// </summary>
+    [Theory]
+    [InlineData("finished", 1)]
+    [InlineData("failed for good", 1)]
+    [InlineData("not marked", 2)]
+    [InlineData("later attempt", 2)]
+    [InlineData("without Redis", 2)]
+    [InlineData("without publisher confirms", 2)]
+    public async Task JobConsumer_ShouldSkipRedeliveredJob_OnlyWhenAnotherInstanceFinishedIt(string scenario, int expectedRuns)
+    {
+        // Arrange
+        await PurgeTestQueuesAsync();
+
+        var runs = 0;
+        var occurrenceId = Guid.CreateVersion7();
+        var job = CreateScheduledJob(nameof(CallbackAsyncJob));
+
+        using var redis = await StackExchange.Redis.ConnectionMultiplexer.ConnectAsync(GetRedisConnectionString());
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        // Act - one instance runs the job
+        await RunInstanceAsync(() => PublishJobToExchangeAsync(job, occurrenceId, "test-consumer.callbackjob", cts.Token), expected: 1);
+
+        if (scenario == "not marked")
+            await redis.GetDatabase().KeyDeleteAsync($"{new RedisSettings().KeyPrefix}finished:{occurrenceId:N}:0");
+
+        if (scenario == "later attempt")
+            job.Attempt = 1;
+
+        // ... and another one, with a local store of its own, gets it a second time
+        await PublishJobToExchangeAsync(job, occurrenceId, "test-consumer.callbackjob", cts.Token);
+        await ReturnMessageToQueueAsync(cts.Token);
+        await RunInstanceAsync(() => Task.CompletedTask, expected: expectedRuns);
+
+        // Assert
+        runs.Should().Be(expectedRuns);
+
+        var rabbitFactory = new ConnectionFactory { HostName = GetRabbitMqHost(), Port = GetRabbitMqPort(), UserName = "guest", Password = "guest" };
+
+        await using var connection = await rabbitFactory.CreateConnectionAsync(cts.Token);
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: cts.Token);
+
+        (await channel.BasicGetAsync($"{WorkerConstant.Queues.Jobs}.test-consumer.wildcard", autoAck: true, cts.Token)).Should().BeNull("a skipped job is acknowledged");
+
+        async Task RunInstanceAsync(Func<Task> publish, int expected)
+        {
+            var directory = Directory.CreateTempSubdirectory("fulow-consumer-").FullName;
+
+            try
+            {
+                var services = BuildJobConsumerServiceProvider(s =>
+                {
+                    s.AddTransient<IJobBase>(__ => new CallbackAsyncJob(() =>
+                    {
+                        Interlocked.Increment(ref runs);
+
+                        if (scenario == "failed for good")
+                            throw new Milvasoft.Fulow.Sdk.Worker.Exceptions.PermanentJobException("Invalid data");
+                    }));
+
+                    if (scenario != "without Redis")
+                        s.AddSingleton<StackExchange.Redis.IConnectionMultiplexer>(redis);
+                });
+
+                await using var provider = services.BuildServiceProvider();
+
+                var options = CreateWorkerOptions();
+                options.RabbitMQ.PublisherConfirms = scenario != "without publisher confirms";
+
+                var logger = provider.GetRequiredService<IMilvaLogger>();
+                var store = new LocalStateStore(directory, GetLoggerFactory());
+                var statuses = new StatusUpdatePublisher(options, GetLoggerFactory());
+                var logs = new LogPublisher(options, GetLoggerFactory());
+                var consumer = new JobConsumer(provider,
+                                               Microsoft.Extensions.Options.Options.Create(options),
+                                               Microsoft.Extensions.Options.Options.Create(new JobConsumerOptions()),
+                                               logger,
+                                               new OutboxService(store, statuses, logs, new HealthyConnectionMonitor(), logger));
+
+                await consumer.StartAsync(cts.Token);
+                await Task.Delay(1000, cts.Token);
+                await publish();
+
+                for (var i = 0; i < 100 && Volatile.Read(ref runs) < expected; i++)
+                    await Task.Delay(100, cts.Token);
+
+                // Time for the acknowledgement, and for a run too many
+                await Task.Delay(1500, cts.Token);
+                await consumer.StopAsync(CancellationToken.None);
+                await statuses.DisposeAsync();
+                await logs.DisposeAsync();
+            }
+            finally
+            {
+                try
+                {
+                    Directory.Delete(directory, recursive: true);
+                }
+                catch (IOException)
+                {
+                    // The local store may still hold its file
+                }
+            }
+        }
+    }
+
     [Fact]
     public async Task JobConsumer_StopAsync_ShouldNotThrow_WhenNotStarted()
     {
@@ -1107,12 +1216,24 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         await using var connection = await rabbitFactory.CreateConnectionAsync(cancellationToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
+        // The job queue is emptied, not deleted: after a delete and a new declaration, a broker under load may route nothing
+        // to the queue (312 NO_ROUTE) although it was bound again.
+        try
+        {
+            await channel.QueuePurgeAsync($"{WorkerConstant.Queues.Jobs}.test-consumer.wildcard", cancellationToken);
+        }
+        catch (RabbitMQ.Client.Exceptions.OperationInterruptedException)
+        {
+            // Queue does not exist yet; the error closed the channel
+        }
+
+        await using var deleteChannel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+
         // Delete queues entirely so they can be recreated with correct arguments.
         // RabbitMQ does not allow re-declaring a queue with different arguments (e.g. DLX settings),
         // so purging alone is not sufficient.
         var queuesToDelete = new[]
         {
-            $"{WorkerConstant.Queues.Jobs}.test-consumer.wildcard",
             WorkerConstant.Queues.FailedOccurrences,
             "test-dlq-source-queue"
         };
@@ -1121,13 +1242,38 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         {
             try
             {
-                await channel.QueueDeleteAsync(queue, ifUnused: false, ifEmpty: false, cancellationToken: cancellationToken);
+                await deleteChannel.QueueDeleteAsync(queue, ifUnused: false, ifEmpty: false, cancellationToken: cancellationToken);
             }
             catch
             {
                 // Queue might not exist yet
             }
         }
+    }
+
+    /// <summary>
+    /// Takes the waiting job message and gives it back, after which the broker delivers it as redelivered.
+    /// </summary>
+    private async Task ReturnMessageToQueueAsync(CancellationToken cancellationToken)
+    {
+        var rabbitFactory = new ConnectionFactory { HostName = GetRabbitMqHost(), Port = GetRabbitMqPort(), UserName = "guest", Password = "guest" };
+
+        await using var connection = await rabbitFactory.CreateConnectionAsync(cancellationToken);
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+
+        BasicGetResult message = null;
+
+        for (var i = 0; i < 50 && message == null; i++)
+        {
+            message = await channel.BasicGetAsync($"{WorkerConstant.Queues.Jobs}.test-consumer.wildcard", autoAck: false, cancellationToken);
+
+            if (message == null)
+                await Task.Delay(100, cancellationToken);
+        }
+
+        message.Should().NotBeNull();
+
+        await channel.BasicNackAsync(message!.DeliveryTag, multiple: false, requeue: true, cancellationToken);
     }
 
     private async Task PublishJobToExchangeAsync(ScheduledJob job, Guid correlationId, string routingKey, CancellationToken cancellationToken)
@@ -1141,7 +1287,9 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         };
 
         await using var connection = await rabbitFactory.CreateConnectionAsync(cancellationToken);
-        await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+
+        // Confirmed and mandatory, as the scheduler publishes: a message that reaches no queue fails here, not as a job that never ran.
+        await using var channel = await connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true), cancellationToken);
 
         await channel.ExchangeDeclareAsync(
             exchange: WorkerConstant.ExchangeName,
@@ -1163,7 +1311,7 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         await channel.BasicPublishAsync(
             exchange: WorkerConstant.ExchangeName,
             routingKey: routingKey,
-            mandatory: false,
+            mandatory: true,
             basicProperties: properties,
             body: body,
             cancellationToken: cancellationToken);
@@ -1214,6 +1362,21 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
     private sealed class AsyncJobWithResultImpl : IAsyncJobWithResult<string>
     {
         public Task<string> ExecuteAsync(IJobContext context) => Task.FromResult("Custom result from job");
+    }
+
+    private sealed class HealthyConnectionMonitor : IConnectionMonitor
+    {
+        public bool IsRabbitMQHealthy => true;
+
+        public bool IsRedisHealthy => true;
+
+        public Task<bool> RefreshStatusAsync() => Task.FromResult(true);
+
+        public void OnConnectionRestored() { }
+
+        public void Dispose() { }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
     }
 
     private static readonly AsyncLocal<CancellationToken> CurrentJobToken = new();

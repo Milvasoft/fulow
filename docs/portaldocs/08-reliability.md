@@ -330,6 +330,7 @@ Due to at-least-once delivery, a job might execute multiple times if:
 - Worker crashes after completing but before ACK
 - Network partition during ACK
 - Message redelivered after timeout
+- RabbitMQ is killed before it has written the ACKs it received, and delivers those messages again
 
 ### The Solution: CorrelationId
 
@@ -350,6 +351,17 @@ await ExecuteJobAsync(job);
 // Mark as finalized
 await _localStore.FinalizeJobAsync(correlationId, status);
 ```
+
+The local store belongs to one worker instance. A redelivered message can reach another instance, so workers on RabbitMQ
+written with the .NET SDK also mark a finished job in Redis for 10 minutes, before they acknowledge it. A message that
+comes with RabbitMQ's redelivered flag is looked up there first; when the job is marked, it is acknowledged and not run.
+
+What can still run twice:
+
+- a job whose body was running when the worker or the broker died: nobody has finished it, so it starts again
+- a finished job when the worker has no Redis connection, `OfflineResilience:Enabled` or `PublisherConfirms` is `false`,
+  or the broker needs more than 10 minutes to come back
+- a finished job of a RabbitMQ worker written with one of the other language SDKs, which do not use these marks
 
 ### Making Your Jobs Idempotent
 
