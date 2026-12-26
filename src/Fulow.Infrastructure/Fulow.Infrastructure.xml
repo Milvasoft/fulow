@@ -1047,6 +1047,11 @@
             Stores runtime state in Redis for high performance.
             </summary>
         </member>
+        <member name="F:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService._registrationRetryDelay">
+            <summary>
+            Pause before a registration that could not be stored is delivered again.
+            </summary>
+        </member>
         <member name="P:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.ServiceName">
             <inheritdoc/>
         </member>
@@ -1056,6 +1061,11 @@
             </summary>
             <param name="stoppingToken"></param>
             <returns></returns>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.RequeueRegistrationAsync(Fulow.Application.Interfaces.Messaging.IMessageDelivery,System.Threading.CancellationToken)">
+            <summary>
+            Puts a registration back in the queue after a pause, or at once when the service stops.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkerAutoDiscoveryService.SyncRoutingPatternsAsync(Milvasoft.Fulow.Sdk.Models.WorkerDiscoveryRequest,System.Threading.CancellationToken)">
             <summary>

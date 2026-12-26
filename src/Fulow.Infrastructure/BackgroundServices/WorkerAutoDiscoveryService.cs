@@ -48,6 +48,11 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
     // Heartbeat batch processing with per-instance deduplication
     private readonly SemaphoreSlim _batchLock = new(1, 1);
 
+    /// <summary>
+    /// Pause before a registration that could not be stored is delivered again.
+    /// </summary>
+    private static readonly TimeSpan _registrationRetryDelay = TimeSpan.FromSeconds(5);
+
     // Per-instance deduplication: only keep latest heartbeat per instance
     // This dramatically reduces Redis load when workers send many heartbeats rapidly
     // The delivery travels with the heartbeat so the superseded message can be acknowledged.
@@ -190,7 +195,12 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
             }
             else
             {
-                _logger.Error("Failed to register worker {WorkerId}", registration.WorkerId);
+                // The store is unavailable for the moment. The worker sends its registration once, so it must not be lost.
+                _logger.Warning("Could not register worker {WorkerId}. Trying again in {Delay}s.", registration.WorkerId, _registrationRetryDelay.TotalSeconds);
+
+                await RequeueRegistrationAsync(delivery, cancellationToken);
+
+                return;
             }
 
             await delivery.AckAsync(cancellationToken);
@@ -200,6 +210,33 @@ public class WorkerAutoDiscoveryService(IWorkerStore redisWorkerService,
             _logger.Error(ex, "Failed to process worker registration");
 
             await delivery.NackAsync(requeue: false, cancellationToken);
+        }
+    }
+
+    /// <summary>
+    /// Puts a registration back in the queue after a pause, or at once when the service stops.
+    /// </summary>
+    private async Task RequeueRegistrationAsync(IMessageDelivery delivery, CancellationToken cancellationToken)
+    {
+        // The queue can be in the database that is unavailable, so putting it back is tried more than once. What stays
+        // unsettled after that is delivered again when the consumer closes.
+        for (var attempt = 1; attempt <= 12; attempt++)
+        {
+            await Task.Delay(_registrationRetryDelay, cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+
+            try
+            {
+                await delivery.NackAsync(requeue: true, CancellationToken.None);
+
+                return;
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Could not put a worker registration back in the queue (attempt {Attempt})", attempt);
+
+                if (cancellationToken.IsCancellationRequested)
+                    return;
+            }
         }
     }
 

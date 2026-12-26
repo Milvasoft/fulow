@@ -98,6 +98,8 @@ public abstract class ChaosStack : IAsyncLifetime
                 .WithUsername("postgres")
                 .WithPassword(_postgresPassword)
                 .WithPortBinding(PostgresPort, 5432)
+                // Three API instances with a pool of 40 each do not fit into the default of 100.
+                .WithCommand("-c", "max_connections=200")
                 .WithCleanUp(true)
                 .Build(), c => Postgres = c)
         };
