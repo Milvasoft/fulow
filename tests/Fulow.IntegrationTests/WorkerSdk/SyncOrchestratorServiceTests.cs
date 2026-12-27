@@ -60,6 +60,51 @@ public class SyncOrchestratorServiceTests(WorkerSdkContainerFixture fixture, ITe
     }
 
     [Fact]
+    public async Task ExecuteAsync_ShouldSendEverythingStored_WithoutWaitingForTheNextInterval()
+    {
+        await using var context = CreateServiceContext(syncIntervalSeconds: 600);
+
+        await StoreCompletedAsync(context.LocalStore, 350);
+
+        await context.Service.StartAsync(CancellationToken.None);
+
+        var pending = 350;
+
+        for (var i = 0; i < 60 && pending > 0; i++)
+        {
+            await Task.Delay(500);
+            pending = (await context.LocalStore.GetStatsAsync()).PendingStatusUpdates;
+        }
+
+        await context.Service.StopAsync(CancellationToken.None);
+
+        pending.Should().Be(0, "the next interval is ten minutes away");
+    }
+
+    [Fact]
+    public async Task StopAsync_ShouldSendEverythingStored()
+    {
+        await using var context = CreateServiceContext(syncIntervalSeconds: 600);
+
+        await context.Service.StartAsync(CancellationToken.None);
+        await Task.Delay(2000); // The first cycle finds nothing.
+
+        await StoreCompletedAsync(context.LocalStore, 250);
+
+        await context.Service.StopAsync(CancellationToken.None);
+
+        (await context.LocalStore.GetStatsAsync()).PendingStatusUpdates.Should().Be(0);
+    }
+
+    private static async Task StoreCompletedAsync(LocalStateStore store, int count)
+    {
+        await store.InitializeAsync();
+
+        for (var i = 0; i < count; i++)
+            await store.StoreStatusUpdateAsync(Guid.CreateVersion7(), Guid.CreateVersion7(), "test-worker", "test-instance", JobOccurrenceStatus.Completed);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_ShouldSkipSync_WhenConnectionIsUnhealthy()
     {
         // Arrange - Use invalid RabbitMQ host so connection is always unhealthy
@@ -131,7 +176,7 @@ public class SyncOrchestratorServiceTests(WorkerSdkContainerFixture fixture, ITe
         }
     }
 
-    private ServiceContext CreateServiceContext()
+    private ServiceContext CreateServiceContext(int syncIntervalSeconds = 1)
     {
         var dbPath = Path.Combine(Path.GetTempPath(), $"fulow_test_{Guid.CreateVersion7():N}");
         var loggerFactory = GetLoggerFactory();
@@ -164,7 +209,7 @@ public class SyncOrchestratorServiceTests(WorkerSdkContainerFixture fixture, ITe
         {
             OfflineResilience = new OfflineResilienceSettings
             {
-                SyncIntervalSeconds = 1,
+                SyncIntervalSeconds = syncIntervalSeconds,
                 CleanupIntervalHours = 24,
                 RecordRetentionDays = 1
             }

@@ -14,6 +14,9 @@ public class SyncOrchestratorService(OutboxService outboxService,
                                      IMilvaLogger logger,
                                      Options.WorkerOptions options) : BackgroundService
 {
+    private const int _statusBatchSize = 100;
+    private const int _logBatchSize = 1000;
+
     private readonly OutboxService _outboxService = outboxService;
     private readonly LocalStateStore _localStore = localStore;
     private readonly ConnectionMonitor _connectionMonitor = connectionMonitor;
@@ -43,17 +46,7 @@ public class SyncOrchestratorService(OutboxService outboxService,
 
                 if (isHealthy)
                 {
-                    // Sync status updates
-                    var statusResult = await _outboxService.SyncStatusUpdatesAsync(maxBatchSize: 100, maxRetries: _maxSyncRetries, cancellationToken: stoppingToken);
-
-                    if (!statusResult.Skipped && (statusResult.SyncedCount > 0 || statusResult.FailedCount > 0))
-                        _logger?.Information("Status sync: {Message} (Synced: {Synced}, Failed: {Failed})", statusResult.Message, statusResult.SyncedCount, statusResult.FailedCount);
-
-                    // Sync logs
-                    var logsResult = await _outboxService.SyncLogsAsync(maxBatchSize: 1000, maxRetries: _maxSyncRetries, cancellationToken: stoppingToken);
-
-                    if (!logsResult.Skipped && (logsResult.SyncedCount > 0 || logsResult.FailedCount > 0))
-                        _logger?.Information("Logs sync: {Message} (Synced: {Synced}, Failed: {Failed})", logsResult.Message, logsResult.SyncedCount, logsResult.FailedCount);
+                    await SyncPendingAsync(stoppingToken);
                 }
                 else
                     _logger?.Information("Connection unhealthy, skipping sync cycle");
@@ -108,19 +101,47 @@ public class SyncOrchestratorService(OutboxService outboxService,
 
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
+        // The periodic sync ends first, so the final one does not send the same records at the same time.
+        await base.StopAsync(cancellationToken);
+
         _logger?.Information("Sync Orchestrator: Performing final sync before shutdown...");
 
         try
         {
-            // Attempt final sync. Uses the configured limit: a lower one here would drop records that merely failed once before.
-            await _outboxService.SyncStatusUpdatesAsync(maxBatchSize: 100, maxRetries: _maxSyncRetries, cancellationToken: cancellationToken);
-            await _outboxService.SyncLogsAsync(maxBatchSize: 1000, maxRetries: _maxSyncRetries, cancellationToken: cancellationToken);
+            // Uses the configured limit: a lower one here would drop records that merely failed once before.
+            await SyncPendingAsync(cancellationToken);
         }
         catch (Exception ex)
         {
             _logger?.Warning(ex, "Error during final sync on shutdown");
         }
+    }
 
-        await base.StopAsync(cancellationToken);
+    /// <summary>
+    /// Sends everything that was stored while the broker was away.
+    /// </summary>
+    private async Task SyncPendingAsync(CancellationToken cancellationToken)
+    {
+        await DrainAsync("Status", _statusBatchSize, size => _outboxService.SyncStatusUpdatesAsync(size, _maxSyncRetries, cancellationToken), cancellationToken);
+        await DrainAsync("Logs", _logBatchSize, size => _outboxService.SyncLogsAsync(size, _maxSyncRetries, cancellationToken), cancellationToken);
+    }
+
+    /// <summary>
+    /// Sends batch after batch as long as they are full. One batch per interval would take many minutes after an outage of
+    /// a busy worker, and its finished jobs would look like running or lost ones all that time.
+    /// Stops at the first failure: trying again at once would use up the retries of a record while the broker is still away.
+    /// </summary>
+    private async Task DrainAsync(string name, int batchSize, Func<int, Task<SyncResult>> syncBatch, CancellationToken cancellationToken)
+    {
+        SyncResult result;
+
+        do
+        {
+            result = await syncBatch(batchSize);
+
+            if (!result.Skipped && (result.SyncedCount > 0 || result.FailedCount > 0))
+                _logger?.Information("{Name} sync: {Message} (Synced: {Synced}, Failed: {Failed})", name, result.Message, result.SyncedCount, result.FailedCount);
+        }
+        while (result.SyncedCount == batchSize && !cancellationToken.IsCancellationRequested);
     }
 }
