@@ -30,9 +30,12 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
     {
         public System.Collections.Concurrent.ConcurrentBag<(Guid JobId, Guid OccurrenceId)> Published { get; } = [];
 
+        public System.Collections.Concurrent.ConcurrentDictionary<Guid, bool?> Resent { get; } = [];
+
         public Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
         {
             Published.Add((job.Id, occurrenceId));
+            Resent[occurrenceId] = job.Resent;
 
             return Task.FromResult(publishResult);
         }
@@ -633,6 +636,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
 
         // Assert
         cleared.Should().BeTrue();
+        publisher.Resent[occurrence.Id].Should().BeTrue("the worker has to check whether the first message was run");
 
         var stored = await GetOccurrenceAsync(occurrence.Id);
 

@@ -237,6 +237,14 @@ public class ScheduledJob : AuditableEntity<Guid>, IProjectScoped
     public JsonModels.DurableJobState Durable { get; set; }
 
     /// <summary>
+    /// Only in the message to a worker: true when the scheduler sends the occurrence again because it does not know whether
+    /// the first message arrived. The worker then checks whether the job has finished already. Null for a first message.
+    /// </summary>
+    [NotMapped]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Resent { get; set; }
+
+    /// <summary>
     /// Indicates whether this job is from an external scheduler (Quartz, Hangfire, etc.).
     /// External jobs are not dispatched by Fulow - they only report their occurrences for monitoring.
     /// </summary>

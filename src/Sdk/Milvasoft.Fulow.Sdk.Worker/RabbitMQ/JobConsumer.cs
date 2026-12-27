@@ -455,8 +455,9 @@ public class JobConsumer : BackgroundService
                 }
             }
 
-            // The same for a run that another instance of this worker finished
-            if (delivery is RabbitMQJobDelivery { Redelivered: true } && await _finishedJobs.IsMarkedAsync(correlationId, cancellationToken))
+            // The same for a run that another instance of this worker finished. To the broker a message that the scheduler
+            // sends again is a new one, so it does not count as redelivered.
+            if (delivery is RabbitMQJobDelivery && (delivery.Redelivered || job.Resent == true) && await _finishedJobs.IsMarkedAsync(correlationId, cancellationToken))
             {
                 logger?.Information("Job {JobId} (CorrelationId: {CorrelationId}) was delivered again, but has finished already. Skipping it.", job.Id, correlationId);
 

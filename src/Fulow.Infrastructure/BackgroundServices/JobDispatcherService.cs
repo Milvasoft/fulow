@@ -1859,6 +1859,9 @@ public class JobDispatcherService(IServiceProvider serviceProvider,
                 continue;
             }
 
+            // The broker may have taken the first message and only its answer got lost.
+            job.Resent = true;
+
             string failureReason;
 
             try

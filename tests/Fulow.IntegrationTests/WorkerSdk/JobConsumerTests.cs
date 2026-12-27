@@ -1054,6 +1054,8 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
     [Theory]
     [InlineData("finished", 1)]
     [InlineData("failed for good", 1)]
+    [InlineData("sent again by the scheduler", 1)]
+    [InlineData("sent again, not marked", 2)]
     [InlineData("not marked", 2)]
     [InlineData("later attempt", 2)]
     [InlineData("without Redis", 2)]
@@ -1073,15 +1075,21 @@ public class JobConsumerTests(WorkerSdkContainerFixture fixture, ITestOutputHelp
         // Act - one instance runs the job
         await RunInstanceAsync(() => PublishJobToExchangeAsync(job, occurrenceId, "test-consumer.callbackjob", cts.Token), expected: 1);
 
-        if (scenario == "not marked")
+        if (scenario.EndsWith("not marked"))
             await redis.GetDatabase().KeyDeleteAsync($"{new RedisSettings().KeyPrefix}finished:{occurrenceId:N}:0");
 
         if (scenario == "later attempt")
             job.Attempt = 1;
 
         // ... and another one, with a local store of its own, gets it a second time
+        if (scenario.StartsWith("sent again"))
+            job.Resent = true;
+
         await PublishJobToExchangeAsync(job, occurrenceId, "test-consumer.callbackjob", cts.Token);
-        await ReturnMessageToQueueAsync(cts.Token);
+
+        if (job.Resent != true)
+            await ReturnMessageToQueueAsync(cts.Token);
+
         await RunInstanceAsync(() => Task.CompletedTask, expected: expectedRuns);
 
         // Assert

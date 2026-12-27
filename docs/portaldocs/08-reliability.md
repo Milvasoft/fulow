@@ -354,11 +354,13 @@ await _localStore.FinalizeJobAsync(correlationId, status);
 
 The local store belongs to one worker instance. A redelivered message can reach another instance, so workers on RabbitMQ
 written with the .NET SDK also mark a finished job in Redis for 10 minutes, before they acknowledge it. A message that
-comes with RabbitMQ's redelivered flag is looked up there first; when the job is marked, it is acknowledged and not run.
+comes with RabbitMQ's redelivered flag, or that the scheduler sends again because the broker's answer to the first one got
+lost, is looked up there first; when the job is marked, it is acknowledged and not run.
 
 What can still run twice:
 
 - a job whose body was running when the worker or the broker died: nobody has finished it, so it starts again
+- a job that the scheduler sent again while the first message was still running on another instance
 - a finished job when the worker has no Redis connection, `OfflineResilience:Enabled` or `PublisherConfirms` is `false`,
   or the broker needs more than 10 minutes to come back
 - a finished job of a RabbitMQ worker written with one of the other language SDKs, which do not use these marks
