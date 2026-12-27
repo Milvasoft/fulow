@@ -619,7 +619,7 @@ Projects are switched on and off at runtime by a super admin, in **Settings → 
 | `Enabled` | `true` | Enable local SQLite fallback |
 | `LocalStoragePath` | `./worker_data` | SQLite database location |
 | `SyncIntervalSeconds` | `30` | Interval (in seconds) for syncing pending items to scheduler. Default: 30 seconds |
-| `MaxSyncRetries` | `3` | Maximum number of retry attempts for failed sync operations. After max retries, items are marked as synced to prevent blocking. Default: 3 |
+| `MaxSyncRetries` | `3` | Maximum number of retry attempts for failed sync operations. After max retries, items are dropped with a warning to prevent blocking. Attempts that fail because the broker is unreachable do not count. Default: 3 |
 | `CleanupIntervalHours` | `1` | Interval (in hours) for cleaning up old synced records. Default: 1 hours |
 | `RecordRetentionDays` | `1` | Retention period (in days) for synced records before cleanup. Default: 1 days |
 

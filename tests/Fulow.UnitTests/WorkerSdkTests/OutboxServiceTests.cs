@@ -613,6 +613,46 @@ public class OutboxServiceTests
     #region SyncStatusUpdatesAsync - Negative Scenarios
 
     [Fact]
+    public async Task Sync_ShouldStopWithoutUsingUpRetries_WhenTheBrokerIsGone()
+    {
+        // Arrange: the broker looks healthy until the failed publish makes the monitor look again.
+        var healthy = true;
+
+        var outboxService = CreateOutboxService(isRabbitMQHealthy: true);
+
+        _connectionMonitorMock.Setup(x => x.IsRabbitMQHealthy).Returns(() => healthy);
+        _connectionMonitorMock.Setup(x => x.RefreshStatusAsync()).ReturnsAsync(() => healthy = false);
+
+        _localStoreMock.Setup(x => x.GetPendingStatusUpdatesAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                       .ReturnsAsync([.. Enumerable.Range(1, 3).Select(i => new StoredStatusUpdate { Id = i, OccurrenceId = Guid.CreateVersion7(), JobId = Guid.CreateVersion7(), WorkerId = "w", Status = JobOccurrenceStatus.Completed, RetryCount = 2 })]);
+
+        _localStoreMock.Setup(x => x.GetPendingLogsAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+                       .ReturnsAsync([.. Enumerable.Range(1, 3).Select(i => new StoredLog { Id = i, OccurrenceId = Guid.CreateVersion7(), WorkerId = "w", Log = new OccurrenceLog { Message = "m" }, RetryCount = 2 })]);
+
+        _statusPublisherMock.Setup(x => x.PublishStatusAsync(
+            It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<string>(),
+            It.IsAny<JobOccurrenceStatus>(), It.IsAny<DateTime?>(), It.IsAny<DateTime?>(),
+            It.IsAny<long?>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<DateTime?>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new Exception("Broker is gone"));
+
+        _logPublisherMock.Setup(x => x.PublishLogAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<OccurrenceLog>(), It.IsAny<CancellationToken>()))
+                         .ThrowsAsync(new Exception("Broker is gone"));
+
+        // Act
+        var statuses = await outboxService.SyncStatusUpdatesAsync();
+        healthy = true;
+        var logs = await outboxService.SyncLogsAsync();
+
+        // Assert
+        statuses.FailedCount.Should().Be(1, "the rest is not tried while the broker is gone");
+        logs.FailedCount.Should().Be(1);
+
+        _localStoreMock.Verify(x => x.IncrementStatusUpdateRetryAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+        _localStoreMock.Verify(x => x.IncrementLogRetryAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+        _localStoreMock.Verify(x => x.MarkStatusUpdateAsSyncedAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task SyncStatusUpdatesAsync_ShouldHandlePartialFailure_WhenSomePublishFails()
     {
         // Arrange

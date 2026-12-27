@@ -260,6 +260,13 @@ public class OutboxService(ILocalStateStore localStore,
                 {
                     _logger?.Warning(ex, "Failed to sync status update {Id} for OccurrenceId {OccurrenceId}. Will retry.", update.Id, update.OccurrenceId);
 
+                    if (await IsBrokerGoneAsync())
+                    {
+                        result.FailedCount++;
+
+                        break;
+                    }
+
                     // Increment retry count
                     await _localStore.IncrementStatusUpdateRetryAsync(update.Id, cancellationToken);
 
@@ -338,6 +345,13 @@ public class OutboxService(ILocalStateStore localStore,
                 {
                     _logger?.Debug(ex, "Failed to sync log {Id} for OccurrenceId {OccurrenceId}. Will retry.", storedLog.Id, storedLog.OccurrenceId);
 
+                    if (await IsBrokerGoneAsync())
+                    {
+                        result.FailedCount++;
+
+                        break;
+                    }
+
                     // Increment retry count
                     await _localStore.IncrementLogRetryAsync(storedLog.Id, cancellationToken);
 
@@ -357,6 +371,17 @@ public class OutboxService(ILocalStateStore localStore,
         }
 
         return result;
+    }
+
+    /// <summary>
+    /// After a failed send: is the broker away, or is something wrong with the record itself? Only the second uses up the
+    /// retries of a record. Otherwise a broker that goes down a few times in a row would make the worker drop final statuses.
+    /// </summary>
+    private async Task<bool> IsBrokerGoneAsync()
+    {
+        await _connectionMonitor.RefreshStatusAsync();
+
+        return !_connectionMonitor.IsRabbitMQHealthy;
     }
 
     #endregion

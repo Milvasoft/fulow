@@ -27,6 +27,7 @@ public class OfflineResilienceSettings
     /// <summary>
     /// Maximum number of retry attempts for failed sync operations.
     /// After max retries, items are dropped with a warning to prevent blocking the sync queue.
+    /// Attempts that fail because the broker is unreachable do not count.
     /// Default: 3
     /// </summary>
     public int MaxSyncRetries { get; set; } = 3;

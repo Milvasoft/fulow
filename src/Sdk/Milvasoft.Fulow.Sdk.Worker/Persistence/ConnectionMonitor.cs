@@ -44,6 +44,7 @@ public class ConnectionMonitor : IConnectionMonitor
     private IConnection _rabbitConnection;
     private Confluent.Kafka.IAdminClient _kafkaAdmin;
     private readonly Lock _lockObj = new();
+    private readonly SemaphoreSlim _checkLock = new(1, 1);
     private readonly CancellationTokenSource _cts = new();
     private readonly Task _backgroundCheckTask;
     private bool _disposed = false;
@@ -199,6 +200,21 @@ public class ConnectionMonitor : IConnectionMonitor
     /// Perform actual RabbitMQ health check.
     /// </summary>
     private async Task<bool> CheckRabbitMQHealthAsync()
+    {
+        // The background loop, the health endpoint and the sync share one connection.
+        await _checkLock.WaitAsync();
+
+        try
+        {
+            return await CheckBrokerAsync();
+        }
+        finally
+        {
+            _checkLock.Release();
+        }
+    }
+
+    private async Task<bool> CheckBrokerAsync()
     {
         if (_options.UsesGateway)
             return await CheckGatewayHealthAsync();

@@ -536,7 +536,7 @@ RabbitMQ available ? Replay queued messages
 Clear synced records after RecordRetentionDays (1 by default)
 ```
 
-Once the broker is reachable again, the worker sends everything it stored without waiting for the next check. It notices the broker with the same kind of check, which runs less often the longer the outage lasts (every 60 seconds at most). Until then, jobs that finished during the outage still show as `Running`.
+Once the broker is reachable again, the worker sends everything it stored without waiting for the next check. It notices the broker with the same kind of check, which runs less often the longer the outage lasts (every 60 seconds at most). Until then, jobs that finished during the outage still show as `Running`. Attempts that fail because the broker is away do not count towards `MaxSyncRetries`.
 
 ---
 
