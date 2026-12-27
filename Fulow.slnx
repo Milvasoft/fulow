@@ -114,9 +114,6 @@
     <Project Path="src/Sdk/Milvasoft.Fulow.Sdk.Worker/Milvasoft.Fulow.Sdk.Worker.csproj">
       <BuildType Solution="TemplateTest|*" Project="Debug" />
     </Project>
-    <Project Path="src/Sdk/Milvasoft.Fulow.Sdk.Worker.Testing/Milvasoft.Fulow.Sdk.Worker.Testing.csproj">
-      <BuildType Solution="TemplateTest|*" Project="Debug" />
-    </Project>
     <Project Path="src/Sdk/Milvasoft.Fulow.Sdk/Milvasoft.Fulow.Sdk.csproj" Id="848b918f-4553-4e07-8531-3c9423a9fa5e">
       <BuildType Solution="TemplateTest|*" Project="Debug" />
     </Project>
