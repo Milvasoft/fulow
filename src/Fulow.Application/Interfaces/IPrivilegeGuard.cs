@@ -39,7 +39,10 @@ public interface IPrivilegeGuard
     /// <summary>Checks that the caller may set this role list on an existing user.</summary>
     Task EnsureCanChangeUserRolesAsync(int userId, IEnumerable<int> roleIds, CancellationToken cancellationToken = default);
 
-    /// <summary>Checks that the caller may modify or delete this user.</summary>
+    /// <summary>
+    /// Checks that the caller may modify or delete this user: the caller holds what the user holds, in the Default
+    /// project and in every project the user is a member of.
+    /// </summary>
     Task EnsureCanManageUserAsync(int userId, CancellationToken cancellationToken = default);
 
     /// <summary>

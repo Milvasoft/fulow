@@ -137,6 +137,16 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
         // Changing a user (a password reset above all) hands over what that user may do, so the target may not hold an
         // instance permission the caller lacks.
         await EnsureCallerHoldsAsync(permissionIds, cancellationToken);
+
+        // The same goes for what the user may do in each project they are a member of.
+        var memberships = await _membershipRepository.GetAllAsync(condition: membership => membership.UserId == userId && membership.Role.Scope == RoleScope.Project && !membership.Role.IsDeleted,
+                                                                  projection: membership => new ProjectMembership { ProjectId = membership.ProjectId, RoleId = membership.RoleId },
+                                                                  cancellationToken: cancellationToken);
+
+        foreach (var membership in memberships)
+            await EnsureHoldsAsync(await GetRolePermissionIdsAsync([membership.RoleId], cancellationToken),
+                                   await GetCallerPermissionsInAsync(membership.ProjectId, cancellationToken),
+                                   cancellationToken);
     }
 
     /// <inheritdoc/>

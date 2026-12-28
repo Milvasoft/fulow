@@ -33204,7 +33204,10 @@
             <summary>Checks that the caller may set this role list on an existing user.</summary>
         </member>
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanManageUserAsync(System.Int32,System.Threading.CancellationToken)">
-            <summary>Checks that the caller may modify or delete this user.</summary>
+            <summary>
+            Checks that the caller may modify or delete this user: the caller holds what the user holds, in the Default
+            project and in every project the user is a member of.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanGrantApiKeyPermissionsAsync(System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
             <summary>

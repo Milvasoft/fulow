@@ -439,6 +439,28 @@ public class ProjectManagementTests(ProjectsWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task MembersOfAProject_AreChangedByThoseWhoHoldTheirPermissionsThere()
+    {
+        var root = await LoginAsync(GlobalConstant.RootUsername);
+        var retail = await CreateProjectAsync(root, "Retail", "retail");
+        var reader = await SeedProjectRoleAsync("Reader", PermissionCatalog.SecretManagement.List);
+        var carol = await SeedUserAsync("carol");
+
+        await AddMembershipAsync(retail, carol.Id, reader);
+        await SeedUserWithPermissionsAsync("helpdesk", "defaultpass", PermissionCatalog.UserManagement.Update);
+
+        var helpdesk = await LoginAsync("helpdesk");
+        var update = new { id = carol.Id, newPassword = new { value = "Password2!", isUpdated = true } };
+
+        (await SendRawAsync(helpdesk, HttpMethod.Put, "users/user", update)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "carol holds a permission in retail that helpdesk does not");
+        (await GetDbContext().Users.SingleAsync(u => u.Id == carol.Id)).PasswordHash.Should().Be(carol.PasswordHash);
+
+        (await SendAsync(root, HttpMethod.Delete, $"projects/project/members?ProjectId={retail}&UserId={carol.Id}")).Ok.Should().BeTrue();
+
+        (await SendAsync(helpdesk, HttpMethod.Put, "users/user", update)).Ok.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task MembershipsFromSingleSignOn_CannotBeChangedInThePanel()
     {
         var root = await LoginAsync(GlobalConstant.RootUsername);

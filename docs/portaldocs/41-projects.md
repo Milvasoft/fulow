@@ -78,7 +78,7 @@ What a user may do in a project:
 - **In the Default project**, a user has the permissions of their roles, as before projects, plus those of a Default membership if they have one.
 - **In any other project**, a user needs a membership. They have the instance permissions of their roles (user management, for example) and the project permissions of the membership's role. The project permissions of their own roles do not apply there.
 
-Instance-wide things (users, roles, single sign-on, branding, system administration) are not split by project.
+Instance-wide things (users, roles, single sign-on, branding, system administration) are not split by project. Someone who is not a super admin can change or delete a user only when they hold the permissions of that user themselves, in every project the user is a member of.
 
 ### Who Manages Members
 

@@ -9,6 +9,7 @@ using Fulow.Application.Utils.Models.Options;
 using Fulow.Application.Utils.PermissionManager;
 using Fulow.Application.Utils.Projects;
 using Fulow.Domain;
+using Fulow.Domain.Enums;
 using Milvasoft.Core.EntityBases.Concrete;
 using Milvasoft.Core.Exceptions;
 using Milvasoft.Fulow.Sdk.Domain;
@@ -174,7 +175,53 @@ public class PrivilegeGuardTests
         await Guard().EnsureCanGrantRolesAsync([20], [PermissionCatalog.ProjectMemberManagement.Update]);
     }
 
+    [Fact]
+    public async Task MemberOfAProject_IsChangedByThoseWhoHoldTheirPermissionsThere()
+    {
+        SetRole(20, _secretsList);
+        AddMember(_payments, _other, 20);
+        await SignInAsync(User(_usersUpdate, _secretsList));
+
+        await ShouldBeForbidden(guard => guard.EnsureCanManageUserAsync(_other));
+
+        _memberships[(_caller, _payments)] = [_secretsList];
+
+        await Guard().EnsureCanManageUserAsync(_other);
+    }
+
+    [Fact]
+    public async Task MemberOfTheDefaultProject_IsComparedWithTheCallersRoles()
+    {
+        SetRole(20, _secretsList);
+        AddMember(ProjectDefaults.DefaultProjectId, _other, 20);
+
+        await SignInAsync(User(_usersUpdate));
+        await ShouldBeForbidden(guard => guard.EnsureCanManageUserAsync(_other));
+
+        await SignInAsync(User(_usersUpdate, _secretsList));
+        await Guard().EnsureCanManageUserAsync(_other);
+    }
+
+    [Fact]
+    public async Task MembershipsThatGrantNothing_DoNotMatter()
+    {
+        SetRole(20, _secretsList);
+        AddMember(_payments, _other, 20, r => r.IsDeleted = true);
+        AddMember(_payments, _other, 21);
+        await SignInAsync(User(_usersUpdate));
+
+        await Guard().EnsureCanManageUserAsync(_other);
+    }
+
     #region Helpers
+
+    private void AddMember(int projectId, int userId, int roleId, Action<Role> configure = null)
+    {
+        var role = new Role { Id = roleId, Scope = RoleScope.Project };
+
+        configure?.Invoke(role);
+        _members.Add(new ProjectMembership { ProjectId = projectId, UserId = userId, RoleId = roleId, Role = role });
+    }
 
     private static int Id(string permission) => _permissions.Single(p => p.FormatPermissionAndGroup() == permission).Id;
 
