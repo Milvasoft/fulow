@@ -36,6 +36,9 @@ The Docker Compose files (`standalone.yml`, `all-in-one.yml`) run SeaweedFS next
 the first start, like the other secrets. The Helm chart leaves files off (`Provider: None`), because a pod's disk is
 neither shared nor kept; point it at S3 or Azure Blob.
 
+In the API's Docker image only `/app/data` and `/tmp` are writable. Mount a volume at `/app/data` to keep the files of
+the `Local` provider; a `RootPath` elsewhere under `/app` needs a volume of its own that the image's user can write to.
+
 ## Configuration
 
 | Key | Default | Meaning |

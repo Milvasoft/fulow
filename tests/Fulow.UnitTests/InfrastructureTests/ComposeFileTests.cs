@@ -6,7 +6,9 @@ namespace Fulow.UnitTests.InfrastructureTests;
 [Trait("Infrastructure Unit Tests", "Compose file unit tests.")]
 public class ComposeFileTests
 {
-    private static string Read(string name)
+    private static string Read(string name) => ReadFromRoot("deploy", "compose", name);
+
+    private static string ReadFromRoot(params string[] path)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 
@@ -15,7 +17,49 @@ public class ComposeFileTests
 
         directory.Should().NotBeNull("the tests run inside the repository");
 
-        return File.ReadAllText(Path.Combine(directory.FullName, "deploy", "compose", name)).ReplaceLineEndings("\n");
+        return File.ReadAllText(Path.Combine([directory.FullName, .. path])).ReplaceLineEndings("\n");
+    }
+
+    /// <summary>The lines of a service, up to the next one.</summary>
+    private static string Service(string text, string name)
+    {
+        var service = Regex.Match(text, $@"^  {name}:\n(?:(?:    .*)?\n)+", RegexOptions.Multiline);
+
+        service.Success.Should().BeTrue($"the file has a service '{name}'");
+
+        return service.Value;
+    }
+
+    [Theory]
+    [InlineData("api", "deploy", "compose", "standalone.yml")]
+    [InlineData("api", "deploy", "compose", "all-in-one.yml")]
+    [InlineData("fulow-api", "docker-compose.yml")]
+    public void Api_ShouldRunWithAReadOnlyFileSystem_AndAWritableTemp(string service, params string[] path)
+    {
+        var text = ReadFromRoot(path);
+
+        Service(text, service).Should().Contain("\n    read_only: true\n").And.Contain("\n      - api_tmp:/tmp\n");
+        text.Should().MatchRegex(@"\nvolumes:\n(?:  .*\n)*  api_tmp:");
+    }
+
+    [Fact]
+    public void DevelopmentStack_ShouldKeepTheFilesOfTheLocalStoreInAVolume()
+    {
+        var text = ReadFromRoot("docker-compose.yml");
+
+        Service(text, "fulow-api").Should().Contain("\n      - api_data:/app/data\n");
+        text.Should().MatchRegex(@"\nvolumes:\n(?:  .*\n)*  api_data:");
+    }
+
+    [Fact]
+    public void ApiImage_ShouldLetTheApiWriteToItsDataFolderOnly()
+    {
+        var text = ReadFromRoot("src", "Fulow.Api", "Dockerfile");
+
+        var owned = Regex.Matches(text, @"chown\s+(?:-\w+\s+)*fulow:fulow\s+(\S+)");
+
+        owned.Select(m => m.Groups[1].Value).Should().Equal("/app/data");
+        text.Should().NotContain("--chown=fulow");
     }
 
     [Theory]

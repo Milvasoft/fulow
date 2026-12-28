@@ -142,6 +142,11 @@ services:
       - MILVA_ENV=dev
     ports:
       - "5000:5000"  # API + React SPA (http://localhost:5000)
+    # The API writes to its volumes only: uploaded files (the Local file store) and temporary files.
+    read_only: true
+    volumes:
+      - api_data:/app/data
+      - api_tmp:/tmp
     depends_on:
       postgres:
         condition: service_healthy
@@ -263,6 +268,10 @@ volumes:
   rabbitmq_data:
     driver: local
   seq_data:
+    driver: local
+  api_data:
+    driver: local
+  api_tmp:
     driver: local
   prometheus_data:
     driver: local

@@ -98,8 +98,11 @@ COPY --from=publish /app/publish .
 # ✅ Copy React build to wwwroot (served by ASP.NET Core)
 COPY --from=frontend-build /app/frontend/dist ./wwwroot
 
-# Change ownership to non-root user
-RUN chown -R fulow:fulow /app
+# The application files belong to root and the API only reads them. The one place it writes to under /app is data/,
+# where the Local file store keeps its files; mount a volume there to keep them.
+RUN chmod -R a+rX /app \
+    && mkdir -p /app/data/files \
+    && chown -R fulow:fulow /app/data
 
 # Switch to non-root user
 USER fulow
