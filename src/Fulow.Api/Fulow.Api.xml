@@ -6080,9 +6080,11 @@
             and super admins, and for users in the Default project, where the project permissions of their roles apply.
             </param>
             <param name="AddedPermissions">Permissions granted by the caller's membership in the project.</param>
-            <param name="DefaultMembershipPermissions">
-            For a user in a project other than Default: the permissions of their Default membership (empty without one). With
-            the permissions of their roles these are what they hold in the Default project. Null otherwise.
+            <param name="InstancePermissions">
+            Outside the Default project: what counts for instance-level role and user changes. For a user the permissions of their
+            roles and of their Default membership, which are the ones they hold in the Default project. For an api key its
+            instance permissions only, because its project permissions belong to its own project. Null when the permissions of the
+            principal are the ones that count.
             </param>
         </member>
         <member name="M:Fulow.Api.Services.Projects.ProjectRequestOutcome.#ctor(Fulow.Application.Utils.Projects.ProjectResolution,System.Boolean,System.Collections.Generic.IReadOnlyList{System.String},System.Collections.Generic.IReadOnlyList{System.String})">
@@ -6095,9 +6097,11 @@
             and super admins, and for users in the Default project, where the project permissions of their roles apply.
             </param>
             <param name="AddedPermissions">Permissions granted by the caller's membership in the project.</param>
-            <param name="DefaultMembershipPermissions">
-            For a user in a project other than Default: the permissions of their Default membership (empty without one). With
-            the permissions of their roles these are what they hold in the Default project. Null otherwise.
+            <param name="InstancePermissions">
+            Outside the Default project: what counts for instance-level role and user changes. For a user the permissions of their
+            roles and of their Default membership, which are the ones they hold in the Default project. For an api key its
+            instance permissions only, because its project permissions belong to its own project. Null when the permissions of the
+            principal are the ones that count.
             </param>
         </member>
         <member name="P:Fulow.Api.Services.Projects.ProjectRequestOutcome.Resolution">
@@ -6112,10 +6116,12 @@
         <member name="P:Fulow.Api.Services.Projects.ProjectRequestOutcome.AddedPermissions">
             <summary>Permissions granted by the caller's membership in the project.</summary>
         </member>
-        <member name="P:Fulow.Api.Services.Projects.ProjectRequestOutcome.DefaultMembershipPermissions">
+        <member name="P:Fulow.Api.Services.Projects.ProjectRequestOutcome.InstancePermissions">
             <summary>
-            For a user in a project other than Default: the permissions of their Default membership (empty without one). With
-            the permissions of their roles these are what they hold in the Default project. Null otherwise.
+            Outside the Default project: what counts for instance-level role and user changes. For a user the permissions of their
+            roles and of their Default membership, which are the ones they hold in the Default project. For an api key its
+            instance permissions only, because its project permissions belong to its own project. Null when the permissions of the
+            principal are the ones that count.
             </summary>
         </member>
         <member name="T:Fulow.Api.Services.Projects.ProjectRequestResolver">

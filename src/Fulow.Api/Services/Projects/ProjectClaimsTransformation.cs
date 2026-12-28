@@ -28,14 +28,9 @@ public sealed class ProjectClaimsTransformation(IHttpContextAccessor httpContext
 
         httpContext.Items[ProjectResolution.ItemKey] = outcome.Resolution;
 
-        // What the caller holds in the Default project, where instance roles apply: the permissions of their roles (all
-        // in the token) and of a Default membership. Instance-level role and user changes are checked against this.
-        if (outcome.Resolution.Succeeded && outcome.DefaultMembershipPermissions is not null)
-            httpContext.Items[ProjectResolution.InstancePermissionsItemKey] = principal.Identities
-                                                                                       .SelectMany(identity => identity.FindAll(identity.RoleClaimType))
-                                                                                       .Select(claim => claim.Value)
-                                                                                       .Concat(outcome.DefaultMembershipPermissions)
-                                                                                       .ToHashSet(StringComparer.Ordinal);
+        // Instance-level role and user changes are checked against these instead of the permissions of the request's project.
+        if (outcome.Resolution.Succeeded && outcome.InstancePermissions is not null)
+            httpContext.Items[ProjectResolution.InstancePermissionsItemKey] = outcome.InstancePermissions;
         else
             httpContext.Items.Remove(ProjectResolution.InstancePermissionsItemKey);
 

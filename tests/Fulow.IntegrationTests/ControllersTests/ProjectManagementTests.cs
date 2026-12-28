@@ -372,6 +372,44 @@ public class ProjectManagementTests(ProjectsWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task InstanceRoleAndUserChanges_WithAProjectsApiKey_CountItsInstancePermissionsOnly()
+    {
+        var root = await LoginAsync(GlobalConstant.RootUsername);
+        await CreateProjectAsync(root, "Mine", "mine");
+
+        var ids = await SeedPermissionsAsync(PermissionCatalog.RoleManagement.Update, PermissionCatalog.UserManagement.Update, PermissionCatalog.SecretManagement.List);
+
+        var db = GetDbContext();
+        var operators = new Role { Name = "Operators", Scope = RoleScope.Instance, CreationDate = DateTime.UtcNow };
+        var secrets = new Role { Name = "Secret Reader", Scope = RoleScope.Instance, CreationDate = DateTime.UtcNow, RolePermissionRelations = [new() { PermissionId = ids[PermissionCatalog.SecretManagement.List] }] };
+        db.Roles.AddRange(operators, secrets);
+        await db.SaveChangesAsync();
+
+        var alice = await SeedUserAsync("alice");
+        var passwordHash = alice.PasswordHash;
+
+        db.UserRoleRelations.Add(new UserRoleRelation { UserId = alice.Id, RoleId = secrets.Id });
+        await db.SaveChangesAsync();
+
+        var (ok, body) = await SendAsync(await LoginAsync(GlobalConstant.RootUsername, "mine"), HttpMethod.Post, "apikeys/apikey", new { name = "mine-key", permissionIdList = ids.Values.ToList() });
+        ok.Should().BeTrue(body);
+
+        var key = _factory.CreateClient();
+        key.DefaultRequestHeaders.Add(MessageConstant.ApiKey, JsonDocument.Parse(body).RootElement.GetProperty("data").GetProperty("key").GetString());
+
+        (await SendRawAsync(key, HttpMethod.Put, "roles/role", new { id = operators.Id, permissionIdList = new { value = new[] { ids[PermissionCatalog.SecretManagement.List] }, isUpdated = true } }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden, "the key holds SecretManagement.List in its own project only");
+        (await SendRawAsync(key, HttpMethod.Put, "users/user", new { id = alice.Id, newPassword = new { value = "Password2!", isUpdated = true } }))
+            .StatusCode.Should().Be(HttpStatusCode.Forbidden, "alice holds a permission in the Default project that the key does not");
+
+        // The instance permissions of the key still count.
+        (await SendAsync(key, HttpMethod.Put, "roles/role", new { id = operators.Id, permissionIdList = new { value = new[] { ids[PermissionCatalog.UserManagement.Update] }, isUpdated = true } })).Ok.Should().BeTrue();
+
+        (await GetDbContext().RolePermissionRelations.Where(r => r.RoleId == operators.Id).Select(r => r.PermissionId).ToListAsync()).Should().Equal(ids[PermissionCatalog.UserManagement.Update]);
+        (await GetDbContext().Users.SingleAsync(u => u.Id == alice.Id)).PasswordHash.Should().Be(passwordHash);
+    }
+
+    [Fact]
     public async Task MembershipsFromSingleSignOn_CannotBeChangedInThePanel()
     {
         var root = await LoginAsync(GlobalConstant.RootUsername);

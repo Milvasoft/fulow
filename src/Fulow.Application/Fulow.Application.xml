@@ -37478,9 +37478,10 @@
         </member>
         <member name="F:Fulow.Application.Utils.Projects.ProjectResolution.InstancePermissionsItemKey">
             <summary>
-            Key in <c>HttpContext.Items</c> of the permissions a user holds in the Default project, set while the request runs
+            Key in <c>HttpContext.Items</c> of the permissions a caller holds in the Default project, set while the request runs
             in another project. Instance-level role and user changes are checked against these, not against the permissions
-            of the request's project, because the permissions of an instance role apply in the Default project.
+            of the request's project, because the permissions of an instance role apply in the Default project. An api key of
+            another project holds only its instance permissions there.
             </summary>
         </member>
         <member name="F:Fulow.Application.Utils.Projects.ProjectResolution.HeaderName">

@@ -15,11 +15,13 @@ namespace Fulow.Api.Services.Projects;
 /// and super admins, and for users in the Default project, where the project permissions of their roles apply.
 /// </param>
 /// <param name="AddedPermissions">Permissions granted by the caller's membership in the project.</param>
-/// <param name="DefaultMembershipPermissions">
-/// For a user in a project other than Default: the permissions of their Default membership (empty without one). With
-/// the permissions of their roles these are what they hold in the Default project. Null otherwise.
+/// <param name="InstancePermissions">
+/// Outside the Default project: what counts for instance-level role and user changes. For a user the permissions of their
+/// roles and of their Default membership, which are the ones they hold in the Default project. For an api key its
+/// instance permissions only, because its project permissions belong to its own project. Null when the permissions of the
+/// principal are the ones that count.
 /// </param>
-public sealed record ProjectRequestOutcome(ProjectResolution Resolution, bool KeepTokenProjectPermissions, IReadOnlyList<string> AddedPermissions, IReadOnlyList<string> DefaultMembershipPermissions = null);
+public sealed record ProjectRequestOutcome(ProjectResolution Resolution, bool KeepTokenProjectPermissions, IReadOnlyList<string> AddedPermissions, IReadOnlyList<string> InstancePermissions = null);
 
 /// <summary>
 /// Decides which project a request runs in and what the caller may do there. See docs/githubdocs/PROJECTS-DESIGN.md.
@@ -66,7 +68,7 @@ public sealed class ProjectRequestResolver(IProjectDirectory directory, IOptions
         var apiKeyProjectClaim = principal.FindFirst(ApiKeyAuthenticationDefaults.ApiKeyProjectIdClaimName)?.Value;
 
         if (principal.HasClaim(c => c.Type == ApiKeyAuthenticationDefaults.ApiKeyIdClaimName))
-            return await ResolveApiKeyAsync(apiKeyProjectClaim, requestedSlug, cancellationToken);
+            return await ResolveApiKeyAsync(principal, apiKeyProjectClaim, requestedSlug, cancellationToken);
 
         if (requestedSlug is null && options.RequireExplicitProject)
             return Failed(ProjectResolutionError.ProjectRequired);
@@ -94,10 +96,10 @@ public sealed class ProjectRequestResolver(IProjectDirectory directory, IOptions
 
         var defaultMembershipPermissions = await _directory.GetMembershipPermissionsAsync(userId!.Value, ProjectDefaults.DefaultProjectId, cancellationToken);
 
-        return new ProjectRequestOutcome(resolution, false, membershipPermissions, defaultMembershipPermissions ?? []);
+        return new ProjectRequestOutcome(resolution, false, membershipPermissions, [.. PermissionsOf(principal).Concat(defaultMembershipPermissions ?? []).Distinct(StringComparer.Ordinal)]);
     }
 
-    private async Task<ProjectRequestOutcome> ResolveApiKeyAsync(string apiKeyProjectClaim, string requestedSlug, CancellationToken cancellationToken)
+    private async Task<ProjectRequestOutcome> ResolveApiKeyAsync(ClaimsPrincipal principal, string apiKeyProjectClaim, string requestedSlug, CancellationToken cancellationToken)
     {
         var projectId = int.TryParse(apiKeyProjectClaim, NumberStyles.Integer, CultureInfo.InvariantCulture, out var id) ? id : ProjectDefaults.DefaultProjectId;
 
@@ -109,8 +111,15 @@ public sealed class ProjectRequestResolver(IProjectDirectory directory, IOptions
         if (requestedSlug is not null && !string.Equals(requestedSlug, project.Slug, StringComparison.OrdinalIgnoreCase))
             return Failed(ProjectResolutionError.ApiKeyProjectMismatch);
 
-        return new ProjectRequestOutcome(new ProjectResolution(project.Id, project.Slug, project.IsArchived), true, []);
+        IReadOnlyList<string> instancePermissions = project.Id == ProjectDefaults.DefaultProjectId
+            ? null
+            : [.. PermissionsOf(principal).Where(permission => !PermissionScopes.IsProjectPermission(permission))];
+
+        return new ProjectRequestOutcome(new ProjectResolution(project.Id, project.Slug, project.IsArchived), true, [], instancePermissions);
     }
+
+    private static IEnumerable<string> PermissionsOf(ClaimsPrincipal principal)
+        => principal.Identities.SelectMany(identity => identity.FindAll(identity.RoleClaimType)).Select(claim => claim.Value);
 
     private async Task<int?> GetUserIdAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
     {

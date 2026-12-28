@@ -67,6 +67,8 @@ Grant the narrowest set that does the job. Two common shapes:
 
 `App.SuperAdmin` cannot be granted to a key: it bypasses every other check, which defeats the point of scoping the key at all. As with roles, you can only grant permissions you hold yourself.
 
+Roles and users belong to the whole installation. When a key of a [project](41-projects.md) other than Default creates or changes them, only its instance permissions count as permissions it holds; its project permissions apply in its own project.
+
 ## Revoking and Deleting
 
 **Revoke** stops the key working immediately while keeping the record, so the audit trail still explains what the key was and who created it. This is what you want in almost every case, including a suspected leak.
