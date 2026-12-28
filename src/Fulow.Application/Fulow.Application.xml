@@ -27082,6 +27082,10 @@
             <summary>
             Reads and writes the Fulow files of a working directory, under the sync folder.
             </summary>
+            <remarks>
+            Works with regular files and folders only: a symbolic link anywhere between the working directory and a file stops
+            the operation, so everything read, written or deleted is part of the repository.
+            </remarks>
         </member>
         <member name="M:Fulow.Application.GitSync.GitOpsWorkspace.NormalizeFolder(System.String)">
             <summary>
@@ -27093,10 +27097,18 @@
             <summary>
             The Fulow files under the sync folder, with paths relative to it.
             </summary>
+            <exception cref="T:Fulow.Application.GitSync.GitOperationException">A folder or file is a symbolic link.</exception>
         </member>
         <member name="M:Fulow.Application.GitSync.GitOpsWorkspace.WriteFiles(System.String,System.String,System.Collections.Generic.IEnumerable{Fulow.Application.GitSync.GitOpsFile})">
             <summary>
             Replaces the Fulow files under the sync folder with <paramref name="files"/>. Other files of the repository stay.
+            </summary>
+            <exception cref="T:Fulow.Application.GitSync.GitOperationException">A folder or file is a symbolic link.</exception>
+        </member>
+        <member name="M:Fulow.Application.GitSync.GitOpsWorkspace.EnsureNoLinks(System.String,System.String)">
+            <summary>
+            Checks every folder between the working directory and <paramref name="path"/>, and the path itself. Links whose
+            target is missing count too.
             </summary>
         </member>
         <member name="M:Fulow.Application.GitSync.GitOpsWorkspace.FolderPattern">

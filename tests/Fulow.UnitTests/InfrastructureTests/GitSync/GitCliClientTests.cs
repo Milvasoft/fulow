@@ -117,6 +117,30 @@ public sealed class GitCliClientTests : IDisposable
     }
 
     [Fact]
+    public async Task DisposingAWorkspace_ShouldLeaveWhatItsLinksPointTo()
+    {
+        if (!GitInstalled)
+            return;
+
+        var outside = Path.Combine(_root, "outside");
+        var file = Path.Combine(outside, "keep.txt");
+
+        Directory.CreateDirectory(outside);
+        File.WriteAllText(file, "keep");
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+
+        var workspace = await _client.CheckoutAsync(Remote());
+
+        GitOpsWorkspaceTests.LinkDirectory(Path.Combine(workspace.Directory, "docs"), outside);
+
+        workspace.Dispose();
+
+        Directory.Exists(workspace.Directory).Should().BeFalse();
+        File.ReadAllText(file).Should().Be("keep");
+        File.GetAttributes(file).Should().HaveFlag(FileAttributes.ReadOnly);
+    }
+
+    [Fact]
     public async Task UnreachableRemote_ShouldFailWithoutTheCredential()
     {
         if (!GitInstalled)

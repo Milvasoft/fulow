@@ -6,6 +6,10 @@ namespace Fulow.Application.GitSync;
 /// <summary>
 /// Reads and writes the Fulow files of a working directory, under the sync folder.
 /// </summary>
+/// <remarks>
+/// Works with regular files and folders only: a symbolic link anywhere between the working directory and a file stops
+/// the operation, so everything read, written or deleted is part of the repository.
+/// </remarks>
 public static partial class GitOpsWorkspace
 {
     private static readonly string[] _folders = [GitOpsFormat.JobsFolder, GitOpsFormat.WorkflowsFolder, GitOpsFormat.CalendarsFolder];
@@ -32,6 +36,7 @@ public static partial class GitOpsWorkspace
     /// <summary>
     /// The Fulow files under the sync folder, with paths relative to it.
     /// </summary>
+    /// <exception cref="GitOperationException">A folder or file is a symbolic link.</exception>
     public static List<GitOpsFile> ReadFiles(string workingDirectory, string folder)
     {
         var root = Root(workingDirectory, folder);
@@ -41,16 +46,16 @@ public static partial class GitOpsWorkspace
         {
             var directory = Path.Combine(root, sub);
 
+            EnsureNoLinks(workingDirectory, directory);
+
             if (!Directory.Exists(directory))
                 continue;
 
             foreach (var file in Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly).Order(StringComparer.Ordinal))
             {
-                var info = new FileInfo(file);
+                EnsureNoLinks(workingDirectory, file);
 
-                // Links could point outside the repository.
-                if (info.LinkTarget != null)
-                    continue;
+                var info = new FileInfo(file);
 
                 if (info.Length > GitOpsFormat.MaxFileBytes)
                 {
@@ -68,6 +73,7 @@ public static partial class GitOpsWorkspace
     /// <summary>
     /// Replaces the Fulow files under the sync folder with <paramref name="files"/>. Other files of the repository stay.
     /// </summary>
+    /// <exception cref="GitOperationException">A folder or file is a symbolic link.</exception>
     public static void WriteFiles(string workingDirectory, string folder, IEnumerable<GitOpsFile> files)
     {
         var root = Root(workingDirectory, folder);
@@ -76,17 +82,28 @@ public static partial class GitOpsWorkspace
         {
             var directory = Path.Combine(root, sub);
 
-            if (Directory.Exists(directory))
-                foreach (var file in Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly))
-                    File.Delete(file);
+            EnsureNoLinks(workingDirectory, directory);
+
+            if (!Directory.Exists(directory))
+                continue;
+
+            foreach (var file in Directory.EnumerateFiles(directory, "*.json", SearchOption.TopDirectoryOnly))
+            {
+                EnsureNoLinks(workingDirectory, file);
+                File.Delete(file);
+            }
         }
+
+        var prefix = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + Path.DirectorySeparatorChar;
 
         foreach (var file in files)
         {
             var target = Path.GetFullPath(Path.Combine(root, file.Path));
 
-            if (!target.StartsWith(Path.GetFullPath(root), StringComparison.Ordinal))
+            if (!target.StartsWith(prefix, StringComparison.Ordinal))
                 throw new InvalidOperationException($"'{file.Path}' is outside the sync folder.");
+
+            EnsureNoLinks(workingDirectory, target);
 
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             File.WriteAllText(target, file.Content, new UTF8Encoding(false));
@@ -98,6 +115,24 @@ public static partial class GitOpsWorkspace
         var normalized = NormalizeFolder(folder);
 
         return normalized.Length == 0 ? workingDirectory : Path.Combine(workingDirectory, normalized.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    /// <summary>
+    /// Checks every folder between the working directory and <paramref name="path"/>, and the path itself. Links whose
+    /// target is missing count too.
+    /// </summary>
+    private static void EnsureNoLinks(string workingDirectory, string path)
+    {
+        var start = Path.GetFullPath(workingDirectory);
+        var current = start;
+
+        foreach (var segment in Path.GetRelativePath(start, Path.GetFullPath(path)).Split(Path.DirectorySeparatorChar))
+        {
+            current = Path.Combine(current, segment);
+
+            if (new FileInfo(current).LinkTarget != null)
+                throw new GitOperationException($"'{Path.GetRelativePath(start, current).Replace(Path.DirectorySeparatorChar, '/')}' in the repository is a symbolic link. Git sync works with regular files and folders only: replace the link and try again.");
+        }
     }
 
     [GeneratedRegex(@"^[A-Za-z0-9._/-]{1,300}$")]

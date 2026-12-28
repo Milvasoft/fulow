@@ -241,8 +241,8 @@ public sealed class GitCliClient(string gitPath = "git", bool allowFileRemotes =
             if (!Directory.Exists(path))
                 return;
 
-            // git makes its object files read-only.
-            foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+            // git makes its object files read-only. Links of the repository are not followed.
+            foreach (var file in Directory.EnumerateFiles(path, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint }))
                 File.SetAttributes(file, FileAttributes.Normal);
 
             Directory.Delete(path, recursive: true);
