@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Options;
 using Fulow.Api.Services.Projects;
 using Fulow.Api.Utils;
+using Fulow.Application.Features.Projects;
 using Fulow.Application.Interfaces;
 using Fulow.Application.Utils.Models.Options;
 using Fulow.Application.Utils.PermissionManager;
@@ -41,6 +42,7 @@ public class PrivilegeGuardTests
 
     private readonly List<RolePermissionRelation> _rolePermissions = [];
     private readonly List<UserRoleRelation> _userRoles = [];
+    private readonly List<ProjectMembership> _members = [];
     private readonly Dictionary<(int UserId, int ProjectId), string[]> _memberships = [];
     private readonly HttpContextAccessor _accessor = new() { HttpContext = new DefaultHttpContext() };
 
@@ -97,6 +99,81 @@ public class PrivilegeGuardTests
         await ShouldBeForbidden(guard => guard.EnsureCanGrantPermissionsAsync([Id(_secretsList)]));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("payments")]
+    public async Task RoleUsedInAProject_TakesOnlyWhatTheCallerHoldsThere(string project)
+    {
+        _members.Add(new ProjectMembership { ProjectId = _payments, UserId = _other, RoleId = 20 });
+        _memberships[(_caller, _payments)] = [_jobsList];
+        await SignInAsync(User(_rolesUpdate, _jobsList, _secretsList), project);
+
+        await Guard().EnsureCanChangeRolePermissionsAsync(20, [Id(_jobsList)]);
+        await ShouldBeForbidden(guard => guard.EnsureCanChangeRolePermissionsAsync(20, [Id(_jobsList), Id(_secretsList)]));
+
+        // The same change on a role no member has.
+        await Guard().EnsureCanChangeRolePermissionsAsync(21, [Id(_jobsList), Id(_secretsList)]);
+    }
+
+    [Fact]
+    public async Task RoleUsedInSeveralProjects_IsCheckedInEachOfThem()
+    {
+        const int billing = 3;
+
+        _members.Add(new ProjectMembership { ProjectId = _payments, UserId = _other, RoleId = 20 });
+        _members.Add(new ProjectMembership { ProjectId = billing, UserId = _other, RoleId = 20 });
+        _memberships[(_caller, _payments)] = [_secretsList];
+        await SignInAsync(User(_rolesUpdate, _secretsList));
+
+        await ShouldBeForbidden(guard => guard.EnsureCanChangeRolePermissionsAsync(20, [Id(_secretsList)]));
+
+        _memberships[(_caller, billing)] = [_secretsList];
+
+        await Guard().EnsureCanChangeRolePermissionsAsync(20, [Id(_secretsList)]);
+    }
+
+    [Fact]
+    public async Task RoleUsedInAProject_KeepsAndLosesPermissionsTheCallerLacksThere()
+    {
+        SetRole(20, _secretsList, _jobsList);
+        _members.Add(new ProjectMembership { ProjectId = _payments, UserId = _other, RoleId = 20 });
+        await SignInAsync(User(_rolesUpdate));
+
+        await Guard().EnsureCanChangeRolePermissionsAsync(20, [Id(_secretsList), Id(_jobsList)]);
+        await Guard().EnsureCanChangeRolePermissionsAsync(20, [Id(_jobsList)]);
+    }
+
+    [Fact]
+    public async Task RoleUsedInTheDefaultProject_CountsTheCallersRoles()
+    {
+        _members.Add(new ProjectMembership { ProjectId = ProjectDefaults.DefaultProjectId, UserId = _other, RoleId = 20 });
+        await SignInAsync(User(_rolesUpdate, _secretsList));
+
+        await Guard().EnsureCanChangeRolePermissionsAsync(20, [Id(_secretsList)]);
+    }
+
+    [Fact]
+    public async Task SuperAdmin_ChangesRolesOfEveryProject()
+    {
+        _members.Add(new ProjectMembership { ProjectId = _payments, UserId = _other, RoleId = 20 });
+        await SignInAsync(User(PermissionCatalog.App.SuperAdmin));
+
+        await Guard().EnsureCanChangeRolePermissionsAsync(20, [Id(_secretsList)]);
+        await Guard().EnsureCanGrantRolesAsync([20], []);
+    }
+
+    [Fact]
+    public async Task CallerWithoutPermissionsInAProject_GivesNoRoleThere_NotEvenAnEmptyOne()
+    {
+        await SignInAsync(User(PermissionCatalog.ProjectManagement.Update));
+
+        await ShouldBeForbidden(guard => guard.EnsureCanGrantRolesAsync([20], []));
+        await ShouldBeForbidden(guard => guard.EnsureCanGrantRolesAsync([20], null));
+        await ShouldBeForbidden(guard => guard.EnsureCanGrantRolesAsync([20], [PermissionCatalog.ProjectManagement.Update]));
+
+        await Guard().EnsureCanGrantRolesAsync([20], [PermissionCatalog.ProjectMemberManagement.Update]);
+    }
+
     #region Helpers
 
     private static int Id(string permission) => _permissions.Single(p => p.FormatPermissionAndGroup() == permission).Id;
@@ -148,7 +225,12 @@ public class PrivilegeGuardTests
     }
 
     private PrivilegeGuard Guard()
-        => new(_accessor, Rows(_permissions), Rows(_rolePermissions), Rows(_userRoles), Rows<FulowApiKeyPermissionRelation>([]));
+    {
+        var resolution = (ProjectResolution)_accessor.HttpContext.Items[ProjectResolution.ItemKey];
+
+        return new(_accessor, Rows(_permissions), Rows(_rolePermissions), Rows(_userRoles), Rows<FulowApiKeyPermissionRelation>([]), Rows(_members),
+                   new ProjectCaller(_accessor, FakeProjectContext.Resolved(resolution.ProjectId), Directory()));
+    }
 
     private async Task ShouldBeForbidden(Func<PrivilegeGuard, Task> check)
     {

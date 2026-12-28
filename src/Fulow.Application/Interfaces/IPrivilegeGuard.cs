@@ -17,7 +17,10 @@ public interface IPrivilegeGuard
     /// <summary>Checks that the caller may put these permissions on a new role.</summary>
     Task EnsureCanGrantPermissionsAsync(IEnumerable<int> permissionIds, CancellationToken cancellationToken = default);
 
-    /// <summary>Checks that the caller may set this permission list on an existing role.</summary>
+    /// <summary>
+    /// Checks that the caller may set this permission list on an existing role. The caller also holds what is added in
+    /// every project where a member has the role.
+    /// </summary>
     Task EnsureCanChangeRolePermissionsAsync(int roleId, IEnumerable<int> permissionIds, CancellationToken cancellationToken = default);
 
     /// <summary>Checks that the caller may modify or delete this role.</summary>
@@ -27,8 +30,9 @@ public interface IPrivilegeGuard
     Task EnsureCanGrantRolesAsync(IEnumerable<int> roleIds, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Checks that a caller holding <paramref name="callerPermissions"/> may give or take away these roles. Used where
-    /// the permissions that count are not the ones of the request's project, such as the members of another project.
+    /// Checks that a caller holding <paramref name="callerPermissions"/> in a project may give or take away these roles
+    /// there. Used where the permissions that count are not the ones of the request's project, such as the members of
+    /// another project. A caller without any project permission there may not, not even a role that is still empty.
     /// </summary>
     Task EnsureCanGrantRolesAsync(IEnumerable<int> roleIds, IReadOnlyCollection<string> callerPermissions, CancellationToken cancellationToken = default);
 

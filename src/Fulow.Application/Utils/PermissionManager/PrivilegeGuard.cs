@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using Fulow.Application.Features.Projects;
 using System.Security.Claims;
 
 namespace Fulow.Application.Utils.PermissionManager;
@@ -8,13 +9,17 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
                             IFulowRepositoryBase<Permission> permissionRepository,
                             IFulowRepositoryBase<RolePermissionRelation> rolePermissionRepository,
                             IFulowRepositoryBase<UserRoleRelation> userRoleRepository,
-                            IFulowRepositoryBase<FulowApiKeyPermissionRelation> apiKeyPermissionRepository) : IPrivilegeGuard
+                            IFulowRepositoryBase<FulowApiKeyPermissionRelation> apiKeyPermissionRepository,
+                            IFulowRepositoryBase<ProjectMembership> membershipRepository,
+                            ProjectCaller projectCaller) : IPrivilegeGuard
 {
     private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
     private readonly IFulowRepositoryBase<Permission> _permissionRepository = permissionRepository;
     private readonly IFulowRepositoryBase<RolePermissionRelation> _rolePermissionRepository = rolePermissionRepository;
     private readonly IFulowRepositoryBase<UserRoleRelation> _userRoleRepository = userRoleRepository;
     private readonly IFulowRepositoryBase<FulowApiKeyPermissionRelation> _apiKeyPermissionRepository = apiKeyPermissionRepository;
+    private readonly IFulowRepositoryBase<ProjectMembership> _membershipRepository = membershipRepository;
+    private readonly ProjectCaller _projectCaller = projectCaller;
 
     private HttpContext Request => _httpContextAccessor.HttpContext;
 
@@ -58,7 +63,20 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
 
         var current = await GetRolePermissionIdsAsync([roleId], cancellationToken);
 
-        await EnsureCallerHoldsAsync((permissionIds ?? []).Except(current), cancellationToken);
+        var added = (permissionIds ?? []).Except(current).ToList();
+
+        if (added.Count == 0)
+            return;
+
+        await EnsureCallerHoldsAsync(added, cancellationToken);
+
+        // The members who have this role get the added permissions in their projects, so the caller holds them there too.
+        var memberships = await _membershipRepository.GetAllAsync(condition: membership => membership.RoleId == roleId,
+                                                                  projection: membership => new ProjectMembership { ProjectId = membership.ProjectId },
+                                                                  cancellationToken: cancellationToken);
+
+        foreach (var projectId in memberships.Select(membership => membership.ProjectId).Distinct())
+            await EnsureHoldsAsync(added, await GetCallerPermissionsInAsync(projectId, cancellationToken), cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -86,7 +104,11 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
         if (IsExempt)
             return;
 
-        await EnsureHoldsAsync(await GetRolePermissionIdsAsync([.. roleIds ?? []], cancellationToken), [.. callerPermissions ?? []], cancellationToken);
+        // Giving or taking away a role in a project needs a project permission there, whatever the role holds.
+        if (callerPermissions?.Any(PermissionScopes.IsProjectPermission) != true)
+            Forbid();
+
+        await EnsureHoldsAsync(await GetRolePermissionIdsAsync([.. roleIds ?? []], cancellationToken), [.. callerPermissions], cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -143,6 +165,14 @@ public class PrivilegeGuard(IHttpContextAccessor httpContextAccessor,
 
     private Task EnsureCallerHoldsAsync(IEnumerable<int> permissionIds, CancellationToken cancellationToken)
         => EnsureHoldsAsync(permissionIds, CallerInstancePermissions, cancellationToken);
+
+    /// <summary>
+    /// The caller's permissions in a project, whichever project the request runs in.
+    /// </summary>
+    private async Task<HashSet<string>> GetCallerPermissionsInAsync(int projectId, CancellationToken cancellationToken)
+        => projectId == ProjectDefaults.DefaultProjectId
+            ? CallerInstancePermissions
+            : [.. await _projectCaller.GetPermissionsInAsync(projectId, cancellationToken)];
 
     private async Task EnsureHoldsAsync(IEnumerable<int> permissionIds, HashSet<string> callerPermissions, CancellationToken cancellationToken)
     {

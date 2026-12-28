@@ -93,7 +93,9 @@ Instance-wide things (users, roles, single sign-on, branding, system administrat
 | `ProjectMemberManagement.List` | Project | Seeing the members of the project you work in. |
 | `ProjectMemberManagement.Update` | Project | Adding, changing and removing members of the project you work in. |
 
-A project owner sees the Projects section with the members of their own project. Nobody can give a role whose permissions they do not hold themselves in that project, or take away such a role from someone else.
+A project owner sees the Projects section with the members of their own project. Nobody can give a role whose permissions they do not hold themselves in that project, or take away such a role from someone else. Someone without any project permission in a project cannot give or take away roles there at all.
+
+Adding a permission to a project role gives it to everyone who has the role, so whoever adds it needs that permission in every project where a member has the role. Otherwise ask a super admin, or make a separate role for the project.
 
 ### Members From Single Sign-On
 

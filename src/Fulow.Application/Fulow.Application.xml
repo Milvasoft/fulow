@@ -33182,7 +33182,10 @@
             <summary>Checks that the caller may put these permissions on a new role.</summary>
         </member>
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanChangeRolePermissionsAsync(System.Int32,System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
-            <summary>Checks that the caller may set this permission list on an existing role.</summary>
+            <summary>
+            Checks that the caller may set this permission list on an existing role. The caller also holds what is added in
+            every project where a member has the role.
+            </summary>
         </member>
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanManageRoleAsync(System.Int32,System.Threading.CancellationToken)">
             <summary>Checks that the caller may modify or delete this role.</summary>
@@ -33192,8 +33195,9 @@
         </member>
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanGrantRolesAsync(System.Collections.Generic.IEnumerable{System.Int32},System.Collections.Generic.IReadOnlyCollection{System.String},System.Threading.CancellationToken)">
             <summary>
-            Checks that a caller holding <paramref name="callerPermissions"/> may give or take away these roles. Used where
-            the permissions that count are not the ones of the request's project, such as the members of another project.
+            Checks that a caller holding <paramref name="callerPermissions"/> in a project may give or take away these roles
+            there. Used where the permissions that count are not the ones of the request's project, such as the members of
+            another project. A caller without any project permission there may not, not even a role that is still empty.
             </summary>
         </member>
         <member name="M:Fulow.Application.Interfaces.IPrivilegeGuard.EnsureCanChangeUserRolesAsync(System.Int32,System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
@@ -37392,7 +37396,7 @@
         <member name="T:Fulow.Application.Utils.PermissionManager.PrivilegeGuard">
             <inheritdoc cref="T:Fulow.Application.Interfaces.IPrivilegeGuard"/>
         </member>
-        <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.Permission},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.RolePermissionRelation},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.UserRoleRelation},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApiKeyPermissionRelation})">
+        <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.#ctor(Microsoft.AspNetCore.Http.IHttpContextAccessor,Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.Permission},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.RolePermissionRelation},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.UserRoleRelation},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.FulowApiKeyPermissionRelation},Fulow.Application.Interfaces.IFulowRepositoryBase{Fulow.Domain.ProjectMembership},Fulow.Application.Features.Projects.ProjectCaller)">
             <inheritdoc cref="T:Fulow.Application.Interfaces.IPrivilegeGuard"/>
         </member>
         <member name="P:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.CallerInstancePermissions">
@@ -37429,6 +37433,11 @@
         </member>
         <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.EnsureCanGrantApiKeyPermissionsAsync(System.Nullable{System.Int32},System.Collections.Generic.IEnumerable{System.Int32},System.Threading.CancellationToken)">
             <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Application.Utils.PermissionManager.PrivilegeGuard.GetCallerPermissionsInAsync(System.Int32,System.Threading.CancellationToken)">
+            <summary>
+            The caller's permissions in a project, whichever project the request runs in.
+            </summary>
         </member>
         <member name="T:Fulow.Application.Utils.Projects.FulowClaimTypes">
             <summary>

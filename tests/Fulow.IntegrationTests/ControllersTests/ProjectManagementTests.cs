@@ -324,6 +324,35 @@ public class ProjectManagementTests(ProjectsWebApplicationFactory factory, ITest
     }
 
     [Fact]
+    public async Task ProjectRoles_AreGivenAndFilledOnlyWithWhatTheCallerHoldsInTheProjectsThatUseThem()
+    {
+        var root = await LoginAsync(GlobalConstant.RootUsername);
+        var target = await CreateProjectAsync(root, "Target", "target");
+
+        // Holds these permissions in the Default project and is no member of "target".
+        await SeedUserWithPermissionsAsync("erin", "defaultpass", PermissionCatalog.ProjectManagement.Update, PermissionCatalog.RoleManagement.Update, PermissionCatalog.ScheduledJobManagement.List);
+
+        var ids = await SeedPermissionsAsync(PermissionCatalog.ScheduledJobManagement.List);
+        var empty = await SeedProjectRoleAsync("Empty");
+        var bob = await SeedUserAsync("bob");
+        var erin = await LoginAsync("erin");
+
+        (await SendRawAsync(erin, HttpMethod.Put, "projects/project/members", new { projectId = target, userId = bob.Id, roleId = empty })).StatusCode.Should().Be(HttpStatusCode.Forbidden, "erin holds no permission in target");
+        (await GetDbContext().ProjectMemberships.AnyAsync(m => m.ProjectId == target)).Should().BeFalse();
+
+        await AddMembershipAsync(target, bob.Id, empty);
+
+        var fill = new { id = empty, permissionIdList = new { value = ids.Values.ToList(), isUpdated = true } };
+
+        (await SendRawAsync(erin, HttpMethod.Put, "roles/role", fill)).StatusCode.Should().Be(HttpStatusCode.Forbidden, "the role is used in target, where erin does not hold the permission");
+        (await GetDbContext().RolePermissionRelations.AnyAsync(r => r.RoleId == empty)).Should().BeFalse();
+
+        await GetDbContext().ProjectMemberships.Where(m => m.ProjectId == target).ExecuteDeleteAsync();
+
+        (await SendAsync(erin, HttpMethod.Put, "roles/role", fill)).Ok.Should().BeTrue("no project uses the role any more");
+    }
+
+    [Fact]
     public async Task InstanceRoleAndUserChanges_DoNotCountThePermissionsOfTheRequestsProject()
     {
         var root = await LoginAsync(GlobalConstant.RootUsername);
