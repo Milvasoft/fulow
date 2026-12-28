@@ -65,3 +65,11 @@ The API ignores a worker status message whose job id is not the occurrence's job
 ## Releases
 
 Docker images are signed with cosign (keyless). GitHub releases carry an SBOM, the packaged Helm chart and signed checksums; CLI releases carry an SBOM and signed checksums. See `.github/DOCKER_SECURITY.md` for the verify commands.
+
+## Release 2.18.4
+
+| Change | What you may notice | What to do |
+|--------|---------------------|------------|
+| In the API image only `/app/data` and `/tmp` are writable; the shipped Compose files also run the container with a read-only root file system | Files kept in another folder inside the container (a Local file store without a volume) are not carried over when the container is replaced | Copy them out before upgrading, and mount a volume for the Local file store ([Files](47-files.md)). A store whose `RootPath` is elsewhere under `/app` needs a volume there |
+| Git sync accepts regular files and folders only | A repository that contains symbolic links in the synced folder no longer syncs | Replace the links with the files they point to |
+| A project role can be given or extended, and a user changed, only by someone who holds those permissions in the project | A project administrator or a project API key with fewer permissions gets 403 | Give the caller those permissions, or let a super admin do it ([Projects](41-projects.md)) |
