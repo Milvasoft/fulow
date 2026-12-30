@@ -19,14 +19,14 @@ Fulow has three moving parts: the **API** (dashboard, REST API, scheduler and ba
 
 ### Reference Numbers
 
-From [Scaling](09-scaling.md), measured on one machine with every component on it:
+From [Scaling](09-scaling.md), each measured with every component on one machine:
 
 | Setup | Throughput |
 |---|---|
 | Redis + RabbitMQ, one API, one HTTP worker, 1000 jobs at once | 316–350 jobs/s |
 | PostgreSQL only (worker gateway), same load | 201–202 jobs/s |
-| Redis + RabbitMQ, one API, one HTTP worker, 5000 jobs at once | 249–250 jobs/s |
-| Same load, two API instances | 375–392 jobs/s |
+| Redis + RabbitMQ, one API, two HTTP workers, 20,000 jobs at once (2.18.3, faster machine) | 771–857 jobs/s |
+| Same load, two API instances | 503–697 jobs/s |
 
 A worker's capacity is `MaxParallelJobs / average job duration`. 10 parallel jobs of 2 seconds each is 5 jobs/s, 18,000 per hour. Most installations are limited by how long their jobs take, not by Fulow.
 

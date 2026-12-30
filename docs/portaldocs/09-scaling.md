@@ -154,15 +154,16 @@ server {
 
 > **Note**: Enable WebSocket support for SignalR (`Upgrade` and `Connection` headers). Set `X-Real-IP` and `X-Forwarded-For` to the client address (do not pass on the client's own), and list the proxy under `FulowConfig__ForwardedHeaders__KnownProxies__0`, so that sign-in limits count per client. See [Security](12-security.md).
 
-### Dispatcher Leader Election
+### Several Dispatchers
 
-Only **one dispatcher** should be active. Fulow uses Redis distributed locking:
+The dispatcher runs in **every API instance**, and all of them hand out jobs. A lock per job, in Redis or PostgreSQL, makes sure that each
+run is sent only once:
 
 ```
-1. Each API instance attempts to acquire dispatcher lock
-2. Lock winner runs dispatcher service
-3. Other instances skip dispatch (passive standby)
-4. If leader fails, lock expires, another instance takes over
+1. Each API instance reads the jobs that are due
+2. It takes the lock of each job; a job locked by another instance is left to that instance
+3. It checks that the job is still due, sends it and releases the lock
+4. If an instance dies, its locks expire and another instance takes over the jobs
 ```
 
 Configure lock TTL:
@@ -230,33 +231,74 @@ For high availability, use RabbitMQ clustering with quorum queues.
 
 ### Reference Numbers
 
-5000 one-time HTTP jobs, all due at the same second, with Redis and RabbitMQ. Each row is the range of two runs:
+Measured with Fulow 2.18.3 on 27-28 December 2026, with Redis and RabbitMQ and two HTTP workers. Everything ran on one
+shared machine, so read the numbers as a guide, not as a promise for your servers. The [method](#how-it-was-measured) is
+below.
 
-| API instances | Workers | Throughput | All done after | Wait until the start, p50 |
-| ------------- | ------- | ---------- | -------------- | ------------------------- |
-| 1             | 1       | 249-250 jobs/s | 20.3-20.8 s | 10.2-10.7 s |
-| 1             | 2       | 219-240 jobs/s | 21.4-23.2 s | 11.0-11.9 s |
-| 2             | 1       | 375-392 jobs/s | 13.0-13.9 s | 6.7-6.9 s |
-| 2             | 2       | 331-369 jobs/s | 14.4-15.2 s | 6.8-7.3 s |
-| 3             | 3       | 370-386 jobs/s | 13.0-13.7 s | 6.7-7.0 s |
+**Handing out and running jobs.** One-time HTTP jobs, all due at the same second. Median of three runs, with the range:
 
-What this says for short jobs:
+| API instances | Jobs   | Throughput             | All done after | Wait until the start, p50 |
+| ------------- | ------ | ---------------------- | -------------- | ------------------------- |
+| 1             | 5,000  | 774 jobs/s (751-804)   | 6.5 s          | 4.1 s                     |
+| 1             | 20,000 | 834 jobs/s (771-857)   | 24.0 s         | 12.2 s                    |
+| 2             | 5,000  | 555 jobs/s (472-1,043) | 9.0 s          | 2.4 s                     |
+| 2             | 20,000 | 519 jobs/s (503-697)   | 38.5 s         | 17.4 s                    |
 
-* **Handing out jobs was the limit, not running them.** The last job ended 0.3 to 3.3 seconds after the last one was
-  handed out, so a second worker added nothing.
-* **A second API instance gave about half more throughput.** A third gave nothing more here. PostgreSQL, Redis, RabbitMQ, all
-  API instances and all workers shared one machine, so these runs do not tell whether the software or the machine
-  stopped it.
+**Jobs that run every second.** Two API instances, 120 seconds, three runs each:
+
+| Jobs due every second | Runs skipped | Start delay, p99 |
+| --------------------- | ------------ | ---------------- |
+| 60                    | 0%           | 0.3-1.0 s        |
+| 100                   | 0%           | 0.5-1.1 s        |
+| 250                   | 0%           | 0.4-0.8 s        |
+| 500                   | 14-45%       | 11-15 s          |
+| 1,000                 | 54-64%       | 14-15 s          |
+
+A run is skipped when the dispatcher gets to it so late that the next one is already due. The API writes a warning with
+the number of skipped runs to its log, at most once a minute.
+
+**Killing a component** while 4,000 jobs run, with two API instances and two workers, three runs each:
+
+| Killed   | Jobs lost | Jobs that ran twice | All done after |
+| -------- | --------- | ------------------- | -------------- |
+| RabbitMQ | 0         | 0                   | 41-63 s        |
+| Worker   | 0         | 63-64               | 17-18 s        |
+| API      | 0         | 0                   | 12-15 s        |
+
+The jobs that ran twice were running when the worker died. Nobody had finished them, so they started again; see
+[Idempotency](08-reliability.md#idempotency).
+
+**Lists and search** with 300,000 jobs and 2 million executions, one API instance, median response time:
+
+| Request                                | 1 client | 128 clients |
+| -------------------------------------- | -------- | ----------- |
+| Job list                               | 2.5 ms   | 39 ms       |
+| Job search, few matches                | 4.5 ms   | 43 ms       |
+| Execution list                         | 3.4 ms   | 44 ms       |
+| Execution search by job name           | 11 ms    | 210 ms      |
+| Execution search without a match       | 7.0 ms   | 130 ms      |
+
+What this says:
+
+* **A second API instance is for availability, not for speed.** One instance handed out 20,000 jobs faster than two did
+  in every run, also when both setups were measured in turns within the same hour (825 against 526 jobs/s). With two
+  instances there were pauses of several seconds in which neither handed out a job. The cause has not been found yet.
+* **Keep jobs that run every second to about 250.** At 500 the dispatcher no longer keeps up here. Jobs with longer
+  intervals only count in the second they are due.
 * **Long jobs are different.** A job that takes seconds keeps its slot that long, and there the number of workers and
   `MaxParallelJobs` decide. Use the formula at the top of this page.
 
-These runs were made before the dispatcher sent up to 16 jobs at a time over channels that stay open. On another machine,
-one dispatcher that handed 5000 due jobs to RabbitMQ went from 302 to about 790 jobs per second with that change. The table
-has not been measured again since.
+#### How it was measured
 
-Method: one Windows 11 PC with 16 logical processors and Docker Desktop (15.6 GB of memory), shared with other
-containers; a new, empty stack for every run; workers with 64 parallel jobs; each job a GET of an nginx container that
-answers at once. Every job completed exactly once in all ten runs. To measure your own machine:
+- Machine: one Windows PC with a Ryzen 9 9950X and Docker Desktop, shared with other containers. A run was
+  repeated when the CPU was more than 40% busy before it, or when other programs used more than 55% during it.
+- Limits: API 4 cores and 4 GB per instance, HTTP worker 2 cores and 2 GB each with 64 parallel jobs, PostgreSQL 4 cores
+  and 8 GB, RabbitMQ 2 cores and 4 GB, Redis 1 core and 2 GB.
+- Images: `fulow-api:2.18.3` and `fulow-http-worker:2.12.2`, dispatcher polling every second.
+- Load: each job is a GET of a small HTTP server that answers at once and counts the calls. Lost jobs and second runs come
+  from that count, not from Fulow's own records.
+
+To measure your own machine:
 
 ```bash
 node tools/load-test/run.mjs
@@ -413,7 +455,7 @@ RabbitMQ: every job waited for one round trip per job ahead of it to flush its l
 how much was not measured separately.
 
 Several API and worker instances were measured for Redis and RabbitMQ only: see [Reference Numbers](#reference-numbers).
-That load is five times larger, so do not compare the two tables with each other.
+That load is larger and ran on another machine, so do not compare the two tables with each other.
 
 ---
 
