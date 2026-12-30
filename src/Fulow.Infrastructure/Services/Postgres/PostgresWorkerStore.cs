@@ -26,9 +26,9 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
 
     private const string _addCountSql = """
         INSERT INTO "CoordinationJobCounts" AS c ("WorkerId", "InstanceId", "JobType", "Count", "ExpiresAt")
-        VALUES (@worker, @instance, @type, GREATEST(0, @delta), clock_timestamp() + @ttl)
+        VALUES (@worker, @instance, @type, GREATEST(@floor, @delta), clock_timestamp() + @ttl)
         ON CONFLICT ("WorkerId", "InstanceId", "JobType") DO UPDATE SET
-            "Count" = GREATEST(0, CASE WHEN c."ExpiresAt" > clock_timestamp() THEN c."Count" ELSE 0 END + @delta),
+            "Count" = GREATEST(@floor, CASE WHEN c."ExpiresAt" > clock_timestamp() THEN c."Count" ELSE 0 END + @delta),
             "ExpiresAt" = EXCLUDED."ExpiresAt"
         """;
 
@@ -156,7 +156,7 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
         // An instance's count is capped by the job count of its heartbeat: without the cap, a job lost to the zombie detector
         // would hold capacity until its counter expires.
         var current = await dataSource.ScalarAsync<long>("""
-            SELECT COALESCE(SUM(CASE WHEN c."InstanceId" = '' THEN c."Count" ELSE LEAST(c."Count", COALESCE(i."CurrentJobs", 0)) END), 0)
+            SELECT COALESCE(SUM(CASE WHEN c."InstanceId" = '' THEN c."Count" ELSE LEAST(GREATEST(0, c."Count"), COALESCE(i."CurrentJobs", 0)) END), 0)
             FROM "CoordinationJobCounts" c
             LEFT JOIN "CoordinationWorkerInstances" i ON i."WorkerId" = c."WorkerId" AND i."InstanceId" = c."InstanceId" AND i."ExpiresAt" > clock_timestamp()
             WHERE c."WorkerId" = @worker AND c."JobType" = @type AND c."ExpiresAt" > clock_timestamp()
@@ -170,7 +170,7 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
         (int)await dataSource.ScalarAsync<long>("""
             SELECT COALESCE(SUM(LEAST(c."Running", i."CurrentJobs")), 0)::bigint
             FROM "CoordinationWorkerInstances" i
-            JOIN (SELECT "InstanceId", SUM("Count") AS "Running"
+            JOIN (SELECT "InstanceId", SUM(GREATEST(0, "Count")) AS "Running"
                   FROM "CoordinationJobCounts"
                   WHERE "WorkerId" = @worker AND "ExpiresAt" > clock_timestamp()
                   GROUP BY "InstanceId") c ON c."InstanceId" = i."InstanceId"
@@ -179,11 +179,11 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
 
     /// <inheritdoc/>
     public Task IncrementConsumerJobCountAsync(string workerId, string jobType, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
-        AddCountAsync(workerId, _workerLevel, jobType, 1, _workerJobCountTtl, cancellationToken));
+        AddCountAsync(workerId, _workerLevel, jobType, 1, 0, _workerJobCountTtl, cancellationToken));
 
     /// <inheritdoc/>
     public Task DecrementConsumerJobCountAsync(string workerId, string jobType, CancellationToken cancellationToken = default) => outage.RunAsync(() =>
-        AddCountAsync(workerId, _workerLevel, jobType, -1, _workerJobCountTtl, cancellationToken));
+        AddCountAsync(workerId, _workerLevel, jobType, -1, 0, _workerJobCountTtl, cancellationToken));
 
     /// <inheritdoc/>
     public Task BatchUpdateConsumerJobCountsAsync(Dictionary<string, int> updates, CancellationToken cancellationToken = default) => outage.RunAsync(async () =>
@@ -196,8 +196,11 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
             // "workerId:instanceId:jobType"
             var parts = key.Split(':');
 
+            // The count may go below zero for a moment: with several API instances the end of a job can be counted before its
+            // start. Stopping at zero would lose that end, and the start would then stay in the count for good. Readers take a
+            // count below zero as zero.
             if (parts.Length == 3 && delta != 0)
-                await AddCountAsync(parts[0], parts[1], parts[2], delta, _instanceJobCountTtl, cancellationToken);
+                await AddCountAsync(parts[0], parts[1], parts[2], delta, int.MinValue, _instanceJobCountTtl, cancellationToken);
         }
     });
 
@@ -234,8 +237,8 @@ public class PostgresWorkerStore(NpgsqlDataSource dataSource, PostgresOutageGuar
         return true;
     }, default);
 
-    private Task AddCountAsync(string workerId, string instanceId, string jobType, int delta, TimeSpan ttl, CancellationToken cancellationToken)
-        => dataSource.ExecuteAsync(_addCountSql, cancellationToken, ("worker", workerId), ("instance", instanceId), ("type", jobType), ("delta", delta), ("ttl", ttl));
+    private Task AddCountAsync(string workerId, string instanceId, string jobType, int delta, int floor, TimeSpan ttl, CancellationToken cancellationToken)
+        => dataSource.ExecuteAsync(_addCountSql, cancellationToken, ("worker", workerId), ("instance", instanceId), ("type", jobType), ("delta", delta), ("floor", floor), ("ttl", ttl));
 
     private Task KeepMetadataAsync(string[] workerIds, CancellationToken cancellationToken)
         => dataSource.ExecuteAsync("""

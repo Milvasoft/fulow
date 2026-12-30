@@ -576,7 +576,7 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
 
                 await Task.WhenAll(perInstance.SelectMany(p => new Task[] { p.Counts, p.Reported }));
 
-                return perInstance.Sum(p => Math.Min(p.Counts.Result.Sum(ParseCount), ParseCount(p.Reported.Result)));
+                return perInstance.Sum(p => Math.Min(p.Counts.Result.Sum(ParseRunning), ParseCount(p.Reported.Result)));
             },
             fallback: async () => 0,
             operationName: "GetRunningJobCount",
@@ -605,10 +605,16 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
         var total = ParseCount(workerLevelCount.Result);
 
         foreach (var (count, reported) in perInstance)
-            total += Math.Min(ParseCount(count.Result), ParseCount(reported.Result));
+            total += Math.Min(ParseRunning(count.Result), ParseCount(reported.Result));
 
         return total;
     }
+
+    /// <summary>
+    /// The running jobs of one type on an instance. Below zero the end of a job was counted before its start, see
+    /// <see cref="BatchUpdateConsumerJobCountsAsync"/>.
+    /// </summary>
+    private static int ParseRunning(RedisValue value) => Math.Max(0, ParseCount(value));
 
     private static int ParseCount(RedisValue value) => value.HasValue && int.TryParse(value.ToString(), out var parsed) ? parsed : 0;
 
@@ -676,7 +682,9 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
                         instanceGroups[groupKey][jobType] = netChange;
                     }
 
-                    // Lua script for HASH-based batch update with floor check
+                    // The count may go below zero for a moment: with several API instances the end of a job can be counted
+                    // before its start. Stopping at zero would lose that end, and the start would then stay in the count for
+                    // good. Readers take a count below zero as zero.
                     var luaScript = @"
                         local hashKey = KEYS[1]
                         local argIndex = 1
@@ -686,14 +694,7 @@ public class RedisWorkerService(IConnectionMultiplexer redis,
                             local netChange = tonumber(ARGV[argIndex + 1])
 
                             if netChange ~= 0 then
-                                local current = tonumber(redis.call('HGET', hashKey, jobType) or 0)
-                                local newValue = current + netChange
-
-                                if newValue < 0 then
-                                    newValue = 0
-                                end
-
-                                redis.call('HSET', hashKey, jobType, newValue)
+                                redis.call('HINCRBY', hashKey, jobType, netChange)
                             end
 
                             argIndex = argIndex + 2

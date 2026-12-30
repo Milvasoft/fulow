@@ -8,6 +8,7 @@ using Fulow.Application.Interfaces;
 using Fulow.Application.Interfaces.Coordination;
 using Fulow.Application.Utils.Constants;
 using Fulow.Application.Utils.Models.Options;
+using Fulow.Domain;
 using Fulow.Infrastructure.BackgroundServices;
 using Fulow.Infrastructure.Services.RabbitMQ;
 using Fulow.Infrastructure.Telemetry;
@@ -15,7 +16,9 @@ using Fulow.IntegrationTests.TestBase;
 using Milvasoft.Fulow.Sdk.Domain;
 using Milvasoft.Fulow.Sdk.Domain.Enums;
 using Milvasoft.Fulow.Sdk.Domain.JsonModels;
+using Milvasoft.Fulow.Sdk.Models;
 using Milvasoft.Fulow.Sdk.Utils;
+using Npgsql;
 using RabbitMQ.Client;
 using System.Text;
 using System.Text.Json;
@@ -1643,6 +1646,75 @@ public class StatusTrackerServiceTests(ServicesWebApplicationFactory factory, IT
 
         updated.Status.Should().Be(JobOccurrenceStatus.Completed);
         updated.Result.Should().Be("done");
+    }
+
+    [Fact]
+    public async Task ProcessStatusUpdate_StartAndEndOnTwoInstancesAtOnce_ShouldLeaveNoRunningJobOnTheWorker()
+    {
+        // Found by the load tests: with two API instances the start and the end of a short job are handled at the same
+        // time. Each time one running job was left in the count of the worker, until the dispatcher took it for full.
+        await InitializeAsync();
+        await PurgeAllQueuesAsync();
+
+        var workerId = $"race-{Guid.CreateVersion7():N}";
+        var instanceId = $"{workerId}-1";
+        var job = await SeedScheduledJobAsync("RaceJob");
+        var occurrence = await SeedJobOccurrenceAsync(jobId: job.Id, jobName: job.JobNameInWorker, status: JobOccurrenceStatus.Queued);
+        var workers = _serviceProvider.GetRequiredService<IWorkerStore>();
+
+        await workers.RegisterWorkerAsync(new WorkerDiscoveryRequest { WorkerId = workerId, InstanceId = instanceId, DisplayName = workerId, HostName = "test", IpAddress = "127.0.0.1", MaxParallelJobs = 10, Version = "1.0.0" });
+        await workers.UpdateHeartbeatAsync(workerId, instanceId, 10);
+
+        // The occurrence belongs to the worker that reports it
+        await GetDbContext().JobOccurrences.Where(o => o.Id == occurrence.Id).ExecuteUpdateAsync(s => s.SetProperty(o => o.WorkerId, workerId));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var first = CreateStatusTrackerService();
+        var second = CreateStatusTrackerService();
+
+        try
+        {
+            await first.StartAsync(cts.Token);
+            await second.StartAsync(cts.Token);
+            await Task.Delay(1500, cts.Token);
+
+            // Both instances read the row as Queued, then wait for it: the queue hands its messages out in turns.
+            await using var blocker = new NpgsqlConnection(_factory.GetConnectionString());
+            await blocker.OpenAsync(cts.Token);
+
+            await using (var transaction = await blocker.BeginTransactionAsync(cts.Token))
+            {
+                await using var lockRow = new NpgsqlCommand($"""SELECT 1 FROM "{TableNames.JobOccurrences}" WHERE "Id" = @id FOR NO KEY UPDATE""", blocker, transaction);
+                lockRow.Parameters.AddWithValue("id", occurrence.Id);
+                await lockRow.ExecuteScalarAsync(cts.Token);
+
+                JobStatusUpdateMessage Update(JobOccurrenceStatus status) => new() { OccurrenceId = occurrence.Id, JobId = job.Id, WorkerId = workerId, InstanceId = instanceId, Status = status, StartTime = DateTime.UtcNow };
+
+                await PublishStatusUpdateAsync(Update(JobOccurrenceStatus.Running), cts.Token);
+                await Task.Delay(1500, cts.Token);
+
+                var completed = Update(JobOccurrenceStatus.Completed);
+                completed.EndTime = DateTime.UtcNow;
+                completed.DurationMs = 5;
+
+                await PublishStatusUpdateAsync(completed, cts.Token);
+                await Task.Delay(1500, cts.Token);
+
+                await transaction.CommitAsync(cts.Token);
+            }
+
+            (await WaitForConditionAsync(async () => (await GetOccurrenceAsync(occurrence.Id, cts.Token))?.Status == JobOccurrenceStatus.Completed,
+                                         timeout: TimeSpan.FromSeconds(15), pollInterval: TimeSpan.FromMilliseconds(200), cancellationToken: cts.Token)).Should().BeTrue();
+
+        }
+        finally
+        {
+            await first.StopAsync(CancellationToken.None);
+            await second.StopAsync(CancellationToken.None);
+        }
+
+        (await workers.GetRunningJobCountAsync(workerId, cts.Token)).Should().Be(0, "the job is over, whichever instance wrote its start");
     }
 
     [Fact]

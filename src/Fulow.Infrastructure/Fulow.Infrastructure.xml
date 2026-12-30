@@ -923,10 +923,10 @@
             Fetches occurrences from database by occurrence IDs (message.OccurrenceId is Occurrence.Id).
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.BackgroundServices.StatusTrackerService.ApplyStatusUpdatesAsync(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.BackgroundServices.StatusTrackerService.ApplyStatusUpdates(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Threading.CancellationToken)">
             <summary>
             Applies status updates to occurrences in memory and collects side effects.
-            Returns circuit breaker updates and consumer counter updates for batch processing.
+            Returns circuit breaker updates for batch processing.
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.StatusTrackerService.PersistOccurrenceChangesAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Threading.CancellationToken)">
@@ -935,6 +935,20 @@
             or the zombie detector), so a late non-final update is checked against the locked row: it must never
             overwrite a final status, and an update of an attempt must not overwrite the next one. Rows rejected that way are removed from <paramref name="occurrences"/>.
             </summary>
+            <returns>The status each written row had until then, read under its lock.</returns>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.StatusTrackerService.CountTransitionsAsync(System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.JsonModels.JobStatusUpdateMessage},System.Collections.Generic.Dictionary{System.Guid,Milvasoft.Fulow.Sdk.Domain.Enums.JobOccurrenceStatus},System.Threading.CancellationToken)">
+            <summary>
+            Counts the status changes that were really written: in the dashboard counters, and in the returned updates of the
+            running jobs per worker.
+            </summary>
+            <remarks>
+            The change is the one between the locked row and the written value, not the one from the status this batch had read.
+            Several API instances share the status queue, so the Running and the Completed of one job often reach two of them at
+            the same time. Both had read Queued: the start was counted although its write was rejected, and the end was not
+            counted as the end of a running job. Each time the worker kept one running job too many, until the dispatcher took it
+            for full and waited for its next heartbeat.
+            </remarks>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.StatusTrackerService.DrainPendingRedisCompletionsAsync(System.Threading.CancellationToken)">
             <summary>
@@ -8096,6 +8110,12 @@
             Totals the running jobs of one type. The status tracker counts per instance, so the total covers the live instances.
             An instance's count is capped by the job count it reports in its heartbeat: the counters are only decremented on a
             Running to final transition, and without the cap a job lost to the zombie detector would hold capacity indefinitely.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.Redis.RedisWorkerService.ParseRunning(StackExchange.Redis.RedisValue)">
+            <summary>
+            The running jobs of one type on an instance. Below zero the end of a job was counted before its start, see
+            <see cref="M:Fulow.Infrastructure.Services.Redis.RedisWorkerService.BatchUpdateConsumerJobCountsAsync(System.Collections.Generic.Dictionary{System.String,System.Int32},System.Threading.CancellationToken)"/>.
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.Redis.RedisWorkerService.IncrementConsumerJobCountAsync(System.String,System.String,System.Threading.CancellationToken)">

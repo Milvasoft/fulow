@@ -336,13 +336,15 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
         }
 
         // Apply status updates and collect side effects
-        var updateResult = await ApplyStatusUpdatesAsync(occurrences, statusByOccurrenceId, cancellationToken);
+        var updateResult = ApplyStatusUpdates(occurrences, statusByOccurrenceId, cancellationToken);
 
         // Before the occurrences, so a failed write is retried with the batch instead of losing what a call cost
         await RecordAiUsageAsync(occurrences, statusByOccurrenceId, cancellationToken);
 
         // Persist changes to database
-        await PersistOccurrenceChangesAsync(dbContext, occurrences, cancellationToken);
+        var replacedStatuses = await PersistOccurrenceChangesAsync(dbContext, occurrences, cancellationToken);
+
+        var consumerCounterUpdates = await CountTransitionsAsync(occurrences, statusByOccurrenceId, replacedStatuses, cancellationToken);
 
         // Workflow steps move their runs on.
         var runIds = occurrences.Where(o => o.WorkflowRunId != null).Select(o => o.WorkflowRunId.Value).Distinct().ToList();
@@ -387,8 +389,8 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
             await ProcessCircuitBreakerUpdatesAsync(dbContext, updateResult.CircuitBreakerUpdates, cancellationToken);
 
         // Batch update consumer counters (SINGLE Redis Lua script call!)
-        if (updateResult.ConsumerCounterUpdates.Count > 0)
-            await UpdateConsumerCountersBatchAsync(updateResult.ConsumerCounterUpdates, cancellationToken);
+        if (consumerCounterUpdates.Count > 0)
+            await UpdateConsumerCountersBatchAsync(consumerCounterUpdates, cancellationToken);
 
         // Update Redis state (running/completed markers)
         await UpdateRedisStateAsync(occurrences, cancellationToken);
@@ -543,9 +545,9 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
 
     /// <summary>
     /// Applies status updates to occurrences in memory and collects side effects.
-    /// Returns circuit breaker updates and consumer counter updates for batch processing.
+    /// Returns circuit breaker updates for batch processing.
     /// </summary>
-    private async Task<StatusUpdateResult> ApplyStatusUpdatesAsync(List<JobOccurrence> occurrences, Dictionary<Guid, JobStatusUpdateMessage> statusByOccurrenceId, CancellationToken cancellationToken)
+    private StatusUpdateResult ApplyStatusUpdates(List<JobOccurrence> occurrences, Dictionary<Guid, JobStatusUpdateMessage> statusByOccurrenceId, CancellationToken cancellationToken)
     {
         var occurrenceDict = occurrences.ToDictionary(o => o.Id); // Match by Occurrence.Id
         var result = new StatusUpdateResult();
@@ -621,25 +623,6 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
                     From = previousStatus,
                     To = newStatus
                 });
-
-            // Collect consumer counter updates for batch processing
-            if (!string.IsNullOrEmpty(message.WorkerId) && !string.IsNullOrEmpty(message.InstanceId) && !string.IsNullOrEmpty(occurrence.JobName) && previousStatus != newStatus)
-            {
-                result.ConsumerCounterUpdates.Add(new ConsumerCounterUpdate(message.WorkerId, message.InstanceId, occurrence.JobName, previousStatus, newStatus));
-            }
-
-            // Update real-time statistics counters for dashboard (SYNCHRONOUS for critical counters)
-            if (previousStatus != newStatus)
-            {
-                try
-                {
-                    await _redisStatsService.UpdateStatusCountersAsync(previousStatus, newStatus, cancellationToken);
-                }
-                catch (Exception ex)
-                {
-                    _logger.Warning(ex, "Failed to update the stats counters. Dashboard stats may be stale. Status: {Old} -> {New}, OccurrenceId: {OccurrenceId}", previousStatus, newStatus, occurrence.Id);
-                }
-            }
 
             // Track for circuit breaker update. A workflow step that asked to be run again later (retry-after) is
             // deferred, not failed: it neither counts towards auto-disable nor raises a failure alert.
@@ -743,12 +726,22 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     /// or the zombie detector), so a late non-final update is checked against the locked row: it must never
     /// overwrite a final status, and an update of an attempt must not overwrite the next one. Rows rejected that way are removed from <paramref name="occurrences"/>.
     /// </summary>
-    private static async Task PersistOccurrenceChangesAsync(FulowDbContext dbContext,
-                                                            List<JobOccurrence> occurrences,
-                                                            CancellationToken cancellationToken)
+    /// <returns>The status each written row had until then, read under its lock.</returns>
+    private static async Task<Dictionary<Guid, JobOccurrenceStatus>> PersistOccurrenceChangesAsync(FulowDbContext dbContext,
+                                                                                                   List<JobOccurrence> occurrences,
+                                                                                                   CancellationToken cancellationToken)
     {
+        var replacedStatuses = new Dictionary<Guid, JobOccurrenceStatus>(occurrences.Count);
+
+        bool CanWrite(JobOccurrence occurrence, JobOccurrenceConcurrencyExtensions.LockedOccurrenceRow row)
+        {
+            replacedStatuses[occurrence.Id] = row.Status;
+
+            return row.StepAttempt == occurrence.StepAttempt && !(_finalStatuses.Contains(row.Status) && _nonFinalStatuses.Contains(occurrence.Status));
+        }
+
         var rejected = await dbContext.BulkUpdateGuardedAsync(occurrences,
-                                                              (occurrence, row) => row.StepAttempt == occurrence.StepAttempt && !(_finalStatuses.Contains(row.Status) && _nonFinalStatuses.Contains(occurrence.Status)),
+                                                              CanWrite,
                                                               bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _updatePropNames,
                                                               cancellationToken);
 
@@ -758,6 +751,49 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
 
             occurrences.RemoveAll(o => rejectedIds.Contains(o.Id));
         }
+
+        return replacedStatuses;
+    }
+
+    /// <summary>
+    /// Counts the status changes that were really written: in the dashboard counters, and in the returned updates of the
+    /// running jobs per worker.
+    /// </summary>
+    /// <remarks>
+    /// The change is the one between the locked row and the written value, not the one from the status this batch had read.
+    /// Several API instances share the status queue, so the Running and the Completed of one job often reach two of them at
+    /// the same time. Both had read Queued: the start was counted although its write was rejected, and the end was not
+    /// counted as the end of a running job. Each time the worker kept one running job too many, until the dispatcher took it
+    /// for full and waited for its next heartbeat.
+    /// </remarks>
+    private async Task<List<ConsumerCounterUpdate>> CountTransitionsAsync(List<JobOccurrence> occurrences,
+                                                                          Dictionary<Guid, JobStatusUpdateMessage> statusByOccurrenceId,
+                                                                          Dictionary<Guid, JobOccurrenceStatus> replacedStatuses,
+                                                                          CancellationToken cancellationToken)
+    {
+        var consumerCounterUpdates = new List<ConsumerCounterUpdate>();
+
+        foreach (var occurrence in occurrences)
+        {
+            if (!replacedStatuses.TryGetValue(occurrence.Id, out var previousStatus) || previousStatus == occurrence.Status)
+                continue;
+
+            var message = statusByOccurrenceId[occurrence.Id];
+
+            if (!string.IsNullOrEmpty(message.WorkerId) && !string.IsNullOrEmpty(message.InstanceId) && !string.IsNullOrEmpty(occurrence.JobName))
+                consumerCounterUpdates.Add(new ConsumerCounterUpdate(message.WorkerId, message.InstanceId, occurrence.JobName, previousStatus, occurrence.Status));
+
+            try
+            {
+                await _redisStatsService.UpdateStatusCountersAsync(previousStatus, occurrence.Status, cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.Warning(ex, "Failed to update the stats counters. Dashboard stats may be stale. Status: {Old} -> {New}, OccurrenceId: {OccurrenceId}", previousStatus, occurrence.Status, occurrence.Id);
+            }
+        }
+
+        return consumerCounterUpdates;
     }
 
     /// <summary>
@@ -1243,7 +1279,6 @@ public class StatusTrackerService(IServiceProvider serviceProvider,
     private sealed class StatusUpdateResult
     {
         public Dictionary<Guid, CircuitBreakerUpdate> CircuitBreakerUpdates { get; } = [];
-        public List<ConsumerCounterUpdate> ConsumerCounterUpdates { get; } = [];
         public List<FailedOccurrenceInfo> FailedOccurrences { get; } = [];
     }
 

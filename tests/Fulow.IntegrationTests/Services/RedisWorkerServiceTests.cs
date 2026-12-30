@@ -563,7 +563,7 @@ public class RedisWorkerServiceTests(ServicesWebApplicationFactory factory, ITes
     }
 
     [Fact]
-    public async Task BatchUpdateConsumerJobCountsAsync_ShouldFloorAtZero()
+    public async Task BatchUpdateConsumerJobCountsAsync_BelowZero_ShouldReadAsZeroAndKeepTheDebt()
     {
         // Arrange
         await InitializeAsync();
@@ -577,15 +577,18 @@ public class RedisWorkerServiceTests(ServicesWebApplicationFactory factory, ITes
 
         var updates = new Dictionary<string, int>
         {
-            ["floor-batch-worker:instance-01:TestJob"] = -5  // -5 from 1 -> should floor at 0
+            ["floor-batch-worker:instance-01:TestJob"] = -2  // the end of a job counted before its start
         };
 
         // Act
         await workerService.BatchUpdateConsumerJobCountsAsync(updates);
 
         // Assert
-        var count = await db.HashGetAsync($"{RedisKeyPrefix}workers:floor-batch-worker:instances:instance-01:job_counts", "TestJob");
-        count.ToString().Should().Be("0");
+        await workerService.UpdateHeartbeatAsync("floor-batch-worker", "instance-01", 10);
+        (await workerService.GetRunningJobCountAsync("floor-batch-worker")).Should().Be(0);
+
+        await workerService.BatchUpdateConsumerJobCountsAsync(new() { ["floor-batch-worker:instance-01:TestJob"] = 1 });
+        (await workerService.GetRunningJobCountAsync("floor-batch-worker")).Should().Be(0, "the late start belongs to a job that is over");
     }
 
     #endregion
