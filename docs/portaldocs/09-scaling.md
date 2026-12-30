@@ -283,7 +283,7 @@ What this says:
 * **A second API instance is for availability, not for speed.** One instance handed out 20,000 jobs faster than two did
   in every run, also when both setups were measured in turns within the same hour (825 against 526 jobs/s). With two
   instances there were pauses of several seconds in which neither handed out a job: the count of running jobs drifted, and
-  the workers looked full until their next heartbeat. This is fixed after 2.18.4. Measured in turns on a smaller machine,
+  the workers looked full until their next heartbeat. This is fixed in 2.18.5. Measured in turns on a smaller machine,
   two instances then handed out 599-752 jobs/s instead of 321-401, about as many as one (655-687).
 * **Keep jobs that run every second to about 250.** At 500 the dispatcher no longer keeps up here. Jobs with longer
   intervals only count in the second they are due.
