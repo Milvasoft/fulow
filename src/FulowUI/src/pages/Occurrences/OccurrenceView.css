@@ -116,6 +116,7 @@
 .ov-seg > button:hover { color: var(--text-primary); }
 .ov-seg > button.on { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 0 0 1px var(--border-color), 0 1px 2px rgba(0, 0, 0, .08); }
 [data-theme="dark"] .ov-seg > button.on { background: rgba(255, 255, 255, .12); box-shadow: none; }
+.ov-seg > button.lvl-information.on { color: var(--info-color); }
 .ov-seg > button.lvl-warning.on { color: var(--ov-warn); }
 .ov-seg > button.lvl-error.on { color: var(--ov-bad); }
 
@@ -144,6 +145,7 @@
 .ov-ln-cat { color: var(--text-muted); margin-right: 6px; }
 .ov-ln-ex { color: var(--error-color); margin-right: 6px; }
 .ov-ln-data { margin: 4px 0 6px; font-family: inherit; white-space: normal; }
+.ov-ln.lvl-information .ov-ln-lv { color: var(--info-color); }
 .ov-ln.lvl-warning { background: rgba(var(--warning-color-rgb), .07); }
 .ov-ln.lvl-warning .ov-ln-lv { color: var(--warning-color); }
 .ov-ln.lvl-error,
