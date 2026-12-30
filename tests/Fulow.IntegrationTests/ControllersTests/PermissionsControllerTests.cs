@@ -85,6 +85,21 @@ public class PermissionsControllerTests(CustomWebApplicationFactory factory, ITe
     }
 
     [Fact]
+    public async Task GetPermissionsAsync_SortedByGroup_AsTheDashboardAsks_ShouldReturnPermissions()
+    {
+        // The API key and role dialogs load their permissions with this request.
+        await SeedRootUserAndSuperAdminRoleAsync();
+        await SeedPermissionsAsync(3);
+        var client = await _factory.CreateClient().LoginAsync();
+
+        var httpResponse = await client.PatchAsJsonAsync(_baseUrl, new { pageNumber = 1, rowCount = 100000, sorting = new { sortBy = "PermissionGroup", type = 0 } });
+        var result = await httpResponse.Content.ReadFromJsonAsync<ListResponse<PermissionListDto>>();
+
+        result.IsSuccess.Should().BeTrue(result.Messages?.FirstOrDefault()?.Message);
+        result.Data.Should().HaveCountGreaterThanOrEqualTo(3);
+    }
+
+    [Fact]
     public async Task GetPermissionsAsync_EmptyDatabase_ShouldReturnOnlySuperAdminPermission()
     {
         // Arrange

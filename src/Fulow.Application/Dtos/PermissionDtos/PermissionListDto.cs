@@ -25,7 +25,6 @@ public class PermissionListDto : FulowBaseDto<int>
     /// <summary>
     /// Permission group. (e.g. UserManagement) 
     /// </summary>
-    [Filterable(false)]
     public string PermissionGroup { get; set; }
 
     /// <summary>
