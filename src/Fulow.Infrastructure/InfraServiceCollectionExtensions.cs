@@ -24,7 +24,6 @@ using Fulow.Infrastructure.BackgroundServices;
 using Fulow.Infrastructure.BackgroundServices.Base;
 using Fulow.Infrastructure.HealthChecks;
 using Fulow.Infrastructure.InternalJobs;
-using Fulow.Infrastructure.LazyImpl;
 using Fulow.Infrastructure.Persistence.Context;
 using Fulow.Infrastructure.Persistence.Repository;
 using Fulow.Infrastructure.Services;
@@ -48,6 +47,7 @@ using Milvasoft.Caching.InMemory.Accessor;
 using Milvasoft.Caching.Redis;
 using Milvasoft.Caching.Redis.Accessor;
 using Milvasoft.Components.Excel;
+using Milvasoft.Core;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.DataAccess.EfCore;
 using Milvasoft.Interception.Decorator;
@@ -99,7 +99,7 @@ public static class InfraServiceCollectionExtensions
         services.AddHostedService<JobMisfireMonitorService>();
         services.AddHostedService<InactiveExternalUserCleanupService>();
 
-        services.AddTransient(typeof(Lazy<>), typeof(FulowLazy<>));
+        services.AddMilvaLazy();
 
         services.AddDataAccessServices(configurationManager);
 

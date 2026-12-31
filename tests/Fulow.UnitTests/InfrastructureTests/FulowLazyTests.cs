@@ -1,11 +1,10 @@
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using Fulow.Infrastructure.LazyImpl;
+using Milvasoft.Core;
 
 namespace Fulow.UnitTests.InfrastructureTests;
 
 /// <summary>
-/// Unit tests for FulowLazy.
 /// Tests lazy service resolution from DI container.
 /// </summary>
 public class FulowLazyTests
@@ -16,9 +15,9 @@ public class FulowLazyTests
         // Arrange
         var services = new ServiceCollection();
         services.AddSingleton<ITestService, TestService>();
-        var provider = services.BuildServiceProvider();
+        var provider = services.AddMilvaLazy().BuildServiceProvider();
 
-        var lazy = new FulowLazy<ITestService>(provider);
+        var lazy = provider.GetRequiredService<Lazy<ITestService>>();
 
         // Act
         var result = lazy.Value;
@@ -34,9 +33,9 @@ public class FulowLazyTests
         // Arrange
         var services = new ServiceCollection();
         services.AddSingleton<ITestService, TestService>();
-        var provider = services.BuildServiceProvider();
+        var provider = services.AddMilvaLazy().BuildServiceProvider();
 
-        var lazy = new FulowLazy<ITestService>(provider);
+        var lazy = provider.GetRequiredService<Lazy<ITestService>>();
 
         // Act
         var result1 = lazy.Value;
@@ -52,9 +51,9 @@ public class FulowLazyTests
         // Arrange
         var services = new ServiceCollection();
         services.AddSingleton<ITestService, TestService>();
-        var provider = services.BuildServiceProvider();
+        var provider = services.AddMilvaLazy().BuildServiceProvider();
 
-        var lazy = new FulowLazy<ITestService>(provider);
+        var lazy = provider.GetRequiredService<Lazy<ITestService>>();
 
         // Assert
         lazy.IsValueCreated.Should().BeFalse();
@@ -66,9 +65,9 @@ public class FulowLazyTests
         // Arrange
         var services = new ServiceCollection();
         services.AddSingleton<ITestService, TestService>();
-        var provider = services.BuildServiceProvider();
+        var provider = services.AddMilvaLazy().BuildServiceProvider();
 
-        var lazy = new FulowLazy<ITestService>(provider);
+        var lazy = provider.GetRequiredService<Lazy<ITestService>>();
 
         // Act
         _ = lazy.Value;
@@ -82,9 +81,9 @@ public class FulowLazyTests
     {
         // Arrange
         var services = new ServiceCollection();
-        var provider = services.BuildServiceProvider();
+        var provider = services.AddMilvaLazy().BuildServiceProvider();
 
-        var lazy = new FulowLazy<ITestService>(provider);
+        var lazy = provider.GetRequiredService<Lazy<ITestService>>();
 
         // Act
         var act = () => lazy.Value;

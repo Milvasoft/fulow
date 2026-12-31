@@ -2030,26 +2030,6 @@
         <member name="M:Fulow.Infrastructure.InternalJobs.RedisStatSyncJob.ExecuteAsync(System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
-        <member name="T:Fulow.Infrastructure.LazyImpl.FulowLazy`1">
-            <summary>
-            Custom <see cref="T:System.Lazy`1"/> class.
-            </summary>
-            <typeparam name="T"></typeparam>
-            <remarks>
-            Constructor of <see cref="T:Fulow.Infrastructure.LazyImpl.FulowLazy`1"/>.
-            </remarks>
-            <param name="serviceProvider"></param>
-        </member>
-        <member name="M:Fulow.Infrastructure.LazyImpl.FulowLazy`1.#ctor(System.IServiceProvider)">
-            <summary>
-            Custom <see cref="T:System.Lazy`1"/> class.
-            </summary>
-            <typeparam name="T"></typeparam>
-            <remarks>
-            Constructor of <see cref="T:Fulow.Infrastructure.LazyImpl.FulowLazy`1"/>.
-            </remarks>
-            <param name="serviceProvider"></param>
-        </member>
         <member name="T:Fulow.Infrastructure.Logging.RemoveTypeTagEnricher">
             <summary>
             Removes _typeTag from Serilog's output.
