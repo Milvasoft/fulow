@@ -293,14 +293,14 @@
             tools themselves - see <see cref="T:Fulow.Api.Mcp.McpPermissionGuard"/>.
             </remarks>
         </member>
-        <member name="T:Fulow.Api.AppStartup.MissingResxKeyFinder">
+        <member name="T:Fulow.Api.AppStartup.ResxKeyCheck">
             <summary>
-            Finds missing resx keys.
+            Runs <see cref="T:Milvasoft.Localization.Resx.MissingKeys.MissingResxKeyFinder"/> with the key sources of this application.
             </summary>
         </member>
-        <member name="M:Fulow.Api.AppStartup.MissingResxKeyFinder.FindAndPrintToConsole">
+        <member name="M:Fulow.Api.AppStartup.ResxKeyCheck.PrintMissingKeysAsync">
             <summary>
-            Finds missing keys in .resx files.
+            Finds missing keys in .resx files and prints them to the console.
             </summary>
             <remarks>
             A development-time convenience, called before the host is built. It must never throw: anything escaping
@@ -313,59 +313,19 @@
             </para>
             </remarks>
         </member>
-        <member name="M:Fulow.Api.AppStartup.MissingResxKeyFinder.UserActivityResxKey(System.String)">
+        <member name="M:Fulow.Api.AppStartup.ResxKeyCheck.FindMissingKeysAsync(System.String,System.String)">
             <summary>
-            The resx key the activity log reads for the label of <paramref name="activityName"/>.
+            Finds the keys that the application uses but are missing from the resx files of a culture. Every culture is checked on its own.
             </summary>
+            <param name="apiFolderPath">Folder of the API project, which contains the resx files.</param>
+            <param name="sourceFolderPath">Folder whose source code is scanned for keys.</param>
+            <returns>Missing keys. Empty when nothing is missing.</returns>
         </member>
-        <member name="M:Fulow.Api.AppStartup.MissingResxKeyFinder.GetConstantsFromClass(System.Type[])">
+        <member name="M:Fulow.Api.AppStartup.ResxKeyCheck.UserActivityResxKey(System.String)">
             <summary>
-            Gets all contanst strings from the given classes.
+            The resx key the activity log reads for the label of <paramref name="activityName"/>. The activity log labels Create/Update/Delete
+            activities as "{0} ekleme" with Global.{Entity}, and every other activity by its own name (see GetActivityLogListQueryHandler.GetActivityDescription).
             </summary>
-        </member>
-        <member name="M:Fulow.Api.AppStartup.MissingResxKeyFinder.FindNameofReferencesInLocalizer(System.String)">
-            <summary>
-            Finds all references to `nameof` in the project with localizer.
-            </summary>
-        </member>
-        <member name="M:Fulow.Api.AppStartup.MissingResxKeyFinder.ParseNameofExpressionAndGetPropertyName(System.String)">
-            <summary>
-            `nameof(Class.Property)` ifadesini parçalar ve sınıf ve özelliğin adını döndürür.
-            </summary>
-        </member>
-        <member name="M:Fulow.Api.AppStartup.MissingResxKeyFinder.NameofInLocalizerRegex">
-            <remarks>
-            Pattern:<br/>
-            <code>zer\[nameof\(([\w\d_\.]+)\)\]</code><br/>
-            Options:<br/>
-            <code>RegexOptions.Compiled</code><br/>
-            Explanation:<br/>
-            <code>
-            ○ Match the string "zer[nameof(".<br/>
-            ○ 1st capture group.<br/>
-                ○ Match a character in the set [._\w\d] atomically at least once.<br/>
-            ○ Match the string ")]".<br/>
-            </code>
-            </remarks>
-        </member>
-        <member name="T:Fulow.Api.AppStartup.ResxReader">
-            <summary>
-            Reads .resx files and extracts key-value pairs.
-            </summary>
-        </member>
-        <member name="M:Fulow.Api.AppStartup.ResxReader.ReadResxFile(System.String)">
-            <summary>
-            Belirtilen bir .resx dosyasındaki tüm anahtar-değer çiftlerini okur.
-            </summary>
-            <param name="resxFilePath">.resx dosyasının tam yolu.</param>
-            <returns>Anahtar ve değerlerden oluşan bir sözlük.</returns>
-        </member>
-        <member name="M:Fulow.Api.AppStartup.ResxReader.GetAllKeysFromResxFiles(System.String)">
-            <summary>
-            Bir klasördeki tüm .resx dosyalarını okur ve anahtarları toplar.
-            </summary>
-            <param name="folderPath">.resx dosyalarının bulunduğu klasör.</param>
-            <returns>Anahtarların bir kümesi.</returns>
         </member>
         <member name="T:Fulow.Api.AppStartup.RuntimeBasePathAssets">
              <summary>
@@ -6573,50 +6533,6 @@
             <summary>
             Auto-generated public partial Program class for top-level statement apps.
             </summary>
-        </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0">
-            <summary>Custom <see cref="T:System.Text.RegularExpressions.Regex"/>-derived type for the NameofInLocalizerRegex method.</summary>
-        </member>
-        <member name="F:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.Instance">
-            <summary>Cached, thread-safe singleton instance.</summary>
-        </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.#ctor">
-            <summary>Initializes the instance.</summary>
-        </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.RunnerFactory">
-            <summary>Provides a factory for creating <see cref="T:System.Text.RegularExpressions.RegexRunner"/> instances to be used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
-        </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.RunnerFactory.CreateInstance">
-            <summary>Creates an instance of a <see cref="T:System.Text.RegularExpressions.RegexRunner"/> used by methods on <see cref="T:System.Text.RegularExpressions.Regex"/>.</summary>
-        </member>
-        <member name="T:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.RunnerFactory.Runner">
-            <summary>Provides the runner that contains the custom logic implementing the specified regular expression.</summary>
-        </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.RunnerFactory.Runner.Scan(System.ReadOnlySpan{System.Char})">
-            <summary>Scan the <paramref name="inputSpan"/> starting from base.runtextstart for the next match.</summary>
-            <param name="inputSpan">The text being scanned by the regular expression.</param>
-        </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.RunnerFactory.Runner.TryFindNextPossibleStartingPosition(System.ReadOnlySpan{System.Char})">
-            <summary>Search <paramref name="inputSpan"/> starting from base.runtextpos for the next location a match could possibly start.</summary>
-            <param name="inputSpan">The text being scanned by the regular expression.</param>
-            <returns>true if a possible match was found; false if no more matches are possible.</returns>
-        </member>
-        <member name="M:System.Text.RegularExpressions.Generated.NameofInLocalizerRegex_0.RunnerFactory.Runner.TryMatchAtCurrentPosition(System.ReadOnlySpan{System.Char})">
-            <summary>Determine whether <paramref name="inputSpan"/> at base.runtextpos is a match for the regular expression.</summary>
-            <param name="inputSpan">The text being scanned by the regular expression.</param>
-            <returns>true if the regular expression matches at the current position; otherwise, false.</returns>
-        </member>
-        <member name="T:System.Text.RegularExpressions.Generated.Utilities">
-            <summary>Helper methods used by generated <see cref="T:System.Text.RegularExpressions.Regex"/>-derived implementations.</summary>
-        </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout">
-            <summary>Default timeout value set in <see cref="T:System.AppContext"/>, or <see cref="F:System.Text.RegularExpressions.Regex.InfiniteMatchTimeout"/> if none was set.</summary>
-        </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_hasTimeout">
-            <summary>Whether <see cref="F:System.Text.RegularExpressions.Generated.Utilities.s_defaultTimeout"/> is non-infinite.</summary>
-        </member>
-        <member name="F:System.Text.RegularExpressions.Generated.Utilities.s_indexOfString_54CB2C70E6502A70575DA91ABAEF01E6C6FB2D500A5DB83D36B46DAFD3AB0A9B">
-            <summary>Supports searching for the string "zer[nameof(".</summary>
         </member>
         <member name="M:Microsoft.AspNetCore.OpenApi.Generated.DocumentationCommentIdHelper.CreateDocumentationId(System.Type)">
             <summary>

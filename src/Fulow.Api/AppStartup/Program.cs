@@ -40,7 +40,7 @@ try
     Milvasoft.Components.Rest.Request.RequestQueryOptions.RequireExplicitOptIn = false;
 
     if (builder.Environment.IsDevelopment())
-        MissingResxKeyFinder.FindAndPrintToConsole();
+        await ResxKeyCheck.PrintMissingKeysAsync();
 
     // Must run before anything reads the identity options or FulowConfig. Never refuses to start: a missing
     // secret is replaced with a process-local random value and reported once the logger exists.

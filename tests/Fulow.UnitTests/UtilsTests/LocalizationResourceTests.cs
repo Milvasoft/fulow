@@ -2,6 +2,7 @@ using FluentAssertions;
 using Fulow.Api.AppStartup;
 using Fulow.Application.Utils.Constants;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace Fulow.UnitTests.UtilsTests;
 
@@ -11,7 +12,7 @@ namespace Fulow.UnitTests.UtilsTests;
 [Trait("Utils Unit Tests", "Localization resources are complete for every supported language.")]
 public partial class LocalizationResourceTests
 {
-    private static string ResourcesFolder()
+    private static string ApiFolder()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
 
@@ -19,10 +20,15 @@ public partial class LocalizationResourceTests
             directory = directory.Parent;
 
         return Path.Combine(directory?.FullName ?? throw new InvalidOperationException("Repository root (Fulow.slnx) not found."),
-                            "src", "Fulow.Api", "LocalizationResources", "Resources");
+                            "src", "Fulow.Api");
     }
 
-    private static Dictionary<string, string> Read(string culture) => ResxReader.ReadResxFile(Path.Combine(ResourcesFolder(), $"SharedResource.{culture}.resx"));
+    private static string ResourcesFolder() => Path.Combine(ApiFolder(), "LocalizationResources", "Resources");
+
+    private static Dictionary<string, string> Read(string culture)
+        => XDocument.Load(Path.Combine(ResourcesFolder(), $"SharedResource.{culture}.resx"))
+                    .Descendants("data")
+                    .ToDictionary(e => e.Attribute("name").Value, e => e.Element("value").Value);
 
     public static TheoryData<string> OtherCultures() => [.. SupportedLanguages.Codes.Where(c => c != "en-US")];
 
@@ -95,11 +101,37 @@ public partial class LocalizationResourceTests
         var english = Read("en-US");
 
         var missing = Enum.GetNames<Fulow.Domain.Enums.UserActivity>()
-                          .Select(MissingResxKeyFinder.UserActivityResxKey)
+                          .Select(ResxKeyCheck.UserActivityResxKey)
                           .Where(key => !english.ContainsKey(key))
                           .ToList();
 
         missing.Should().BeEmpty("the activity log shows the raw activity name when its label key is missing");
+    }
+
+    [Fact]
+    public async Task FindMissingKeys_ShouldCheckEveryKeySourceInEveryCulture()
+    {
+        // An empty resx per culture: every key the application uses is reported once for each of them.
+        var apiFolder = Directory.CreateTempSubdirectory("fulow-resx-").FullName;
+
+        try
+        {
+            var resourcesFolder = Directory.CreateDirectory(Path.Combine(apiFolder, "LocalizationResources", "Resources")).FullName;
+
+            await File.WriteAllTextAsync(Path.Combine(resourcesFolder, "SharedResource.en-US.resx"), "<root />");
+            await File.WriteAllTextAsync(Path.Combine(resourcesFolder, "SharedResource.tr-TR.resx"), "<root />");
+
+            var missing = await ResxKeyCheck.FindMissingKeysAsync(apiFolder, apiFolder);
+
+            foreach (var culture in (string[])["en-US", "tr-TR"])
+                missing.Where(m => m.Culture == culture).Select(m => m.Key)
+                       .Should().Contain([MessageKey.CannotBeEmpty, "Global.User", "PG.UserManagement", nameof(Fulow.Domain.Enums.AuditOutcome), $"{nameof(Fulow.Domain.Enums.AuditOutcome)}.{Enum.GetNames<Fulow.Domain.Enums.AuditOutcome>()[0]}"])
+                       .And.NotContain(nameof(Fulow.Domain.Enums.UserActivity));
+        }
+        finally
+        {
+            Directory.Delete(apiFolder, recursive: true);
+        }
     }
 
     private static string Placeholders(string text) => string.Join(",", PlaceholderRegex().Matches(text).Select(m => m.Value).Order());
