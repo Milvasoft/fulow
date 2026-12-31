@@ -72,7 +72,7 @@
     "vitest": "^4.1.11"
   },
   "overrides": {
-    "glob": "^14.0.6",
+    "glob": "^15.0.14",
     "flat-cache": {
       "rimraf": "^4.4.1"
     }
