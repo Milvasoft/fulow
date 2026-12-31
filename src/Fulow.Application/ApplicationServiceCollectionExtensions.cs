@@ -1,6 +1,6 @@
-﻿using FluentValidation;
-using Microsoft.Extensions.DependencyInjection;
-using Fulow.Application.Behaviours;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Milvasoft.Components.CQRS.Validation;
+using Milvasoft.Interception.Interceptors.Response;
 using System.Reflection;
 
 namespace Fulow.Application;
@@ -31,12 +31,14 @@ public static class ApplicationServiceCollectionExtensions
     /// <returns></returns>
     private static IServiceCollection AddMediator(this IServiceCollection services, Assembly[] assemblies)
     {
-        services.AddValidatorsFromAssembly(ApplicationAssembly.Assembly);
+        services.AddMediatR(opt => opt.RegisterServicesFromAssemblies(assemblies));
 
-        services.AddMediatR(opt =>
+        // Registers the validators and the behavior that answers a failed validation with the 400 envelope.
+        services.AddMilvaValidation(ApplicationAssembly.Assembly);
+        services.Configure<ValidationBehaviorOptions>(opt =>
         {
-            opt.RegisterServicesFromAssemblies(assemblies);
-            opt.AddOpenBehavior(typeof(ValidationBehaviorForResponse<,>));
+            opt.LeaveMessageKeysEmpty = true;
+            opt.MetadataGenerator = (serviceProvider, response) => new ResponseMetadataGenerator(serviceProvider).GenerateMetadataAsync(response);
         });
 
         return services;

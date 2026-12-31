@@ -44,7 +44,6 @@
 		  <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
 		</PackageReference>
 		<PackageReference Include="FluentValidation" Version="12.2.0" />
-		<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
 		<PackageReference Include="Mapster" Version="10.0.15" />
 		<PackageReference Include="YamlDotNet" Version="18.1.2" />
 		<PackageReference Include="Jsonata.Net.Native" Version="3.1.0" />
@@ -54,6 +53,7 @@
 		<PackageReference Include="Milvasoft.Caching.InMemory" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Caching.Redis" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Components.CQRS" Version="12.2.0" />
+		<PackageReference Include="Milvasoft.Components.CQRS.Validation" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Interception.Ef" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Localization.Resx" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Components.Rest" Version="12.2.0" />

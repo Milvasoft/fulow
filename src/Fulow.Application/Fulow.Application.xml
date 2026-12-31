@@ -417,44 +417,6 @@
         <member name="M:Fulow.Application.Audit.AuditActorScope.Enter(Fulow.Domain.Enums.AuditActorType)">
             <summary>Opens a scope until the returned value is disposed.</summary>
         </member>
-        <member name="T:Fulow.Application.Behaviours.DefaultDataValidator`1">
-            <summary>
-            Default data validator.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.DefaultDataValidator`1.#ctor(System.Int32,System.Int32)">
-            <summary>
-            Default data validator.
-            </summary>
-        </member>
-        <member name="P:Fulow.Application.Behaviours.DefaultDataValidator`1.Name">
-            <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.DefaultDataValidator`1.GetDefaultMessageTemplate(System.String)">
-            <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.DefaultDataValidator`1.IsValid(FluentValidation.ValidationContext{`0},System.Int32)">
-            <inheritdoc/>
-        </member>
-        <member name="T:Fulow.Application.Behaviours.DefaultDataLongValidator`1">
-            <summary>
-            Default data validator.
-            </summary>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.DefaultDataLongValidator`1.#ctor(System.Int64,System.Int64)">
-            <summary>
-            Default data validator.
-            </summary>
-        </member>
-        <member name="P:Fulow.Application.Behaviours.DefaultDataLongValidator`1.Name">
-            <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.DefaultDataLongValidator`1.GetDefaultMessageTemplate(System.String)">
-            <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.DefaultDataLongValidator`1.IsValid(FluentValidation.ValidationContext{`0},System.Int64)">
-            <inheritdoc/>
-        </member>
         <member name="T:Fulow.Application.Behaviours.NameDescriptionTranslationDtoValidator">
             <summary>
             Feature query validations.
@@ -611,27 +573,6 @@
             <param name="localizer"></param>
             <param name="key"></param>
             <returns></returns>
-        </member>
-        <member name="T:Fulow.Application.Behaviours.ValidationBehaviorForResponse`2">
-            <summary>
-            Validation behavior for return value is <see cref="T:Milvasoft.Components.Rest.MilvaResponse.Response"/> typed requests.
-            </summary>
-            <typeparam name="TRequest"></typeparam>
-            <typeparam name="TResponse"></typeparam>
-            <param name="validators"></param>
-            <param name="serviceProvider"></param>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.ValidationBehaviorForResponse`2.#ctor(System.Collections.Generic.IEnumerable{FluentValidation.IValidator{`0}},System.IServiceProvider)">
-            <summary>
-            Validation behavior for return value is <see cref="T:Milvasoft.Components.Rest.MilvaResponse.Response"/> typed requests.
-            </summary>
-            <typeparam name="TRequest"></typeparam>
-            <typeparam name="TResponse"></typeparam>
-            <param name="validators"></param>
-            <param name="serviceProvider"></param>
-        </member>
-        <member name="M:Fulow.Application.Behaviours.ValidationBehaviorForResponse`2.Handle(`0,MediatR.RequestHandlerDelegate{`1},System.Threading.CancellationToken)">
-            <inheritdoc/>
         </member>
         <member name="T:Fulow.Application.Connectors.BuiltInConnectors">
             <summary>

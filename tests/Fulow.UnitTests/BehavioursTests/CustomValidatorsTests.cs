@@ -21,17 +21,7 @@ public class CustomValidatorsTests
         _mockLocalizer.Setup(l => l[It.IsAny<string>(), It.IsAny<object[]>()]).Returns((string key, object[] args) => new LocalizedValue(key, key));
     }
 
-    #region DefaultDataValidator
-
-    [Fact]
-    public void DefaultDataValidator_Name_ShouldReturnDefaultDataValidator()
-    {
-        // Arrange
-        var validator = new DefaultDataValidator<object>();
-
-        // Assert
-        validator.Name.Should().Be("DefaultDataValidator");
-    }
+    #region NotBeDefaultData (int)
 
     [Theory]
     [InlineData(0, true)]
@@ -42,17 +32,17 @@ public class CustomValidatorsTests
     [InlineData(1, false)]
     [InlineData(10, false)]
     [InlineData(20, false)]
-    public void DefaultDataValidator_IsValid_WithDefaultRange_ShouldReturnExpectedResult(int value, bool expected)
+    public void NotBeDefaultData_WithDefaultRange_ShouldReturnExpectedResult(int value, bool expected)
     {
         // Arrange
-        var validator = new DefaultDataValidator<object>();
-        var context = new ValidationContext<object>(new object());
+        var validator = new InlineValidator<NumberModel<int>>();
+        validator.RuleFor(m => m.Value).NotBeDefaultData();
 
         // Act
-        var result = validator.IsValid(context, value);
+        var result = validator.Validate(new NumberModel<int>(value));
 
         // Assert
-        result.Should().Be(expected);
+        result.IsValid.Should().Be(expected);
     }
 
     [Theory]
@@ -62,32 +52,24 @@ public class CustomValidatorsTests
     [InlineData(5, 10, 15, true)]
     [InlineData(5, 10, 6, false)]
     [InlineData(5, 10, 9, false)]
-    public void DefaultDataValidator_IsValid_WithCustomRange_ShouldReturnExpectedResult(int rangeMin, int rangeMax, int value, bool expected)
+    public void NotBeDefaultData_WithCustomRange_ShouldReturnExpectedResult(int rangeMin, int rangeMax, int value, bool expected)
     {
         // Arrange
-        var validator = new DefaultDataValidator<object>(rangeMin, rangeMax);
-        var context = new ValidationContext<object>(new object());
+        var validator = new InlineValidator<NumberModel<int>>();
+        validator.RuleFor(m => m.Value).NotBeDefaultData(rangeMin, rangeMax);
 
         // Act
-        var result = validator.IsValid(context, value);
+        var result = validator.Validate(new NumberModel<int>(value));
 
         // Assert
-        result.Should().Be(expected);
+        result.IsValid.Should().Be(expected);
     }
+
+    private sealed record NumberModel<TNumber>(TNumber Value);
 
     #endregion
 
-    #region DefaultDataLongValidator
-
-    [Fact]
-    public void DefaultDataLongValidator_Name_ShouldReturnDefaultDataValidator()
-    {
-        // Arrange
-        var validator = new DefaultDataLongValidator<object>();
-
-        // Assert
-        validator.Name.Should().Be("DefaultDataValidator");
-    }
+    #region NotBeDefaultData (long)
 
     [Theory]
     [InlineData(0L, true)]
@@ -98,17 +80,17 @@ public class CustomValidatorsTests
     [InlineData(1L, false)]
     [InlineData(10L, false)]
     [InlineData(20L, false)]
-    public void DefaultDataLongValidator_IsValid_WithDefaultRange_ShouldReturnExpectedResult(long value, bool expected)
+    public void NotBeDefaultData_WithDefaultRange_ShouldReturnExpectedResultForLong(long value, bool expected)
     {
         // Arrange
-        var validator = new DefaultDataLongValidator<object>();
-        var context = new ValidationContext<object>(new object());
+        var validator = new InlineValidator<NumberModel<long>>();
+        validator.RuleFor(m => m.Value).NotBeDefaultData();
 
         // Act
-        var result = validator.IsValid(context, value);
+        var result = validator.Validate(new NumberModel<long>(value));
 
         // Assert
-        result.Should().Be(expected);
+        result.IsValid.Should().Be(expected);
     }
 
     [Theory]
@@ -118,17 +100,17 @@ public class CustomValidatorsTests
     [InlineData(5L, 50L, 100L, true)]
     [InlineData(5L, 50L, 6L, false)]
     [InlineData(5L, 50L, 49L, false)]
-    public void DefaultDataLongValidator_IsValid_WithCustomRange_ShouldReturnExpectedResult(long rangeMin, long rangeMax, long value, bool expected)
+    public void NotBeDefaultData_WithCustomRange_ShouldReturnExpectedResultForLong(long rangeMin, long rangeMax, long value, bool expected)
     {
         // Arrange
-        var validator = new DefaultDataLongValidator<object>(rangeMin, rangeMax);
-        var context = new ValidationContext<object>(new object());
+        var validator = new InlineValidator<NumberModel<long>>();
+        validator.RuleFor(m => m.Value).NotBeDefaultData(rangeMin, rangeMax);
 
         // Act
-        var result = validator.IsValid(context, value);
+        var result = validator.Validate(new NumberModel<long>(value));
 
         // Assert
-        result.Should().Be(expected);
+        result.IsValid.Should().Be(expected);
     }
 
     #endregion
