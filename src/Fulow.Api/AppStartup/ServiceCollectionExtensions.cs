@@ -439,8 +439,22 @@ public static partial class StartupExtensions
         {
             // Specify the OpenAPI version to use
             options.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
-            options.AddDocumentTransformer<ApiInfoTransformer>();
-            options.AddSchemaTransformer<ExampleSchemaTransformer>();
+            options.AddMilvaApiInfo(new OpenApiInfo
+            {
+                Version = "v1", // GlobalConstant.DefaultApiVersion
+                Title = "Fulow Api",
+                Description = "Fulow api.",
+                TermsOfService = new Uri("https://www.milvasoft.com"),
+                Contact = new OpenApiContact
+                {
+                    Name = "Fulow",
+                    Email = "info@milvasoft.com",
+                    Url = new Uri("https://www.milvasoft.com")
+                }
+            });
+
+            options.AddMilvaListRequestExamples();
+            options.AddSchemaTransformer<LookupExampleSchemaTransformer>();
 
             options.AddMilvaTransformers();
         });

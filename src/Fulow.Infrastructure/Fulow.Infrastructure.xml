@@ -10318,20 +10318,12 @@
         <member name="M:Fulow.Infrastructure.Telemetry.BackgroundServiceMetrics.DurationRecorder.Dispose">
             <inheritdoc/>
         </member>
-        <member name="T:Fulow.Infrastructure.Utils.OpenApi.ApiInfoTransformer">
+        <member name="T:Fulow.Infrastructure.Utils.OpenApi.LookupExampleSchemaTransformer">
             <summary>
-            Api info transformer to set metadata for the OpenAPI document.
+            Adds an example to the <see cref="T:Milvasoft.DataAccess.EfCore.Utils.LookupModels.LookupRequest"/> schema. The list request examples come from <c>AddMilvaListRequestExamples</c>.
             </summary>
         </member>
-        <member name="M:Fulow.Infrastructure.Utils.OpenApi.ApiInfoTransformer.TransformAsync(Microsoft.OpenApi.OpenApiDocument,Microsoft.AspNetCore.OpenApi.OpenApiDocumentTransformerContext,System.Threading.CancellationToken)">
-            <inheritdoc/>
-        </member>
-        <member name="T:Fulow.Infrastructure.Utils.OpenApi.ExampleSchemaTransformer">
-            <summary>
-            Example schema transformer to add examples to OpenAPI schemas.
-            </summary>
-        </member>
-        <member name="M:Fulow.Infrastructure.Utils.OpenApi.ExampleSchemaTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema,Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext,System.Threading.CancellationToken)">
+        <member name="M:Fulow.Infrastructure.Utils.OpenApi.LookupExampleSchemaTransformer.TransformAsync(Microsoft.OpenApi.OpenApiSchema,Microsoft.AspNetCore.OpenApi.OpenApiSchemaTransformerContext,System.Threading.CancellationToken)">
             <inheritdoc/>
         </member>
         <member name="T:System.Text.RegularExpressions.Generated.DisplayFormatRegex_0">
