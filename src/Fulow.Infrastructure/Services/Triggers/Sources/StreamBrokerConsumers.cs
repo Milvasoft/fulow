@@ -208,6 +208,9 @@ internal sealed class NatsConsumer : IQueueTriggerConsumer
             {
                 var subscription = await connection.SubscribeCoreAsync<byte[]>(config.Queue, config.GroupId, cancellationToken: cancellationToken);
 
+                // The answer to the ping says that the server has read the subscription, so nothing published from here on is missed.
+                await connection.PingAsync(cancellationToken);
+
                 return new NatsConsumer(connection, config, null, subscription);
             }
 
