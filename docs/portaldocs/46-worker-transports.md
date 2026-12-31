@@ -123,7 +123,8 @@ As environment variables: `Worker__Transport__Type=Grpc`, `Worker__Grpc__Endpoin
   keeps retrying and logging. Network errors never cause a fallback, because the HTTP gateway would not be reachable either.
 - **Different numbers of replicas**: any API replica can serve any stream. On PostgreSQL leases live in the database, so
   a stream that moves to another replica keeps its jobs. On RabbitMQ a job stays with the replica that delivered it: if
-  the stream moves, the worker's next renewal reports the job lost, the run stops and the job is delivered again.
+  the stream moves, the lease runs out there and the job is delivered again. The instance that still runs it carries on
+  under the new lease; if another instance gets the job, the first one's next renewal reports it lost and its run stops.
 
 ## Gateway on RabbitMQ
 
@@ -143,6 +144,10 @@ gateway worker the API does what a direct worker would do:
 - **Leases**: a job not renewed within `WorkerGateway:RabbitMQ:LeaseSeconds` (default 60) goes back to its queue and is
   delivered again. So does every job of a worker instance when its channel closes or the API stops. Messages delivered for
   an instance whose gRPC stream ended, and not yet handed to it, go back at once.
+- **API restarts**: a job keeps its message id when it is delivered again, so an instance that still runs it carries on
+  instead of starting it a second time. Up to 2.18.6 the ids started again with the API: a running job was started twice,
+  and a job sent right after the restart could stay queued until it failed as a zombie. A job that ends while the API
+  cannot be reached still runs again, because its result never arrived. Make handlers idempotent with the occurrence id.
 - **Statuses, logs, heartbeats, registrations** are published to the same queues direct workers publish to. Cancellations
   come from the Redis cancellation channel. When a heartbeat finds that the scheduler no longer knows the instance (Redis
   lost its data), the API registers it again.

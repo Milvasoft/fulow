@@ -498,6 +498,86 @@ public class RabbitMQWorkerGatewayTests
     #region Leases expiring, connections ending
 
     [Fact]
+    public async Task RestartedApi_HandsARunningJobOutUnderTheSameId_AndNewJobsUnderOthers()
+    {
+        var running = Guid.CreateVersion7();
+        long id;
+
+        await using (var before = new Fixture())
+        {
+            before.Directory.Occurrences[running] = Guid.NewGuid();
+            await before.RegisterAsync();
+            await before.LeaseWithAsync(2, before.Directory.NewOccurrence(), before.Directory.NewOccurrence());
+            id = (await before.LeaseWithAsync(2, running)).Jobs.Single().Id;
+        }
+
+        // A new process: nothing of the old one's memory is left.
+        await using var after = new Fixture();
+
+        after.Directory.Occurrences[running] = Guid.NewGuid();
+        await after.RegisterAsync();
+
+        var jobs = (await after.LeaseWithAsync(3, after.Directory.NewOccurrence(), running, after.Directory.NewOccurrence())).Jobs;
+
+        jobs.Single(j => j.OccurrenceId == running).Id.Should().Be(id, "the worker recognises its running attempt by the id");
+        jobs.Select(j => j.Id).Should().OnlyHaveUniqueItems().And.OnlyContain(i => i > 0 && i < 1L << 53);
+    }
+
+    [Fact]
+    public async Task Renewal_IsLost_OnlyWhenAnotherLeaseHasReplacedIt()
+    {
+        await using var fixture = new Fixture();
+        var occurrence = fixture.Directory.NewOccurrence();
+
+        await fixture.RegisterAsync();
+
+        var first = (await fixture.LeaseWithAsync(1, occurrence)).Jobs.Single();
+
+        fixture.Now = fixture.Now.AddSeconds(31);
+        await fixture.Gateway.SweepAsync();
+
+        var second = (await fixture.LeaseWithAsync(1, occurrence)).Jobs.Single();
+
+        second.Id.Should().Be(first.Id);
+
+        Task<GatewayRenewResponse> RenewFirstAsync() => fixture.Gateway.RenewAsync(_caller, new GatewayRenewRequest { WorkerId = _workerId, Leases = [new GatewayLease { Id = first.Id, LeaseId = first.LeaseId }] }, CancellationToken.None);
+
+        (await RenewFirstAsync()).Lost.Should().BeEmpty("the new lease may still be on its way to the same instance");
+
+        fixture.Now = fixture.Now.AddSeconds(6);
+
+        (await RenewFirstAsync()).Lost.Should().Equal(first.Id);
+    }
+
+    [Fact]
+    public async Task JobThatEndedWhileItsMessageWasInTheQueue_IsNotRunAgain_ButItsNextMessageIs()
+    {
+        await using var fixture = new Fixture();
+        var occurrence = fixture.Directory.NewOccurrence();
+
+        await fixture.RegisterAsync();
+
+        var job = (await fixture.LeaseWithAsync(1, occurrence)).Jobs.Single();
+
+        fixture.Now = fixture.Now.AddSeconds(31);
+        await fixture.Gateway.SweepAsync();
+        (await fixture.SettleAsync(job, GatewaySettlement.Ack)).Should().BeFalse();
+
+        var tag = await fixture.Broker.Channel.PushAsync(_sendQueue, occurrence, redelivered: true);
+
+        (await fixture.LeaseAsync(1)).Jobs.Should().BeEmpty();
+        fixture.Broker.Channel.Acks.Should().Equal(tag);
+
+        // Known only once, and never for a new message such as a resumed run's.
+        await fixture.Broker.Channel.PushAsync(_sendQueue, occurrence, redelivered: true);
+        job = (await fixture.LeaseAsync(1)).Jobs.Should().ContainSingle().Subject;
+        await fixture.SettleAsync(job, GatewaySettlement.Ack);
+        await fixture.SettleAsync(job, GatewaySettlement.Ack);
+        await fixture.Broker.Channel.PushAsync(_sendQueue, occurrence);
+        (await fixture.LeaseAsync(1)).Jobs.Should().ContainSingle();
+    }
+
+    [Fact]
     public async Task Renewal_KeepsTheJob_AndAnUnrenewedLeaseGoesBackToTheQueue()
     {
         await using var fixture = new Fixture();
@@ -524,7 +604,7 @@ public class RabbitMQWorkerGatewayTests
         }, CancellationToken.None);
 
         renewal.Renewed.Should().Be(1);
-        renewal.Lost.Should().Equal(jobs[1].Id);
+        renewal.Lost.Should().BeEmpty("nobody else holds the job: the running attempt may take its next lease over");
         (await fixture.SettleAsync(jobs[1], GatewaySettlement.Ack)).Should().BeFalse();
     }
 
@@ -542,7 +622,7 @@ public class RabbitMQWorkerGatewayTests
 
         (await fixture.SettleAsync(job, GatewaySettlement.Ack)).Should().BeFalse();
         (await fixture.Gateway.RenewAsync(_caller, new GatewayRenewRequest { WorkerId = _workerId, Leases = [new GatewayLease { Id = job.Id, LeaseId = job.LeaseId }] }, CancellationToken.None))
-            .Lost.Should().Equal(job.Id);
+            .Lost.Should().BeEmpty("the message is back in the queue and nobody holds it");
 
         await fixture.Gateway.SweepAsync();
 

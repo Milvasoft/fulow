@@ -7,8 +7,10 @@ using Milvasoft.Core.Abstractions;
 using Milvasoft.Fulow.Sdk.Domain.JsonModels;
 using Milvasoft.Fulow.Sdk.Models;
 using Milvasoft.Fulow.Sdk.Utils;
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -59,6 +61,8 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     private const int _maxJobs = 100;
     private const int _maxWaitSeconds = 30;
     private const int _maxRetryDelaySeconds = 7 * 24 * 3600;
+    private static readonly TimeSpan _takeOverGrace = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan _endedUnheldKept = TimeSpan.FromMinutes(10);
 
     private readonly IGatewayBroker _broker;
     private readonly IWorkerGatewayDirectory _directory;
@@ -75,7 +79,8 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     private readonly ConcurrentDictionary<Guid, Held> _heldByOccurrence = new();
     private readonly CancellationTokenSource _stopping = new();
     private readonly Task _sweeper;
-    private long _nextId;
+    /// <summary>Jobs that ended while no lease of theirs was known here (the API restarted, or the lease expired), and when they ended.</summary>
+    private readonly ConcurrentDictionary<(string WorkerKey, long Id), DateTime> _endedUnheld = new();
 
     /// <summary>
     /// Creates the gateway.
@@ -376,8 +381,13 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     }
 
     /// <summary>
-    /// Renews leases of the worker, and names those that are not held any more, so their runs can be stopped.
+    /// Renews leases of the worker, and names those another lease has replaced, so their runs can be stopped.
     /// </summary>
+    /// <remarks>
+    /// A job nobody holds is not named: its message is back in the queue after a restart of the API or an expired lease,
+    /// and is usually handed to the same instance next, whose running attempt then takes the new lease over. Calling it
+    /// lost made that instance cancel the attempt and start the job a second time.
+    /// </remarks>
     public Task<GatewayRenewResponse> RenewAsync(GatewayCaller caller, GatewayRenewRequest request, CancellationToken cancellationToken)
     {
         var response = new GatewayRenewResponse();
@@ -391,7 +401,7 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
                 held.Holder.LastUsed = UtcNow();
                 response.Renewed++;
             }
-            else if (!response.Lost.Contains(lease.Id))
+            else if (IsTakenOver(caller, request.WorkerId, lease) && !response.Lost.Contains(lease.Id))
             {
                 response.Lost.Add(lease.Id);
             }
@@ -406,8 +416,17 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     /// <returns>False if the job is not held, for example because its lease expired.</returns>
     public async Task<bool> SettleAsync(GatewayCaller caller, GatewaySettleRequest request, CancellationToken cancellationToken)
     {
-        if (!Enum.IsDefined(request.Settlement) || !TryGetHeld(caller, request.WorkerId, request.Id, request.LeaseId, out var held) || !held.Holder.Channel.IsOpen)
+        if (!Enum.IsDefined(request.Settlement))
             return false;
+
+        if (!TryGetHeld(caller, request.WorkerId, request.Id, request.LeaseId, out var held) || !held.Holder.Channel.IsOpen)
+        {
+            // The run ended before its message came back from the queue: it is acknowledged then, instead of run again.
+            if (request.Settlement == GatewaySettlement.Ack && (held != null || !_held.ContainsKey(request.Id)) && !string.IsNullOrEmpty(request.WorkerId))
+                _endedUnheld[(WorkerKey(caller, request.WorkerId), request.Id)] = UtcNow();
+
+            return false;
+        }
 
         // Whoever removes it settles it.
         if (!Release(held))
@@ -490,9 +509,24 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
                 continue;
             }
 
-            var held = new Held(Interlocked.Increment(ref _nextId), Guid.NewGuid(), holder, delivery, occurrenceId) { ExpiresAt = expiresAt };
+            var id = MessageId(occurrenceId);
 
-            _held[held.Id] = held;
+            // Only a message that was handed out before can be the one whose run has ended. A new message of the same
+            // occurrence (a retry, a resumed run) has to run.
+            if (_endedUnheld.TryRemove((WorkerKey(caller, holder.WorkerId), id), out _) && delivery.Redelivered)
+            {
+                _logger.Information("The job of occurrence {OccurrenceId} had ended before its message was delivered again. It is not run a second time.", occurrenceId);
+
+                await holder.Channel.AckAsync(delivery.DeliveryTag, CancellationToken.None);
+                continue;
+            }
+
+            var held = new Held(id, Guid.NewGuid(), holder, delivery, occurrenceId) { ExpiresAt = expiresAt, HandedOutAt = UtcNow() };
+
+            // A second message of an occurrence that is held already gets an id of its own.
+            while (!_held.TryAdd(held.Id, held))
+                held = new Held(MessageId(Guid.NewGuid()), held.LeaseId, holder, delivery, occurrenceId) { ExpiresAt = expiresAt, HandedOutAt = held.HandedOutAt };
+
             _heldByOccurrence[occurrenceId] = held;
 
             jobs.Add(new GatewayJob
@@ -688,6 +722,12 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
             }
         }
 
+        foreach (var ended in _endedUnheld)
+        {
+            if (now - ended.Value > _endedUnheldKept)
+                _endedUnheld.TryRemove(ended);
+        }
+
         foreach (var (key, holder) in _holders)
         {
             if (holder.Channel is { IsOpen: false } && !holder.Leasing)
@@ -790,6 +830,25 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     #endregion
 
     #region Helpers
+
+    /// <summary>
+    /// The id a worker knows a job message by: the same each time the message is handed out, after a restart of the API
+    /// too. Workers recognise by it a job that still runs there. A counter started again with the API, so a running job
+    /// came back under another id and was started twice, and a new job got the id of a running one and never started.
+    /// Positive and at most 53 bits, which every SDK can hold exactly.
+    /// </summary>
+    internal static long MessageId(Guid occurrenceId)
+        => (BinaryPrimitives.ReadInt64BigEndian(SHA256.HashData(occurrenceId.ToByteArray())) & 0x1FFFFFFFFFFFFF) | 1;
+
+    /// <summary>
+    /// Whether the job is held under another lease. One handed out a moment ago is not counted: its answer may still be on
+    /// the way to the instance that renews here, and the next renewal tells.
+    /// </summary>
+    private bool IsTakenOver(GatewayCaller caller, string workerId, GatewayLease lease)
+        => _held.TryGetValue(lease.Id, out var held)
+           && (held.LeaseId != lease.LeaseId
+                ? UtcNow() - held.HandedOutAt >= _takeOverGrace
+                : held.Holder.Caller.ProjectId != caller.ProjectId || !string.Equals(held.Holder.WorkerId, workerId, StringComparison.OrdinalIgnoreCase));
 
     private bool TryGetHeld(GatewayCaller caller, string workerId, long id, Guid leaseId, out Held held)
         => _held.TryGetValue(id, out held)
@@ -939,6 +998,8 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
         public Guid OccurrenceId { get; } = occurrenceId;
 
         public DateTime ExpiresAt { get; set; }
+
+        public DateTime HandedOutAt { get; init; }
     }
 
     /// <summary>

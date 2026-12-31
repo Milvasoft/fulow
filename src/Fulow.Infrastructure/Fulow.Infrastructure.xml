@@ -7269,6 +7269,9 @@
             channel: a lease that is not renewed in time, a channel that closes or an API that stops puts them back in their queue.
             </remarks>
         </member>
+        <member name="F:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService._endedUnheld">
+            <summary>Jobs that ended while no lease of theirs was known here (the API restarted, or the lease expired), and when they ended.</summary>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.#ctor(Fulow.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker,Fulow.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory,Microsoft.Extensions.Options.IOptions{Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions},Microsoft.Extensions.Logging.ILoggerFactory,Fulow.Application.Interfaces.Coordination.IWorkerStore,Fulow.Application.Interfaces.IProjectContext)">
             <summary>
             Creates the gateway.
@@ -7327,8 +7330,13 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.RenewAsync(Fulow.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Fulow.Sdk.Models.GatewayRenewRequest,System.Threading.CancellationToken)">
             <summary>
-            Renews leases of the worker, and names those that are not held any more, so their runs can be stopped.
+            Renews leases of the worker, and names those another lease has replaced, so their runs can be stopped.
             </summary>
+            <remarks>
+            A job nobody holds is not named: its message is back in the queue after a restart of the API or an expired lease,
+            and is usually handed to the same instance next, whose running attempt then takes the new lease over. Calling it
+            lost made that instance cancel the attempt and start the job a second time.
+            </remarks>
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.SettleAsync(Fulow.Infrastructure.Services.Postgres.GatewayCaller,Milvasoft.Fulow.Sdk.Models.GatewaySettleRequest,System.Threading.CancellationToken)">
             <summary>
@@ -7355,6 +7363,20 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.DisposeAsync">
             <inheritdoc/>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.MessageId(System.Guid)">
+            <summary>
+            The id a worker knows a job message by: the same each time the message is handed out, after a restart of the API
+            too. Workers recognise by it a job that still runs there. A counter started again with the API, so a running job
+            came back under another id and was started twice, and a new job got the id of a running one and never started.
+            Positive and at most 53 bits, which every SDK can hold exactly.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.IsTakenOver(Fulow.Infrastructure.Services.Postgres.GatewayCaller,System.String,Milvasoft.Fulow.Sdk.Models.GatewayLease)">
+            <summary>
+            Whether the job is held under another lease. One handed out a moment ago is not counted: its answer may still be on
+            the way to the instance that renews here, and the next renewal tells.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.ResolveRoutingPatterns(System.String,System.Collections.Generic.IDictionary{System.String,System.String},System.Collections.Generic.IEnumerable{System.String})">
             <summary>
