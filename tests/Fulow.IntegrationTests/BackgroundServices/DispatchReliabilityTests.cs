@@ -429,7 +429,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         await InitializeAsync();
 
         // Fires once a year, so a second occurrence can only come from a double dispatch.
-        var job = await SeedScheduledJobAsync($"RaceJob_{Guid.CreateVersion7():N}", cronExpression: "0 0 0 1 1 *", executeAt: DateTime.UtcNow.AddMinutes(-1));
+        var job = await SeedScheduledJobAsync($"RaceJob_{Guid.CreateVersion7():N}", cronExpression: OnceAYear(), executeAt: DateTime.UtcNow.AddMinutes(-1));
 
         var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
 
@@ -500,14 +500,17 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         }
     }
 
+    /// <summary>A yearly cron about six months away. A fixed date such as 1 January is less than a day away on 31 December.</summary>
+    private static string OnceAYear() => $"0 0 0 1 {DateTime.UtcNow.AddMonths(6).Month} *";
+
     [Fact]
     public async Task SecondDispatcher_ShouldNotFireTheNextSlot_WhenTheFirstAdvancedTheJobBetweenItsReads()
     {
         // Arrange
         await InitializeAsync();
 
-        // Due now, next run a year away: a second occurrence can only be the next slot fired early.
-        var job = await SeedScheduledJobAsync($"NextSlotRaceJob_{Guid.CreateVersion7():N}", cronExpression: "0 0 0 1 1 *", executeAt: DateTime.UtcNow.AddMinutes(-1));
+        // Due now, next run months away: a second occurrence can only be the next slot fired early.
+        var job = await SeedScheduledJobAsync($"NextSlotRaceJob_{Guid.CreateVersion7():N}", cronExpression: OnceAYear(), executeAt: DateTime.UtcNow.AddMinutes(-1));
 
         var scheduler = _serviceProvider.GetRequiredService<ISchedulerStore>();
         var locks = _serviceProvider.GetRequiredService<ILockService>();
@@ -554,7 +557,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         // Assert
         var occurrences = await GetDbContext().JobOccurrences.AsNoTracking().Where(o => o.JobId == job.Id).ToListAsync(cts.Token);
 
-        occurrences.Should().ContainSingle("the second dispatcher read the job's next slot, which is a year away");
+        occurrences.Should().ContainSingle("the second dispatcher read the job's next slot, which is months away");
         (await scheduler.GetScheduledTimeAsync(job.Id, cts.Token)).Should().BeAfter(DateTime.UtcNow.AddDays(1), "the job stays on its next slot");
     }
 
@@ -564,7 +567,7 @@ public class DispatchReliabilityTests(ServicesWebApplicationFactory factory, ITe
         // Arrange
         await InitializeAsync();
 
-        var job = await SeedScheduledJobAsync($"UnroutableJob_{Guid.CreateVersion7():N}", cronExpression: "0 0 0 1 1 *", executeAt: DateTime.UtcNow.AddMinutes(-1));
+        var job = await SeedScheduledJobAsync($"UnroutableJob_{Guid.CreateVersion7():N}", cronExpression: OnceAYear(), executeAt: DateTime.UtcNow.AddMinutes(-1));
 
         var failingPublisher = new FakePublisher(publishResult: false);
 
