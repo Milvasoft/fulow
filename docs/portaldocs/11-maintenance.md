@@ -34,7 +34,7 @@ Cleanup is done by the [Maintenance Worker](17-maintenance-worker.md). Deploy it
 
 | Job | Cleans | Settings | Code defaults |
 |-----|--------|----------|---------------|
-| `OccurrenceRetentionJob` | `JobOccurrences` | `OccurrenceRetention` | Completed 30 days, Failed 90, Cancelled 30, TimedOut 60 |
+| `OccurrenceRetentionJob` | `JobOccurrences` | `OccurrenceRetention` | Completed 30 days, Failed 90, Cancelled 30, TimedOut 60. Unknown (the worker was lost) uses the Failed setting, Skipped the Cancelled one |
 | `FailedOccurrenceCleanupJob` | `FailedOccurrences` | `FailedOccurrenceRetention` | 180 days |
 | `OccurrenceArchiveJob` | Moves old occurrences to archive tables | `OccurrenceArchive` | After 90 days |
 | `ActivityLogCleanupJob` | Audit log | `ActivityLogRetention` | 60 days |
@@ -44,6 +44,11 @@ Cleanup is done by the [Maintenance Worker](17-maintenance-worker.md). Deploy it
 | `RedisCleanupJob` | Orphaned Redis keys and stale locks | `RedisCleanup` | |
 
 The worker's shipped `appsettings.json` sets 30 days for every occurrence status; the code defaults above apply when a setting is left out.
+
+Workflow runs and their steps:
+
+- The executions of a run that has not ended are never deleted or archived, however old they are. A run that waits months for an approval still finds the results of its earlier steps.
+- `WorkflowRunRetentionJob` deletes a run once none of its executions is stored any more, so schedule it after `OccurrenceRetentionJob` (or `OccurrenceArchiveJob`). A run whose executions are kept longer stays with them; the job's log says how many were kept. Steps that were skipped are deleted with the run.
 
 ---
 
@@ -78,11 +83,14 @@ Trigger the maintenance worker's job (for example `OccurrenceRetentionJob`) from
 
 For emergency cleanup, run SQL directly:
 
+Keep the steps of runs that have not ended: they are the rows whose `WorkflowRunId` belongs to a run with `"Status" IN (0, 1)`. Leave them out with the condition shown in the first statement.
+
 ```sql
 -- Delete completed occurrences older than 7 days
 DELETE FROM "JobOccurrences"
 WHERE "Status" = 2
-  AND "EndTime" < NOW() - INTERVAL '7 days';
+  AND "EndTime" < NOW() - INTERVAL '7 days'
+  AND NOT EXISTS (SELECT 1 FROM "WorkflowRuns" r WHERE r."Id" = "JobOccurrences"."WorkflowRunId" AND r."Status" IN (0, 1));
 
 -- Check how many would be deleted (dry run)
 SELECT COUNT(*) FROM "JobOccurrences"

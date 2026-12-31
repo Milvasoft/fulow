@@ -20,7 +20,7 @@ The **FulowMaintenance** worker provides essential housekeeping jobs for the Ful
 | `OccurrenceArchiveJob` | Archive old occurrences to dated tables | Monthly (1st, 04:00) |
 | `ActivityLogCleanupJob` | Delete old audit log entries (`ActivityLogRetention`, 60 days) | Weekly |
 | `NotificationCleanupJob` | Delete old in-app notifications (`NotificationRetention`, seen 30 days, unseen 60) | Weekly |
-| `WorkflowRunRetentionJob` | Delete old workflow runs (`WorkflowRunRetention`) | Daily |
+| `WorkflowRunRetentionJob` | Delete old workflow runs whose executions are gone (`WorkflowRunRetention`); schedule it after `OccurrenceRetentionJob` | Daily |
 | `KvExpiryCleanupJob` | Delete key/value entries that have expired | Daily |
 
 :::note
@@ -67,6 +67,10 @@ Deletes old job occurrences based on status-specific retention policies.
 | Failed | 90 days |
 | Cancelled | 30 days |
 | TimedOut | 60 days (the shipped `appsettings.json` sets 30) |
+| Unknown | as Failed |
+| Skipped | as Cancelled |
+
+The steps of a workflow run that has not ended are kept, whatever their age.
 
 **Configuration:**
 ```json

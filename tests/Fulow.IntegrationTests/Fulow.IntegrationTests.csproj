@@ -54,6 +54,7 @@
 	  <Compile Include="..\..\src\Workers\FulowMaintenanceWorker\Options\MaintenanceOptions.cs" Link="BackgroundServices\Linked\MaintenanceOptions.cs" />
 	  <Compile Include="..\..\src\Workers\FulowMaintenanceWorker\Jobs\OccurrenceArchiveJob.cs" Link="BackgroundServices\Linked\OccurrenceArchiveJob.cs" />
 	  <Compile Include="..\..\src\Workers\FulowMaintenanceWorker\Jobs\OccurrenceRetentionJob.cs" Link="BackgroundServices\Linked\OccurrenceRetentionJob.cs" />
+	  <Compile Include="..\..\src\Workers\FulowMaintenanceWorker\Jobs\WorkflowRunRetentionJob.cs" Link="BackgroundServices\Linked\WorkflowRunRetentionJob.cs" />
 	  <Compile Include="..\..\src\Workers\SqlWorker\Options\SqlWorkerOptions.cs" Link="WorkerSdk\Linked\SqlWorkerOptions.cs" />
 	  <Compile Include="..\..\src\Workers\SqlWorker\Jobs\SqlJobData.cs" Link="WorkerSdk\Linked\SqlJobData.cs" />
 	  <Compile Include="..\..\src\Workers\SqlWorker\Services\SqlStatementGuard.cs" Link="WorkerSdk\Linked\SqlStatementGuard.cs" />

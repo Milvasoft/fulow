@@ -14,6 +14,11 @@ namespace FulowMaintenanceWorker.Jobs;
 /// </summary>
 public class WorkflowRunRetentionJob(IOptions<MaintenanceOptions> options) : IAsyncJobWithResult<string>
 {
+    private const string _isOld = @"r.""Status"" = @Status AND COALESCE(r.""EndTime"", r.""CreatedAt"") < @CutoffDate";
+
+    // Any execution but a skipped one (7).
+    private const string _hasExecutions = @"EXISTS (SELECT 1 FROM ""JobOccurrences"" o WHERE o.""WorkflowRunId"" = r.""Id"" AND o.""Status"" <> 7)";
+
     private readonly MaintenanceOptions _options = options.Value;
 
     public async Task<string> ExecuteAsync(IJobContext context)
@@ -104,25 +109,32 @@ public class WorkflowRunRetentionJob(IOptions<MaintenanceOptions> options) : IAs
 
         context.LogInformation($"  Deleting {statusName} workflow runs older than {cutoffDate:yyyy-MM-dd}...");
 
-        // Delete in batches to avoid long locks
-        // Note: Associated JobOccurrences will be cascade deleted via FK relationship
+        // Delete in batches to avoid long locks.
+        // How long the executions of a run are kept is up to OccurrenceRetentionJob and OccurrenceArchiveJob: a run that still
+        // has some stays with them until they are gone. Steps that were skipped never ran and go with the run.
         do
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
-            var sql = @"
-                DELETE FROM ""WorkflowRuns""
-                WHERE ""Id"" IN (
-                    SELECT ""Id"" FROM ""WorkflowRuns""
-                    WHERE ""Status"" = @Status
-                    AND (
-                        (""EndTime"" IS NOT NULL AND ""EndTime"" < @CutoffDate)
-                        OR (""EndTime"" IS NULL AND ""CreatedAt"" < @CutoffDate)
-                    )
+            var sql = $@"
+                WITH to_delete AS (
+                    SELECT ""Id"" FROM ""WorkflowRuns"" r
+                    WHERE {_isOld} AND NOT {_hasExecutions}
                     LIMIT @BatchSize
-                )";
+                ),
+                deleted_steps AS (
+                    DELETE FROM ""JobOccurrences""
+                    WHERE ""WorkflowRunId"" IN (SELECT ""Id"" FROM to_delete)
+                    RETURNING 1
+                ),
+                deleted_runs AS (
+                    DELETE FROM ""WorkflowRuns""
+                    WHERE ""Id"" IN (SELECT ""Id"" FROM to_delete)
+                    RETURNING 1
+                )
+                SELECT COUNT(*)::int FROM deleted_runs";
 
-            deletedInBatch = await connection.ExecuteAsync(sql, new
+            deletedInBatch = await connection.ExecuteScalarAsync<int>(sql, new
             {
                 Status = status,
                 CutoffDate = cutoffDate,
@@ -135,6 +147,11 @@ public class WorkflowRunRetentionJob(IOptions<MaintenanceOptions> options) : IAs
                 context.LogInformation($"    Deleted batch: {deletedInBatch} workflow runs (total: {totalDeleted})");
 
         } while (deletedInBatch == batchSize);
+
+        var kept = await connection.ExecuteScalarAsync<int>($@"SELECT COUNT(*)::int FROM ""WorkflowRuns"" r WHERE {_isOld} AND {_hasExecutions}", new { Status = status, CutoffDate = cutoffDate });
+
+        if (kept > 0)
+            context.LogInformation($"    Kept {kept} {statusName} workflow runs whose executions are still stored. They are deleted once OccurrenceRetentionJob or OccurrenceArchiveJob has removed those.");
 
         context.LogInformation($"  [OK] {statusName}: Deleted {totalDeleted} workflow runs");
 

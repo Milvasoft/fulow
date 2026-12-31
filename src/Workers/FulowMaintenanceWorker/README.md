@@ -5,7 +5,7 @@ Built-in maintenance worker for Fulow scheduler. Performs database cleanup, arch
 ## Jobs
 
 ### 1. OccurrenceRetentionJob
-Deletes old job occurrences based on retention policy.
+Deletes old job occurrences based on retention policy. The steps of a workflow run that has not ended are kept.
 
 **Schedule:** Daily at 2 AM
 

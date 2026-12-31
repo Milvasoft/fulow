@@ -29,7 +29,7 @@ public class OccurrenceRetentionJob(IOptions<MaintenanceOptions> options) : IAsy
         await using var connection = new NpgsqlConnection(_options.DatabaseConnectionString);
         await connection.OpenAsync(context.CancellationToken);
 
-        // Status enum values: Queued=0, Running=1, Completed=2, Failed=3, Cancelled=4, TimedOut=5
+        // Status enum values: Queued=0, Running=1, Completed=2, Failed=3, Cancelled=4, TimedOut=5, Unknown=6, Skipped=7
 
         // 1. Delete old COMPLETED occurrences
         var (completedDeleted, completedLogsDeleted) = await DeleteOccurrencesByStatusAsync(
@@ -58,6 +58,20 @@ public class OccurrenceRetentionJob(IOptions<MaintenanceOptions> options) : IAsy
         results["TimedOut"] = (timedOutDeleted, timedOutLogsDeleted);
         totalDeleted += timedOutDeleted;
         totalLogsDeleted += timedOutLogsDeleted;
+
+        // 5. Delete old UNKNOWN occurrences (their worker was lost), kept as long as failed ones
+        var (unknownDeleted, unknownLogsDeleted) = await DeleteOccurrencesByStatusAsync(
+            connection, 6, settings.FailedRetentionDays, settings.BatchSize, context);
+        results["Unknown"] = (unknownDeleted, unknownLogsDeleted);
+        totalDeleted += unknownDeleted;
+        totalLogsDeleted += unknownLogsDeleted;
+
+        // 6. Delete old SKIPPED occurrences, kept as long as cancelled ones
+        var (skippedDeleted, skippedLogsDeleted) = await DeleteOccurrencesByStatusAsync(
+            connection, 7, settings.CancelledRetentionDays, settings.BatchSize, context);
+        results["Skipped"] = (skippedDeleted, skippedLogsDeleted);
+        totalDeleted += skippedDeleted;
+        totalLogsDeleted += skippedLogsDeleted;
 
         context.LogInformation($"[DONE] Occurrence retention cleanup completed. Total deleted: {totalDeleted} occurrences, {totalLogsDeleted} logs");
 
@@ -107,6 +121,8 @@ public class OccurrenceRetentionJob(IOptions<MaintenanceOptions> options) : IAsy
             3 => "Failed",
             4 => "Cancelled",
             5 => "TimedOut",
+            6 => "Unknown",
+            7 => "Skipped",
             _ => $"Status{status}"
         };
 
@@ -122,7 +138,8 @@ public class OccurrenceRetentionJob(IOptions<MaintenanceOptions> options) : IAsy
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
-            // Logs and occurrences go in one statement, over one selected set, so neither can be removed without the other
+            // Logs and occurrences go in one statement, over one selected set, so neither can be removed without the other.
+            // The steps of a run that has not ended stay: the run still reads their results, however long it waits.
             var sql = @"
                 WITH to_delete AS (
                     SELECT ""Id"" FROM ""JobOccurrences""
@@ -130,6 +147,10 @@ public class OccurrenceRetentionJob(IOptions<MaintenanceOptions> options) : IAsy
                     AND (
                         (""EndTime"" IS NOT NULL AND ""EndTime"" < @CutoffDate)
                         OR (""EndTime"" IS NULL AND ""CreatedAt"" < @CutoffDate)
+                    )
+                    AND NOT EXISTS (
+                        SELECT 1 FROM ""WorkflowRuns"" r
+                        WHERE r.""Id"" = ""JobOccurrences"".""WorkflowRunId"" AND r.""Status"" IN (0, 1)
                     )
                     LIMIT @BatchSize
                 ),

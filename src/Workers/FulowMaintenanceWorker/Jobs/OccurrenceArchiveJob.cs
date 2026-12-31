@@ -16,6 +16,9 @@ namespace FulowMaintenanceWorker.Jobs;
 /// </summary>
 public class OccurrenceArchiveJob(IOptions<MaintenanceOptions> options) : IAsyncJobWithResult<string>
 {
+    // The steps of a run that has not ended (Pending, Running) stay: the run still reads their results, however long it waits.
+    private const string _runHasEnded = @"NOT EXISTS (SELECT 1 FROM ""WorkflowRuns"" r WHERE r.""Id"" = ""JobOccurrences"".""WorkflowRunId"" AND r.""Status"" IN (0, 1))";
+
     private readonly MaintenanceOptions _options = options.Value;
 
     public async Task<string> ExecuteAsync(IJobContext context)
@@ -43,7 +46,8 @@ public class OccurrenceArchiveJob(IOptions<MaintenanceOptions> options) : IAsync
             AND (
                 (""EndTime"" IS NOT NULL AND ""EndTime"" < @CutoffDate)
                 OR (""EndTime"" IS NULL AND ""CreatedAt"" < @CutoffDate)
-            )", new { CutoffDate = cutoffDate });
+            )
+            AND {_runHasEnded}", new { CutoffDate = cutoffDate });
 
         context.LogInformation($"Found {countToArchive} occurrences to archive");
 
@@ -218,6 +222,7 @@ public class OccurrenceArchiveJob(IOptions<MaintenanceOptions> options) : IAsync
                     (""EndTime"" IS NOT NULL AND ""EndTime"" < @CutoffDate)
                     OR (""EndTime"" IS NULL AND ""CreatedAt"" < @CutoffDate)
                 )
+                AND {_runHasEnded}
                 ORDER BY ""Id""
                 LIMIT @BatchSize
                 FOR UPDATE SKIP LOCKED
