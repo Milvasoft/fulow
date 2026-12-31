@@ -2,9 +2,9 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Mvc;
 using Fulow.Application.Dtos;
 using Fulow.Application.Utils.Attributes;
-using Fulow.Application.Utils.Extensions;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.DataAccess.EfCore.Utils.LookupModels;
+using Milvasoft.Middlewares.Http;
 
 namespace Fulow.Api.Controllers;
 

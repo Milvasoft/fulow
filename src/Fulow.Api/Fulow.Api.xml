@@ -221,6 +221,13 @@
             <param name="assemblies"></param>
             <returns></returns>
         </member>
+        <member name="M:Fulow.Api.AppStartup.StartupExtensions.AddExceptionHandling(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
+            <summary>
+            Adds the exception handling of Milvasoft.Middlewares with the answers and the log entry of this application (<see cref="T:Fulow.Api.Utils.ExceptionHandlingRules"/>).
+            </summary>
+            <param name="services"></param>
+            <returns></returns>
+        </member>
         <member name="M:Fulow.Api.AppStartup.StartupExtensions.AddAndConfigureResponseCompression(Microsoft.Extensions.DependencyInjection.IServiceCollection)">
             <summary>
             Adds brotli and gzip response compression.
@@ -4599,49 +4606,6 @@
             Id of the signed-in user; null for an api key.
             </summary>
         </member>
-        <member name="T:Fulow.Api.Middlewares.ExceptionMiddleware">
-            <summary>
-            Catches errors occurring elsewhere in the project.
-            </summary>
-            <remarks>
-            Constructor of <see cref="T:Fulow.Api.Middlewares.ExceptionMiddleware"/> class.
-            </remarks>
-            <param name="next"></param>
-            <param name="loggerFactory"></param>
-        </member>
-        <member name="M:Fulow.Api.Middlewares.ExceptionMiddleware.#ctor(Microsoft.AspNetCore.Http.RequestDelegate,Microsoft.Extensions.Logging.ILoggerFactory)">
-            <summary>
-            Catches errors occurring elsewhere in the project.
-            </summary>
-            <remarks>
-            Constructor of <see cref="T:Fulow.Api.Middlewares.ExceptionMiddleware"/> class.
-            </remarks>
-            <param name="next"></param>
-            <param name="loggerFactory"></param>
-        </member>
-        <member name="M:Fulow.Api.Middlewares.ExceptionMiddleware.Invoke(Microsoft.AspNetCore.Http.HttpContext)">
-            <summary>
-            Invokes the method or constructor reflected by this MethodInfo instance.
-            </summary>
-            <param name="context"></param>
-            <returns></returns>
-        </member>
-        <member name="M:Fulow.Api.Middlewares.ExceptionMiddleware.RewriteResponseAsync(Microsoft.AspNetCore.Http.HttpContext,System.String,System.Int32,Milvasoft.Components.Rest.Enums.MessageType,System.Object)">
-            <summary>
-            Rewrites the response.
-            </summary>
-            <param name="context"></param>
-            <param name="messageKey"></param>
-            <param name="statusCode"></param>
-            <param name="messageType"></param>
-            <param name="exceptionObject"></param>
-            <returns></returns>
-        </member>
-        <member name="M:Fulow.Api.Middlewares.ExceptionMiddleware.ForLog(System.String)">
-            <summary>
-            The request value without line breaks, so that it cannot start a forged entry in a plain-text log.
-            </summary>
-        </member>
         <member name="T:Fulow.Api.Middlewares.ProjectGuardMiddleware">
             <summary>
             Runs between authentication and authorization. Makes sure every request has a project resolution in
@@ -6412,6 +6376,51 @@
         </member>
         <member name="M:Fulow.Api.Utils.DisableFormValueModelBindingAttribute.OnResourceExecuted(Microsoft.AspNetCore.Mvc.Filters.ResourceExecutedContext)">
             <inheritdoc/>
+        </member>
+        <member name="T:Fulow.Api.Utils.ErrorResponseWriter">
+            <summary>
+            Writes the JSON envelope of a failure that is not an exception and never reaches a controller (a project that cannot be used, ambiguous credentials).
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Utils.ErrorResponseWriter.WriteAsync(Microsoft.AspNetCore.Http.HttpContext,System.String,System.Int32,Milvasoft.Components.Rest.Enums.MessageType)">
+            <summary>
+            Writes the envelope with the localized message of <paramref name="messageKey"/>. Does nothing when the response has already started.
+            </summary>
+            <param name="context"></param>
+            <param name="messageKey"></param>
+            <param name="statusCode"></param>
+            <param name="messageType"></param>
+            <returns></returns>
+        </member>
+        <member name="T:Fulow.Api.Utils.ExceptionHandlingRules">
+            <summary>
+            What this application decides about an exception that escapes the pipeline: the status code and the message of the answer, and the log
+            entry. The exception handling of Milvasoft.Middlewares (see <c>AddExceptionHandling</c>) calls it.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Utils.ExceptionHandlingRules.Resolve(Microsoft.AspNetCore.Http.HttpContext,System.Exception)">
+            <summary>
+            Resolves the status code and the message key <paramref name="exception"/> is answered with.
+            </summary>
+            <param name="context"></param>
+            <param name="exception"></param>
+            <returns></returns>
+        </member>
+        <member name="M:Fulow.Api.Utils.ExceptionHandlingRules.WriteLog(Milvasoft.Middlewares.ExceptionHandling.ExceptionLogContext)">
+            <summary>
+            Logs the exceptions that are not the caller's fault with the request. User-friendly exceptions and constraint violations are not logged.
+            </summary>
+            <param name="log"></param>
+        </member>
+        <member name="M:Fulow.Api.Utils.ExceptionHandlingRules.FindConstraintMessageKey(Npgsql.PostgresException)">
+            <summary>
+            The message key of a violation the request caused. Null for every other database error, which is logged.
+            </summary>
+        </member>
+        <member name="M:Fulow.Api.Utils.ExceptionHandlingRules.ForLog(System.String)">
+            <summary>
+            The request value without line breaks, so that it cannot start a forged entry in a plain-text log.
+            </summary>
         </member>
         <member name="T:Fulow.Api.Utils.InteractiveOnlyAttribute">
             <summary>

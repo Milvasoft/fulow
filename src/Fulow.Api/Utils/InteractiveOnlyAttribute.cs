@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc.Filters;
-using Fulow.Application.Utils.Extensions;
+using Milvasoft.Middlewares.Http;
 
 namespace Fulow.Api.Utils;
 

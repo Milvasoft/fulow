@@ -34994,20 +34994,6 @@
             </code>
             </remarks>
         </member>
-        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.GetTokenFromHeader(Microsoft.AspNetCore.Http.IHttpContextAccessor)">
-            <summary>
-            Gets token from header via HttpContextAccessor.
-            </summary>
-            <param name="httpContextAccessor"></param>
-            <returns></returns>
-        </member>
-        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.GetTokenFromHeader(Microsoft.AspNetCore.Http.HttpContext)">
-            <summary>
-            Gets token from header via HttpContext.
-            </summary>
-            <param name="httpContext"></param>
-            <returns></returns>
-        </member>
         <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.IsCurrentUser(Microsoft.AspNetCore.Http.IHttpContextAccessor,System.String)">
             <summary>
             Checks whether the current user is the user whose name is given as a parameter via HttpContext.
@@ -35059,26 +35045,6 @@
             no remote address. Being on a private network is not enough: a proxy that passes the client's own header on
             would let every client pick its address.
             </summary>
-        </member>
-        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.ThrowWithUnauthorized(Microsoft.AspNetCore.Http.HttpResponse,System.String)">
-            <summary>
-            Sets the status code of the response to 401.
-            </summary>
-            <param name="response"></param>
-            <param name="messageKey"></param>
-        </member>
-        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.ThrowWithForbidden(Microsoft.AspNetCore.Http.HttpResponse,System.String)">
-            <summary>
-            Sets the status code of the response to 403.
-            </summary>
-            <param name="response"></param>
-            <param name="messageKey"></param>
-        </member>
-        <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.ThrowWithSessionTimeout(Microsoft.AspNetCore.Http.HttpResponse)">
-            <summary>
-            Sets the status code of the response to 419.
-            </summary>
-            <param name="response"></param>
         </member>
         <member name="M:Fulow.Application.Utils.Extensions.FulowExtensions.CreateRequestUrl(System.String,System.String,System.String,System.String,System.String,System.String)">
             <summary>

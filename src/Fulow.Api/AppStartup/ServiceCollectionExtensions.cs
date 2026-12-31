@@ -19,6 +19,8 @@ using Milvasoft.Core.MultiLanguage.Builder;
 using Milvasoft.Identity.Builder;
 using Milvasoft.Localization.Builder;
 using Milvasoft.Localization.Resx;
+using Milvasoft.Middlewares;
+using Milvasoft.Middlewares.Http;
 using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -457,6 +459,35 @@ public static partial class StartupExtensions
             options.AddSchemaTransformer<LookupExampleSchemaTransformer>();
 
             options.AddMilvaTransformers();
+        });
+
+        return services;
+    }
+
+    /// <summary>
+    /// Adds the exception handling of Milvasoft.Middlewares with the answers and the log entry of this application (<see cref="ExceptionHandlingRules"/>).
+    /// </summary>
+    /// <param name="services"></param>
+    /// <returns></returns>
+    public static IServiceCollection AddExceptionHandling(this IServiceCollection services)
+    {
+        services.AddMilvaExceptionHandling(options =>
+        {
+            options.ContextExceptionResolver = ExceptionHandlingRules.Resolve;
+            options.LogWriter = ExceptionHandlingRules.WriteLog;
+
+            // The resource key stays inside the application, the envelope only carries the message.
+            options.ResponseWriter = (context, response) =>
+            {
+                response.Messages.ForEach(message => message.Key = string.Empty);
+
+                return context.Response.WriteAsJsonAsync(response);
+            };
+
+            options.UnhandledExceptionFallbackMessage = options.UnhandledExceptionMessageKey;
+            options.ResponseCacheControl = null;
+            options.HandleClientAbortAsError = true;
+            options.RethrowWhenResponseStarted = false;
         });
 
         return services;

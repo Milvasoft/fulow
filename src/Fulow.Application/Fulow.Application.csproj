@@ -56,6 +56,7 @@
 		<PackageReference Include="Milvasoft.Components.CQRS.Validation" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Interception.Ef" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Localization.Resx" Version="12.2.0" />
+		<PackageReference Include="Milvasoft.Middlewares" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Components.Rest" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Interception" Version="12.2.0" />
 	</ItemGroup>

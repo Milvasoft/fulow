@@ -16,6 +16,7 @@ using Fulow.Infrastructure;
 using Fulow.Application.Interfaces.Messaging;
 using Milvasoft.Components.Rest;
 using Milvasoft.Core.Utils.Converters;
+using Milvasoft.Middlewares;
 using Serilog;
 using System.Reflection;
 
@@ -82,6 +83,8 @@ try
     services.AddMultiLanguageSupport(builder.Configuration);
 
     services.ConfigureCurrentMilvaJsonSerializerOptions().AddResponseConverters();
+
+    services.AddExceptionHandling();
 
     services.AddAndConfigureResponseCompression();
 
@@ -198,7 +201,7 @@ try
 
     app.UseRequestLocalization();
 
-    app.UseMiddleware<ExceptionMiddleware>();
+    app.UseMilvaExceptionHandling();
 
     app.UseRateLimiter();
 

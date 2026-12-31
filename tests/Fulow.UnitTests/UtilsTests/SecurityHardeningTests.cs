@@ -8,6 +8,7 @@ using Fulow.Api.Controllers;
 using Fulow.Api.Utils;
 using Fulow.Application.Utils.Extensions;
 using Fulow.Infrastructure.Services;
+using Milvasoft.Middlewares.Http;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Reflection;

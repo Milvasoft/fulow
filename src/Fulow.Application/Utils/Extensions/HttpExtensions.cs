@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Options;
 using Milvasoft.Core.Exceptions;
+using Milvasoft.Middlewares.Http;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Claims;
@@ -17,26 +18,6 @@ namespace Fulow.Application.Utils.Extensions;
 /// </summary>
 public static partial class FulowExtensions
 {
-    /// <summary>
-    /// Gets token from header via HttpContextAccessor.
-    /// </summary>
-    /// <param name="httpContextAccessor"></param>
-    /// <returns></returns>
-    public static string GetTokenFromHeader(this IHttpContextAccessor httpContextAccessor)
-         => httpContextAccessor.HttpContext.GetTokenFromHeader();
-
-    /// <summary>
-    /// Gets token from header via HttpContext.
-    /// </summary>
-    /// <param name="httpContext"></param>
-    /// <returns></returns>
-    public static string GetTokenFromHeader(this HttpContext httpContext)
-    {
-        var header = httpContext.Request.Headers.Authorization.FirstOrDefault();
-
-        return header?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true ? header["Bearer ".Length..].Trim() : null;
-    }
-
     /// <summary>
     /// Checks whether the current user is the user whose name is given as a parameter via HttpContext.
     /// </summary>
@@ -142,38 +123,6 @@ public static partial class FulowExtensions
 
         return options.KnownProxies.Any(p => (p.IsIPv4MappedToIPv6 ? p.MapToIPv4() : p).Equals(address))
                || options.KnownIPNetworks.Any(n => n.Contains(address));
-    }
-
-    /// <summary>
-    /// Sets the status code of the response to 401.
-    /// </summary>
-    /// <param name="response"></param>
-    /// <param name="messageKey"></param>
-    public static void ThrowWithUnauthorized(this HttpResponse response, string messageKey = null)
-    {
-        response.StatusCode = StatusCodes.Status401Unauthorized;
-        throw new MilvaUserFriendlyException(messageKey is not null ? "~" + messageKey : messageKey);
-    }
-
-    /// <summary>
-    /// Sets the status code of the response to 403.
-    /// </summary>
-    /// <param name="response"></param>
-    /// <param name="messageKey"></param>
-    public static void ThrowWithForbidden(this HttpResponse response, string messageKey = null)
-    {
-        response.StatusCode = StatusCodes.Status403Forbidden;
-        throw new MilvaUserFriendlyException(messageKey is not null ? "~" + messageKey : messageKey);
-    }
-
-    /// <summary>
-    /// Sets the status code of the response to 419.
-    /// </summary>
-    /// <param name="response"></param>
-    public static void ThrowWithSessionTimeout(this HttpResponse response)
-    {
-        response.StatusCode = StatusCodes.Status419AuthenticationTimeout;
-        throw new MilvaUserFriendlyException();
     }
 
     /// <summary>

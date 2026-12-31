@@ -23,7 +23,7 @@ public class ProjectGuardMiddleware(RequestDelegate next)
         // user's token and the project of an api key. One request carries one caller.
         if (HasBothCredentials(context.Request))
         {
-            await ExceptionMiddleware.RewriteResponseAsync(context, MessageKey.AmbiguousCredentials, StatusCodes.Status400BadRequest, MessageType.Warning);
+            await ErrorResponseWriter.WriteAsync(context, MessageKey.AmbiguousCredentials, StatusCodes.Status400BadRequest, MessageType.Warning);
             return;
         }
 
@@ -78,6 +78,6 @@ public class ProjectGuardMiddleware(RequestDelegate next)
             _ => (MessageKey.Forbidden, StatusCodes.Status403Forbidden)
         };
 
-        return ExceptionMiddleware.RewriteResponseAsync(context, messageKey, statusCode, MessageType.Warning);
+        return ErrorResponseWriter.WriteAsync(context, messageKey, statusCode, MessageType.Warning);
     }
 }

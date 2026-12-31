@@ -6,6 +6,7 @@ using Milvasoft.Components.CQRS.Query;
 using Milvasoft.Components.Rest.MilvaResponse;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.Interception.Interceptors.Logging;
+using Milvasoft.Middlewares.Http;
 
 namespace Fulow.Application.Features.Projects;
 
