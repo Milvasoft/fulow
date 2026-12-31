@@ -2,6 +2,10 @@
 using Fulow.Application.Utils.Constants;
 using Fulow.Application.Utils.LinkedWithFormatters;
 using Fulow.Domain;
+using Fulow.Domain.Enums;
+using Microsoft.Extensions.DependencyInjection;
+using Milvasoft.Attributes.Annotations;
+using Milvasoft.Components.Rest.LinkedWithFormatters;
 using Milvasoft.Core.Abstractions.Localization;
 using Milvasoft.Core.MultiLanguage.Manager;
 using Milvasoft.Types.Classes;
@@ -18,6 +22,32 @@ public enum TestEnumFixture
 [Trait("Utils Unit Tests", "LinkedWithFormatter unit tests.")]
 public class LinkedWithFormatterTests
 {
+    [Theory]
+    [InlineData("Enum.AlertType", AlertType.JobAutoDisabled, "Job Auto Disabled")]
+    [InlineData("YesNo", true, "Yes text")]
+    [InlineData("YesNo", false, "No text")]
+    [InlineData("ExistsNot", true, "Exists text")]
+    public void AddLinkedWithFormatters_ShouldRegisterTheFormattersWithTheKeysOfTheDtos(string formatterKey, object value, string expected)
+    {
+        // Arrange
+        var mockLocalizer = new Mock<IMilvaLocalizer>();
+        mockLocalizer.Setup(l => l["AlertType.JobAutoDisabled"]).Returns(new LocalizedValue("AlertType.JobAutoDisabled", "Job Auto Disabled", true));
+        mockLocalizer.Setup(l => l["Yes"]).Returns(new LocalizedValue("Yes", "Yes text", true));
+        mockLocalizer.Setup(l => l["No"]).Returns(new LocalizedValue("No", "No text", true));
+        mockLocalizer.Setup(l => l["Exists"]).Returns(new LocalizedValue("Exists", "Exists text", true));
+
+        using var serviceProvider = new ServiceCollection().AddSingleton(mockLocalizer.Object)
+                                                           .AddLinkedWithFormatters(DomainAssembly.Assembly)
+                                                           .BuildServiceProvider();
+        using var scope = serviceProvider.CreateScope();
+
+        // Act
+        var result = scope.ServiceProvider.GetRequiredKeyedService<ILinkedWithFormatter>(formatterKey).Format(value);
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
     [Fact]
     public void Format_ByteArrayIsProvided_ShouldReturnBase64String()
     {

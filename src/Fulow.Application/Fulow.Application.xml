@@ -35212,26 +35212,6 @@
         <member name="M:Fulow.Application.Utils.LinkedWithFormatters.ByteArrayToBase64Formatter.Format(System.Object)">
             <inheritdoc/>
         </member>
-        <member name="T:Fulow.Application.Utils.LinkedWithFormatters.EnumFormatter`1">
-            <summary>
-            Converts enum value to its localized display name.
-            </summary>
-            <typeparam name="TEnum"></typeparam>
-            <param name="milvaLocalizer"></param>
-        </member>
-        <member name="M:Fulow.Application.Utils.LinkedWithFormatters.EnumFormatter`1.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
-            <summary>
-            Converts enum value to its localized display name.
-            </summary>
-            <typeparam name="TEnum"></typeparam>
-            <param name="milvaLocalizer"></param>
-        </member>
-        <member name="F:Fulow.Application.Utils.LinkedWithFormatters.EnumFormatter`1.FormatterName">
-            <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Application.Utils.LinkedWithFormatters.EnumFormatter`1.Format(System.Object)">
-            <inheritdoc/>
-        </member>
         <member name="T:Fulow.Application.Utils.LinkedWithFormatters.ExistsNotFormatter">
             <summary>
             Converts boolean value to Exists or NotExists.
@@ -35268,14 +35248,6 @@
             Add linked with formatters to service collection.
             </summary>
             <param name="services"></param>
-            <returns></returns>
-        </member>
-        <member name="M:Fulow.Application.Utils.LinkedWithFormatters.FormatterServiceCollectionExtensions.AddEnumFormatters(Microsoft.Extensions.DependencyInjection.IServiceCollection,System.Reflection.Assembly[])">
-            <summary>
-            Finds enums in assemblies and adds their enum formatters to the service collection.
-            </summary>
-            <param name="services"></param>
-            <param name="assemblies"></param>
             <returns></returns>
         </member>
         <member name="T:Fulow.Application.Utils.LinkedWithFormatters.LanguageIdNameFormatter">
@@ -35329,24 +35301,6 @@
             <inheritdoc/>
         </member>
         <member name="M:Fulow.Application.Utils.LinkedWithFormatters.PageNameTranslateFormatter.Format(System.Object)">
-            <inheritdoc/>
-        </member>
-        <member name="T:Fulow.Application.Utils.LinkedWithFormatters.YesNoFormatter">
-            <summary>
-            Converts boolean value to Yes or No.
-            </summary>
-            <param name="milvaLocalizer"></param>
-        </member>
-        <member name="M:Fulow.Application.Utils.LinkedWithFormatters.YesNoFormatter.#ctor(Milvasoft.Core.Abstractions.Localization.IMilvaLocalizer)">
-            <summary>
-            Converts boolean value to Yes or No.
-            </summary>
-            <param name="milvaLocalizer"></param>
-        </member>
-        <member name="F:Fulow.Application.Utils.LinkedWithFormatters.YesNoFormatter.FormatterName">
-            <inheritdoc/>
-        </member>
-        <member name="M:Fulow.Application.Utils.LinkedWithFormatters.YesNoFormatter.Format(System.Object)">
             <inheritdoc/>
         </member>
         <member name="T:Fulow.Application.Utils.Models.Options.AgentOptions">

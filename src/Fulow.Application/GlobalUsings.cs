@@ -10,6 +10,7 @@ global using Fulow.Application.Utils.PermissionManager;
 global using Fulow.Domain;
 global using Fulow.Domain.Enums;
 global using Fulow.Domain.JsonModels;
+global using Milvasoft.Components.Rest.LinkedWithFormatters;
 global using Milvasoft.Fulow.Sdk.Domain;
 global using Milvasoft.Fulow.Sdk.Domain.Enums;
 global using Milvasoft.Fulow.Sdk.Domain.JsonModels;
