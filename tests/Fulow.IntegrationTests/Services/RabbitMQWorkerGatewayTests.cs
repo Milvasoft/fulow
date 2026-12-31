@@ -131,4 +131,43 @@ public class RabbitMQWorkerGatewayTests(ServicesWebApplicationFactory factory, I
 
         await Gateway.SettleAsync(caller, new GatewaySettleRequest { WorkerId = workerId, Id = again.Id, LeaseId = again.LeaseId, Settlement = GatewaySettlement.Ack }, CancellationToken.None);
     }
+
+    [Fact]
+    public async Task MessageNoRequestTook_ComesBack_WithoutBeingCalledRedelivered()
+    {
+        var caller = await SeedKeyAsync();
+        var workerId = $"rgw-{Guid.CreateVersion7():N}"[..20];
+        var instanceId = $"{workerId}-1";
+
+        await Gateway.RegisterAsync(caller, new WorkerDiscoveryRequest { WorkerId = workerId, InstanceId = instanceId, JobTypes = ["SendJob", "ReportJob"], MaxParallelJobs = 1 }, CancellationToken.None);
+
+        var publisher = _serviceProvider.GetRequiredService<IRabbitMQPublisher>();
+
+        for (var i = 0; i < 3; i++)
+        {
+            var (job, occurrence) = await SeedAsync(workerId);
+
+            await publisher.PublishJobAsync(job, occurrence.Id);
+        }
+
+        var request = new GatewayLeaseRequest { WorkerId = workerId, InstanceId = instanceId, MaxJobs = 3, WaitSeconds = 15 };
+        var jobs = new List<GatewayJob>();
+
+        // Whatever the broker delivered beyond the first answer goes back when the instance's connection ends.
+        while (jobs.Count < 3)
+        {
+            var leased = (await Gateway.LeaseAsync(caller, request, CancellationToken.None)).Jobs;
+
+            leased.Should().NotBeEmpty();
+            jobs.AddRange(leased);
+
+            await Gateway.ReleaseAsync(caller, workerId, instanceId);
+        }
+
+        jobs.Select(j => j.OccurrenceId).Should().OnlyHaveUniqueItems();
+        jobs.Should().OnlyContain(j => !j.Redelivered, "no worker had any of them before");
+
+        foreach (var job in jobs)
+            await Gateway.SettleAsync(caller, new GatewaySettleRequest { WorkerId = workerId, Id = job.Id, LeaseId = job.LeaseId, Settlement = GatewaySettlement.Ack }, CancellationToken.None);
+    }
 }

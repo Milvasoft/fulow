@@ -7272,6 +7272,12 @@
         <member name="F:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService._endedUnheld">
             <summary>Jobs that ended while no lease of theirs was known here (the API restarted, or the lease expired), and when they ended.</summary>
         </member>
+        <member name="F:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService._returnedUnclaimed">
+            <summary>
+            Occurrences whose message went back to its queue without ever being handed to a worker, and when. The broker marks
+            such a message as redelivered too, which told the worker about an earlier attempt that never was.
+            </summary>
+        </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.#ctor(Fulow.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker,Fulow.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory,Microsoft.Extensions.Options.IOptions{Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions},Microsoft.Extensions.Logging.ILoggerFactory,Fulow.Application.Interfaces.Coordination.IWorkerStore,Fulow.Application.Interfaces.IProjectContext)">
             <summary>
             Creates the gateway.
@@ -7359,6 +7365,12 @@
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.SweepAsync">
             <summary>
             Puts expired leases and unclaimed messages back in their queues and closes channels nobody uses.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.MarkReturnedUnclaimed(Fulow.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery)">
+            <summary>
+            Remembers that a message goes back without having been handed out. One the broker had delivered before counts only
+            if that was known to be such a return as well, and none counts while a worker holds a job of the occurrence.
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.DisposeAsync">

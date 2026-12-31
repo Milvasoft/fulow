@@ -63,6 +63,7 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     private const int _maxRetryDelaySeconds = 7 * 24 * 3600;
     private static readonly TimeSpan _takeOverGrace = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _endedUnheldKept = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan _returnedUnclaimedKept = TimeSpan.FromMinutes(10);
 
     private readonly IGatewayBroker _broker;
     private readonly IWorkerGatewayDirectory _directory;
@@ -81,6 +82,11 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     private readonly Task _sweeper;
     /// <summary>Jobs that ended while no lease of theirs was known here (the API restarted, or the lease expired), and when they ended.</summary>
     private readonly ConcurrentDictionary<(string WorkerKey, long Id), DateTime> _endedUnheld = new();
+    /// <summary>
+    /// Occurrences whose message went back to its queue without ever being handed to a worker, and when. The broker marks
+    /// such a message as redelivered too, which told the worker about an earlier attempt that never was.
+    /// </summary>
+    private readonly ConcurrentDictionary<Guid, DateTime> _returnedUnclaimed = new();
 
     /// <summary>
     /// Creates the gateway.
@@ -510,6 +516,7 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
             }
 
             var id = MessageId(occurrenceId);
+            var neverHandedOut = _returnedUnclaimed.TryRemove(occurrenceId, out _);
 
             // Only a message that was handed out before can be the one whose run has ended. A new message of the same
             // occurrence (a retry, a resumed run) has to run.
@@ -535,7 +542,7 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
                 LeaseId = held.LeaseId,
                 OccurrenceId = occurrenceId,
                 RetryCount = ReadInt(delivery.Headers, "x-retry-count"),
-                Redelivered = delivery.Redelivered,
+                Redelivered = delivery.Redelivered && !neverHandedOut,
                 Body = Encoding.UTF8.GetString(delivery.Body)
             });
         }
@@ -728,6 +735,12 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
                 _endedUnheld.TryRemove(ended);
         }
 
+        foreach (var returned in _returnedUnclaimed)
+        {
+            if (now - returned.Value > _returnedUnclaimedKept)
+                _returnedUnclaimed.TryRemove(returned);
+        }
+
         foreach (var (key, holder) in _holders)
         {
             if (holder.Channel is { IsOpen: false } && !holder.Leasing)
@@ -768,6 +781,9 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     {
         foreach (var delivery in holder.TakeOlderThan(UtcNow() - olderThan))
         {
+            // Before the message is back in the queue: it may be delivered again at once.
+            MarkReturnedUnclaimed(delivery);
+
             try
             {
                 if (holder.Channel is { IsOpen: true })
@@ -780,12 +796,29 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
         }
     }
 
+    /// <summary>
+    /// Remembers that a message goes back without having been handed out. One the broker had delivered before counts only
+    /// if that was known to be such a return as well, and none counts while a worker holds a job of the occurrence.
+    /// </summary>
+    private void MarkReturnedUnclaimed(GatewayDelivery delivery)
+    {
+        var occurrenceId = ReadOccurrenceId(delivery);
+
+        if (occurrenceId == Guid.Empty || _heldByOccurrence.ContainsKey(occurrenceId))
+            return;
+
+        if (!delivery.Redelivered || _returnedUnclaimed.ContainsKey(occurrenceId))
+            _returnedUnclaimed[occurrenceId] = UtcNow();
+    }
+
     private async Task DropAsync(Holder holder, bool closeChannel)
     {
+        // The broker puts these back when the channel closes.
+        foreach (var delivery in holder.TakeOlderThan(DateTime.MaxValue))
+            MarkReturnedUnclaimed(delivery);
+
         foreach (var held in _held.Values.Where(h => ReferenceEquals(h.Holder, holder)).ToList())
             Release(held);
-
-        holder.TakeOlderThan(DateTime.MaxValue);
 
         if (closeChannel && holder.Channel != null)
         {

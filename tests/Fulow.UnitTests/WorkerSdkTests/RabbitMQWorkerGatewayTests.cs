@@ -666,6 +666,70 @@ public class RabbitMQWorkerGatewayTests
     }
 
     [Fact]
+    public async Task MessageReturnedUnclaimed_IsNotCalledRedelivered_UntilItWasHandedOut()
+    {
+        await using var fixture = new Fixture(new RabbitMQGatewayOptions { LeaseSeconds = 30, UnclaimedReleaseSeconds = 5 });
+
+        await fixture.RegisterAsync();
+
+        var running = fixture.Directory.NewOccurrence();
+        var waiting = fixture.Directory.NewOccurrence();
+
+        (await fixture.LeaseWithAsync(1, running, waiting)).Jobs.Should().ContainSingle(j => j.OccurrenceId == running);
+
+        // The worker is busy: the second message goes back twice before a request takes it.
+        for (var i = 0; i < 2; i++)
+        {
+            fixture.Now = fixture.Now.AddSeconds(6);
+            await fixture.Gateway.SweepAsync();
+            fixture.Broker.Channel.Nacks.Should().HaveCount(i + 1);
+            await fixture.Broker.Channel.PushAsync(_sendQueue, waiting, redelivered: true);
+        }
+
+        var job = (await fixture.LeaseAsync(1)).Jobs.Should().ContainSingle().Subject;
+
+        job.OccurrenceId.Should().Be(waiting);
+        job.Redelivered.Should().BeFalse("no worker ever had it");
+
+        // Now a worker had it: from here on the flag is the broker's.
+        fixture.Now = fixture.Now.AddSeconds(31);
+        await fixture.Gateway.SweepAsync();
+        await fixture.Broker.Channel.PushAsync(_sendQueue, waiting, redelivered: true);
+
+        // Going back unclaimed after that does not hide the earlier attempt.
+        fixture.Now = fixture.Now.AddSeconds(6);
+        await fixture.Gateway.SweepAsync();
+        await fixture.Broker.Channel.PushAsync(_sendQueue, waiting, redelivered: true);
+
+        (await fixture.LeaseAsync(1)).Jobs.Should().ContainSingle().Which.Redelivered.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ClosedChannel_CallsOnlyTheHandedOutJobRedelivered()
+    {
+        await using var fixture = new Fixture();
+
+        await fixture.RegisterAsync();
+
+        var handedOut = fixture.Directory.NewOccurrence();
+        var waiting = fixture.Directory.NewOccurrence();
+
+        await fixture.LeaseWithAsync(1, handedOut, waiting);
+
+        fixture.Broker.Channel.IsOpen = false;
+        await fixture.Gateway.SweepAsync();
+        await fixture.LeaseAsync(2);
+
+        await fixture.Broker.Channel.PushAsync(_sendQueue, handedOut, redelivered: true);
+        await fixture.Broker.Channel.PushAsync(_sendQueue, waiting, redelivered: true);
+
+        var jobs = (await fixture.LeaseAsync(2)).Jobs;
+
+        jobs.Single(j => j.OccurrenceId == handedOut).Redelivered.Should().BeTrue();
+        jobs.Single(j => j.OccurrenceId == waiting).Redelivered.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task IdleInstance_ClosesItsChannel()
     {
         await using var fixture = new Fixture();

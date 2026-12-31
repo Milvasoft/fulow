@@ -156,7 +156,7 @@ gateway worker the API does what a direct worker would do:
 |---|---|---|
 | `LeaseSeconds` | `60` | How long a handed-out job stays reserved without a renewal |
 | `AllowHttp` | `false` | Lets HTTP workers use the bridge. A worker's messages stay on the replica that delivered them, so use it with one API replica or with sticky sessions per worker. gRPC workers keep one stream and need nothing of the kind |
-| `UnclaimedReleaseSeconds` | `5` | Messages delivered for an instance and not taken by a request within this time go back to the queue |
+| `UnclaimedReleaseSeconds` | `5` | Messages delivered for an instance and not taken by a request within this time go back to the queue. Such a job is not reported to the worker as redelivered, because no worker had it |
 | `PresenceCheckSeconds` | `30` | How often a heartbeat checks that the scheduler still knows the instance |
 
 ## HTTP/2 between the worker and the API
