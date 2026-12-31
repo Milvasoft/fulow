@@ -215,6 +215,19 @@ public class RabbitMQWorkerGatewayTests
             return await LeaseAsync(maxJobs);
         }
 
+        /// <summary>
+        /// Leases one job whose message the broker marks as delivered before.
+        /// </summary>
+        public async Task<GatewayLeaseResponse> LeaseWithRedeliveredAsync(Guid occurrence)
+        {
+            if (Broker.Channels.Count == 0 || !Broker.Channel.IsOpen)
+                (await LeaseAsync(1)).Jobs.Should().BeEmpty();
+
+            await Broker.Channel.PushAsync(_sendQueue, occurrence, redelivered: true);
+
+            return await LeaseAsync(1);
+        }
+
         public ValueTask DisposeAsync() => Gateway.DisposeAsync();
     }
 
@@ -702,6 +715,59 @@ public class RabbitMQWorkerGatewayTests
         await fixture.Broker.Channel.PushAsync(_sendQueue, waiting, redelivered: true);
 
         (await fixture.LeaseAsync(1)).Jobs.Should().ContainSingle().Which.Redelivered.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task JobGivenBackAtOnce_IsNotCalledRedelivered()
+    {
+        await using var fixture = new Fixture();
+
+        await fixture.RegisterAsync();
+
+        var occurrence = fixture.Directory.NewOccurrence();
+        var job = (await fixture.LeaseWithAsync(1, occurrence)).Jobs.Single();
+
+        // The worker has no room for the job type, twice in a row, and waits a good while in between.
+        for (var i = 0; i < 2; i++)
+        {
+            (await fixture.SettleAsync(job, GatewaySettlement.Requeue)).Should().BeTrue();
+
+            fixture.Now = fixture.Now.AddMinutes(45);
+            await fixture.Gateway.SweepAsync();
+            await fixture.Gateway.SweepAsync();
+
+            job = (await fixture.LeaseWithRedeliveredAsync(occurrence)).Jobs.Single();
+            job.OccurrenceId.Should().Be(occurrence);
+            job.Redelivered.Should().BeFalse("it has not run yet");
+        }
+    }
+
+    [Theory]
+    [InlineData("status")]
+    [InlineData("log")]
+    [InlineData("late")]
+    [InlineData("earlier attempt")]
+    public async Task JobGivenBackAfterItRan_IsCalledRedelivered(string evidence)
+    {
+        await using var fixture = new Fixture();
+
+        await fixture.RegisterAsync();
+
+        var occurrence = fixture.Directory.NewOccurrence();
+        var job = evidence == "earlier attempt"
+            ? (await fixture.LeaseWithRedeliveredAsync(occurrence)).Jobs.Single()
+            : (await fixture.LeaseWithAsync(1, occurrence)).Jobs.Single();
+
+        if (evidence == "status")
+            await fixture.Gateway.StatusesAsync(_caller, _workerId, [new JobStatusUpdateMessage { OccurrenceId = occurrence, InstanceId = _instanceId, Status = JobOccurrenceStatus.Running }], CancellationToken.None);
+        else if (evidence == "log")
+            await fixture.Gateway.LogsAsync(_caller, _workerId, [new WorkerLogMessage { OccurrenceId = occurrence, Log = new OccurrenceLog { Message = "a" } }], CancellationToken.None);
+        else if (evidence == "late")
+            fixture.Now = fixture.Now.AddSeconds(15);
+
+        (await fixture.SettleAsync(job, GatewaySettlement.Requeue)).Should().BeTrue();
+
+        (await fixture.LeaseWithRedeliveredAsync(occurrence)).Jobs.Should().ContainSingle().Which.Redelivered.Should().BeTrue();
     }
 
     [Fact]

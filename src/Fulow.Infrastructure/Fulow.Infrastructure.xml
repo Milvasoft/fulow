@@ -7287,13 +7287,17 @@
             channel: a lease that is not renewed in time, a channel that closes or an API that stops puts them back in their queue.
             </remarks>
         </member>
+        <member name="F:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService._refusedAtOnce">
+            <summary>A job given back later than this counts as started, even if no report of it arrived here.</summary>
+        </member>
         <member name="F:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService._endedUnheld">
             <summary>Jobs that ended while no lease of theirs was known here (the API restarted, or the lease expired), and when they ended.</summary>
         </member>
         <member name="F:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService._returnedUnclaimed">
             <summary>
-            Occurrences whose message went back to its queue without ever being handed to a worker, and when. The broker marks
-            such a message as redelivered too, which told the worker about an earlier attempt that never was.
+            Occurrences whose message went back to its queue without having run, and when: no worker took it, or the worker gave
+            it back at once because it had no room for the job type. The broker marks such a message as redelivered too, which
+            told the worker about an earlier attempt that never was.
             </summary>
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.#ctor(Fulow.Infrastructure.Services.RabbitMQ.Gateway.IGatewayBroker,Fulow.Infrastructure.Services.RabbitMQ.Gateway.IWorkerGatewayDirectory,Microsoft.Extensions.Options.IOptions{Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQGatewayOptions},Microsoft.Extensions.Logging.ILoggerFactory,Fulow.Application.Interfaces.Coordination.IWorkerStore,Fulow.Application.Interfaces.IProjectContext)">
@@ -7436,6 +7440,12 @@
         </member>
         <member name="M:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.ReadOccurrenceId(Fulow.Infrastructure.Services.RabbitMQ.Gateway.GatewayDelivery)">
             <summary>The occurrence of a job message, read as a direct worker reads it.</summary>
+        </member>
+        <member name="P:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.Held.CalledRedelivered">
+            <summary>Whether the worker was told that the job had been delivered before.</summary>
+        </member>
+        <member name="F:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.Held.Started">
+            <summary>Whether a status or a log of the run has arrived.</summary>
         </member>
         <member name="T:Fulow.Infrastructure.Services.RabbitMQ.Gateway.RabbitMQWorkerGatewayService.Holder">
             <summary>

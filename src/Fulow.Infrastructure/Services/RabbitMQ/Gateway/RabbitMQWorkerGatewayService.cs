@@ -63,7 +63,9 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     private const int _maxRetryDelaySeconds = 7 * 24 * 3600;
     private static readonly TimeSpan _takeOverGrace = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan _endedUnheldKept = TimeSpan.FromMinutes(10);
-    private static readonly TimeSpan _returnedUnclaimedKept = TimeSpan.FromMinutes(10);
+    /// <summary>A job given back later than this counts as started, even if no report of it arrived here.</summary>
+    private static readonly TimeSpan _refusedAtOnce = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan _returnedUnclaimedKept = TimeSpan.FromHours(24);
 
     private readonly IGatewayBroker _broker;
     private readonly IWorkerGatewayDirectory _directory;
@@ -83,8 +85,9 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     /// <summary>Jobs that ended while no lease of theirs was known here (the API restarted, or the lease expired), and when they ended.</summary>
     private readonly ConcurrentDictionary<(string WorkerKey, long Id), DateTime> _endedUnheld = new();
     /// <summary>
-    /// Occurrences whose message went back to its queue without ever being handed to a worker, and when. The broker marks
-    /// such a message as redelivered too, which told the worker about an earlier attempt that never was.
+    /// Occurrences whose message went back to its queue without having run, and when: no worker took it, or the worker gave
+    /// it back at once because it had no room for the job type. The broker marks such a message as redelivered too, which
+    /// told the worker about an earlier attempt that never was.
     /// </summary>
     private readonly ConcurrentDictionary<Guid, DateTime> _returnedUnclaimed = new();
 
@@ -227,6 +230,8 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
             if (!allowed.TryGetValue(message.OccurrenceId, out var occurrence) || IsFenced(message))
                 continue;
 
+            MarkStarted(message.OccurrenceId);
+
             // Counters and the running flag go by job id, so it has to be the occurrence's own.
             message.JobId = occurrence.JobId;
 
@@ -258,6 +263,9 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
     {
         var allowed = await _directory.GetAllowedOccurrencesAsync(caller, workerId, [.. logs.Where(l => l?.Log != null).Select(l => l.OccurrenceId).Distinct()], cancellationToken);
         var accepted = logs.Where(l => l?.Log != null && allowed.ContainsKey(l.OccurrenceId)).ToList();
+
+        foreach (var log in accepted)
+            MarkStarted(log.OccurrenceId);
 
         if (accepted.Count > 0)
             await _broker.PublishAsync(string.Empty, WorkerConstant.Queues.WorkerLogs, JsonSerializer.SerializeToUtf8Bytes(new WorkerLogBatchMessage { Logs = accepted }), null, null, cancellationToken);
@@ -450,6 +458,10 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
                     break;
 
                 case GatewaySettlement.Requeue:
+                    // Before the message is back in the queue: it may be delivered again at once.
+                    if (!held.Started && !held.CalledRedelivered && UtcNow() - held.HandedOutAt < _refusedAtOnce)
+                        _returnedUnclaimed[held.OccurrenceId] = UtcNow();
+
                     await channel.NackAsync(tag, requeue: true, CancellationToken.None);
                     break;
 
@@ -528,11 +540,12 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
                 continue;
             }
 
-            var held = new Held(id, Guid.NewGuid(), holder, delivery, occurrenceId) { ExpiresAt = expiresAt, HandedOutAt = UtcNow() };
+            var redelivered = delivery.Redelivered && !neverHandedOut;
+            var held = new Held(id, Guid.NewGuid(), holder, delivery, occurrenceId) { ExpiresAt = expiresAt, HandedOutAt = UtcNow(), CalledRedelivered = redelivered };
 
             // A second message of an occurrence that is held already gets an id of its own.
             while (!_held.TryAdd(held.Id, held))
-                held = new Held(MessageId(Guid.NewGuid()), held.LeaseId, holder, delivery, occurrenceId) { ExpiresAt = expiresAt, HandedOutAt = held.HandedOutAt };
+                held = new Held(MessageId(Guid.NewGuid()), held.LeaseId, holder, delivery, occurrenceId) { ExpiresAt = expiresAt, HandedOutAt = held.HandedOutAt, CalledRedelivered = redelivered };
 
             _heldByOccurrence[occurrenceId] = held;
 
@@ -542,7 +555,7 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
                 LeaseId = held.LeaseId,
                 OccurrenceId = occurrenceId,
                 RetryCount = ReadInt(delivery.Headers, "x-retry-count"),
-                Redelivered = delivery.Redelivered && !neverHandedOut,
+                Redelivered = redelivered,
                 Body = Encoding.UTF8.GetString(delivery.Body)
             });
         }
@@ -837,6 +850,12 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
         }
     }
 
+    private void MarkStarted(Guid occurrenceId)
+    {
+        if (_heldByOccurrence.TryGetValue(occurrenceId, out var held))
+            held.Started = true;
+    }
+
     private bool Release(Held held)
     {
         if (!_held.TryRemove(new KeyValuePair<long, Held>(held.Id, held)))
@@ -1033,6 +1052,12 @@ public sealed partial class RabbitMQWorkerGatewayService : IWorkerGatewayOperati
         public DateTime ExpiresAt { get; set; }
 
         public DateTime HandedOutAt { get; init; }
+
+        /// <summary>Whether the worker was told that the job had been delivered before.</summary>
+        public bool CalledRedelivered { get; init; }
+
+        /// <summary>Whether a status or a log of the run has arrived.</summary>
+        public volatile bool Started;
     }
 
     /// <summary>

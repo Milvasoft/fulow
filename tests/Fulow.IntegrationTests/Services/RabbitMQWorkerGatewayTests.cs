@@ -7,6 +7,7 @@ using Fulow.Infrastructure.Services.RabbitMQ.Gateway;
 using Fulow.IntegrationTests.TestBase;
 using Milvasoft.Fulow.Sdk.Domain;
 using Milvasoft.Fulow.Sdk.Domain.Enums;
+using Milvasoft.Fulow.Sdk.Domain.JsonModels;
 using Milvasoft.Fulow.Sdk.Models;
 using Xunit.Abstractions;
 
@@ -127,9 +128,20 @@ public class RabbitMQWorkerGatewayTests(ServicesWebApplicationFactory factory, I
         var again = (await Gateway.LeaseAsync(caller, request, CancellationToken.None)).Jobs.Single();
 
         again.OccurrenceId.Should().Be(occurrence.Id);
-        again.Redelivered.Should().BeTrue();
+        again.Redelivered.Should().BeFalse("the worker gave it back without running it");
 
-        await Gateway.SettleAsync(caller, new GatewaySettleRequest { WorkerId = workerId, Id = again.Id, LeaseId = again.LeaseId, Settlement = GatewaySettlement.Ack }, CancellationToken.None);
+        // This time it starts, and is given back while it runs, as on a shutdown of the worker.
+        await Gateway.StatusesAsync(caller, workerId, [new JobStatusUpdateMessage { OccurrenceId = occurrence.Id, JobId = job.Id, WorkerId = workerId, InstanceId = instanceId, Status = JobOccurrenceStatus.Running, StartTime = DateTime.UtcNow, MessageTimestamp = DateTime.UtcNow }], CancellationToken.None);
+
+        (await Gateway.SettleAsync(caller, new GatewaySettleRequest { WorkerId = workerId, Id = again.Id, LeaseId = again.LeaseId, Settlement = GatewaySettlement.Requeue }, CancellationToken.None))
+            .Should().BeTrue();
+
+        var third = (await Gateway.LeaseAsync(caller, request, CancellationToken.None)).Jobs.Single();
+
+        third.OccurrenceId.Should().Be(occurrence.Id);
+        third.Redelivered.Should().BeTrue();
+
+        await Gateway.SettleAsync(caller, new GatewaySettleRequest { WorkerId = workerId, Id = third.Id, LeaseId = third.LeaseId, Settlement = GatewaySettlement.Ack }, CancellationToken.None);
     }
 
     [Fact]
