@@ -56,6 +56,7 @@
 		<PackageReference Include="Microsoft.AspNetCore.DataProtection" Version="11.0.1" />
 		<PackageReference Include="Milvasoft.Caching.InMemory" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.Caching.Redis" Version="12.2.0" />
+		<PackageReference Include="Milvasoft.Components.Excel" Version="12.2.0" />
 		<PackageReference Include="Milvasoft.JobScheduling" Version="12.2.0" />
 		<PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
 		<PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />

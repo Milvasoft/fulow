@@ -47,6 +47,7 @@ using Milvasoft.Caching.InMemory;
 using Milvasoft.Caching.InMemory.Accessor;
 using Milvasoft.Caching.Redis;
 using Milvasoft.Caching.Redis.Accessor;
+using Milvasoft.Components.Excel;
 using Milvasoft.Core.Abstractions;
 using Milvasoft.DataAccess.EfCore;
 using Milvasoft.Interception.Decorator;
@@ -80,6 +81,7 @@ public static class InfraServiceCollectionExtensions
         services.AddScoped<IUIService, UIService>();
         services.AddScoped<IDeveloperService, DeveloperService>();
         services.AddScoped<ISetupService, Services.Setup.SetupService>();
+        services.AddMilvaExcelExporter();
         services.AddScoped<IExportService, ExportService>();
         services.AddScoped<INotificationService, NotificationService>();
         services.AddScoped<IExternalIdentityService, ExternalIdentityService>();
