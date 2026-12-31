@@ -131,6 +131,8 @@ When creating or editing a workflow, the following settings are available:
 
 With both strategies a step has failed once its retries are used up: those of its [policy](#step-policy), or the workflow's **Max Step Retries**.
 
+A step that could not be handed to the message broker, or whose worker has never listened, has not run and uses none of them. It is `Delayed` and sent again after 5, 10, 20 and 40 seconds, then every minute. After about half an hour it fails like any other step.
+
 An edge from the `error` port of a Task, SubWorkflow, ForEach or Agent handles its failure, with either strategy: the run goes on along that edge, the steps after `success` are skipped, and the run does not fail because of this step.
 
 With **Continue on Failure**, a Condition node right after a step can handle its failure: if the expression reads that step's `status` or `error` (for example `{{ steps.load.status == 'Failed' }}`), the condition is evaluated and routes to its `true` or `false` port instead of being skipped.

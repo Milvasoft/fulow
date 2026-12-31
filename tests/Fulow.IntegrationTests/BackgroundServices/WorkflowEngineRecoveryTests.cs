@@ -432,7 +432,131 @@ public class WorkflowEngineRecoveryTests(ServicesWebApplicationFactory factory, 
         (await db.Workflows.AsNoTracking().FirstAsync(w => w.Id == workflow.Id)).LastScheduledRunAt.Should().Be(expectedSlot);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task StepTheBrokerDoesNotTake_ShouldWaitForTheBroker_WithoutUsingAnAttempt(int maxStepRetries)
+    {
+        await InitializeAsync();
+
+        var job1 = await SeedScheduledJobAsync($"Outage1_{Guid.CreateVersion7():N}");
+        var job2 = await SeedScheduledJobAsync($"Outage2_{Guid.CreateVersion7():N}");
+        var (workflow, step1Id, step2Id) = await SeedTwoStepWorkflowAsync(job1.Id, job2.Id);
+
+        await GetDbContext().Workflows.Where(w => w.Id == workflow.Id).ExecuteUpdateAsync(s => s.SetProperty(w => w.MaxStepRetries, maxStepRetries));
+
+        var runId = await SeedRunningRunAsync(workflow,
+                                              (step1Id, job1, WorkflowStepStatus.Pending, JobOccurrenceStatus.Queued),
+                                              (step2Id, job2, WorkflowStepStatus.Pending, JobOccurrenceStatus.Queued));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var broker = new OutagePublisher { IsDown = true };
+        var engine = CreateWorkflowEngineService(broker);
+
+        await engine.StartAsync(cts.Token);
+
+        var waiting = await WaitForStepAsync(runId, step1Id, o => broker.Refused.Count > 0 && o.StepStatus == WorkflowStepStatus.Delayed, cts.Token);
+
+        waiting.Should().NotBeNull("the step waits until the broker takes it");
+        waiting.Status.Should().Be(JobOccurrenceStatus.Queued);
+        waiting.StepScheduledAt.Should().BeAfter(DateTime.UtcNow.AddSeconds(-5));
+
+        // Longer than the first wait: refused again, and still not failed.
+        (await WaitForConditionAsync(() => Task.FromResult(broker.Refused.Count > 1), timeout: TimeSpan.FromSeconds(20), pollInterval: TimeSpan.FromMilliseconds(200), cancellationToken: cts.Token)).Should().BeTrue();
+
+        broker.IsDown = false;
+
+        var sent = await WaitForStepAsync(runId, step1Id, o => o.StepStatus == WorkflowStepStatus.Running && broker.Sent.Any(j => j.Id == job1.Id), cts.Token);
+
+        await engine.StopAsync(CancellationToken.None);
+
+        sent.Should().NotBeNull("the step is sent once the broker is back");
+        sent.StepRetryCount.Should().Be(0, "a step that never reached a worker has not used an attempt");
+        sent.Exception.Should().BeNull();
+
+        var message = broker.Sent.Single(j => j.Id == job1.Id);
+
+        message.Attempt.Should().Be(0);
+        message.Resent.Should().BeTrue("the broker may have taken an earlier message and only its answer got lost");
+
+        (await GetDbContext().WorkflowRuns.AsNoTracking().FirstAsync(r => r.Id == runId, CancellationToken.None)).Status.Should().Be(WorkflowStatus.Running);
+        (await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.Id == sent.Id, CancellationToken.None)).DispatchRetryCount.Should().Be(0, "a later attempt of the step may wait as long");
+    }
+
+    [Fact]
+    public async Task StepTheBrokerNeverTakes_ShouldFailInTheEnd()
+    {
+        await InitializeAsync();
+
+        var job1 = await SeedScheduledJobAsync($"NoWorker1_{Guid.CreateVersion7():N}");
+        var job2 = await SeedScheduledJobAsync($"NoWorker2_{Guid.CreateVersion7():N}");
+        var (workflow, step1Id, step2Id) = await SeedTwoStepWorkflowAsync(job1.Id, job2.Id);
+
+        var runId = await SeedRunningRunAsync(workflow,
+                                              (step1Id, job1, WorkflowStepStatus.Pending, JobOccurrenceStatus.Queued),
+                                              (step2Id, job2, WorkflowStepStatus.Pending, JobOccurrenceStatus.Queued));
+
+        await GetDbContext().JobOccurrences.Where(o => o.WorkflowRunId == runId && o.WorkflowStepId == step1Id)
+                            .ExecuteUpdateAsync(s => s.SetProperty(o => o.DispatchRetryCount, WorkflowEngineService.MaxPublishRetries));
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+
+        var engine = CreateWorkflowEngineService(new OutagePublisher { IsDown = true });
+
+        await engine.StartAsync(cts.Token);
+
+        var failed = await WaitForRunAsync(runId, WorkflowStatus.Failed, cts.Token);
+
+        await engine.StopAsync(CancellationToken.None);
+
+        failed.Should().BeTrue("a worker that never listens must not keep the run open for ever");
+
+        var step = await GetDbContext().JobOccurrences.AsNoTracking().FirstAsync(o => o.WorkflowRunId == runId && o.WorkflowStepId == step1Id, CancellationToken.None);
+
+        step.StepStatus.Should().Be(WorkflowStepStatus.Failed);
+        step.Exception.Should().Be(Fulow.Application.Workflows.WorkflowStepRetry.PublishFailedError);
+    }
+
     #region Helpers
+
+    /// <summary>
+    /// A broker that can be down. Remembers what it took and what it refused.
+    /// </summary>
+    private sealed class OutagePublisher : IJobPublisher
+    {
+        public volatile bool IsDown;
+
+        public System.Collections.Concurrent.ConcurrentQueue<ScheduledJob> Sent { get; } = [];
+
+        public System.Collections.Concurrent.ConcurrentQueue<ScheduledJob> Refused { get; } = [];
+
+        public Task<bool> PublishJobAsync(ScheduledJob job, Guid occurrenceId, CancellationToken cancellationToken = default)
+        {
+            var down = IsDown;
+
+            (down ? Refused : Sent).Enqueue(job);
+
+            return Task.FromResult(!down);
+        }
+
+        public Task<int> PublishBatchAsync(Dictionary<ScheduledJob, Guid> jobsWithOccurrence, CancellationToken cancellationToken = default) => Task.FromResult(0);
+
+        public Task<uint> GetQueueMessageCountAsync(string routingPattern, CancellationToken cancellationToken = default) => Task.FromResult(0u);
+    }
+
+    /// <summary>
+    /// The services of the host, with the publisher of the test.
+    /// </summary>
+    private sealed class PublisherProvider(IServiceProvider inner, IJobPublisher publisher) : IServiceProvider
+    {
+        public object GetService(Type serviceType) => serviceType == typeof(IJobPublisher) ? publisher : inner.GetService(serviceType);
+    }
+
+    private WorkflowEngineService CreateWorkflowEngineService(IJobPublisher publisher) => new(new PublisherProvider(_serviceProvider, publisher),
+                                                                                              Options.Create(new WorkflowEngineOptions { Enabled = true, PollingIntervalSeconds = 1, SweepIntervalSeconds = 1 }),
+                                                                                              _serviceProvider.GetRequiredService<ILoggerFactory>(),
+                                                                                              null);
 
     private async Task<(Workflow Workflow, Guid Step1Id, Guid Step2Id)> SeedTwoStepWorkflowAsync(Guid job1Id, Guid job2Id)
     {

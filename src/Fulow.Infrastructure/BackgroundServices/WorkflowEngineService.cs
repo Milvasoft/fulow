@@ -68,7 +68,7 @@ public partial class WorkflowEngineService(IServiceProvider serviceProvider,
     private static readonly List<string> _workflowRunUpdateProps = [nameof(WorkflowRun.Status), nameof(WorkflowRun.StartTime), nameof(WorkflowRun.EndTime), nameof(WorkflowRun.DurationMs), nameof(WorkflowRun.Error), nameof(WorkflowRun.ConcurrencyKey), nameof(WorkflowRun.ConcurrencyGroup)];
     private static readonly List<string> _stepOccurrenceUpdateProps = [nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.StepRetryCount), nameof(JobOccurrence.StepScheduledAt), nameof(JobOccurrence.RetryAfter), nameof(JobOccurrence.StepRetryAfterCount), nameof(JobOccurrence.Exception), nameof(JobOccurrence.Result), nameof(JobOccurrence.Status), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName), nameof(JobOccurrence.JobDisplayName)];
     private static readonly List<string> _stepOccurrenceDispatchProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.LastHeartbeat), nameof(JobOccurrence.EndTime), nameof(JobOccurrence.DurationMs), nameof(JobOccurrence.JobName), nameof(JobOccurrence.JobDisplayName), nameof(JobOccurrence.ZombieTimeoutMinutes), nameof(JobOccurrence.JobVersion), nameof(JobOccurrence.ExecutionTimeoutSeconds)];
-    private static readonly List<string> _stepOccurrenceFailProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.Exception)];
+    private static readonly List<string> _stepOccurrenceFailProps = [nameof(JobOccurrence.Status), nameof(JobOccurrence.StepStatus), nameof(JobOccurrence.Exception), nameof(JobOccurrence.DispatchRetryCount)];
 
     /// <inheritdoc/>
     protected override string ServiceName => "WorkflowEngine";
@@ -676,8 +676,18 @@ public partial class WorkflowEngineService(IServiceProvider serviceProvider,
 
         if (dispatches.Count > 0)
         {
+            var (failedSteps, waitingSteps) = await PublishStepsAsync(dbContext, eventPublisher, dispatches, countedBefore, cancellationToken);
+
+            foreach (var waiting in waitingSteps)
+            {
+                var runId = waiting.WorkflowRunId!.Value;
+
+                if (wakes.GetValueOrDefault(runId) is not DateTime wake || waiting.StepScheduledAt < wake)
+                    wakes[runId] = waiting.StepScheduledAt;
+            }
+
             // Handled on the next pass of the run, like any other failed step.
-            foreach (var failed in await PublishStepsAsync(dbContext, eventPublisher, dispatches, countedBefore, cancellationToken))
+            foreach (var failed in failedSteps)
                 wakes[failed.WorkflowRunId!.Value] = DateTime.UtcNow;
         }
 

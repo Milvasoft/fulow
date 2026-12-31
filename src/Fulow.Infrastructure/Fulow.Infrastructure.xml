@@ -1350,6 +1350,17 @@
             Tells the clients what changed.
             </summary>
         </member>
+        <member name="F:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.MaxPublishRetries">
+            <summary>
+            How often a step the broker does not take is sent again before it fails: about half an hour with the waits of
+            <see cref="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetPublishRetryDelay(System.Int32)"/>. An outage is over by then; a worker that never listened does not keep the run open.
+            </summary>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.GetPublishRetryDelay(System.Int32)">
+            <summary>
+            Wait before a step the broker did not take is sent again: 5, 10, 20, 40 seconds, then every minute.
+            </summary>
+        </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.LoadConcurrencyGroupsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.IEnumerable{Milvasoft.Fulow.Sdk.Domain.WorkflowRun},System.Threading.CancellationToken)">
             <summary>
             Limits of the shared concurrency groups the runs belong to, and how many runs of each group are active outside them:
@@ -1379,9 +1390,16 @@
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.PublishStepsAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,Fulow.Application.Interfaces.IJobOccurrenceEventPublisher,System.Collections.Generic.List{Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.StepDispatch},System.Collections.Generic.IReadOnlyDictionary{System.Guid,Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CountedStatus},System.Threading.CancellationToken)">
             <summary>
-            Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
+            Publishes committed dispatches. A step the broker does not take has not run, so it uses no attempt: it waits and is
+            sent again. It fails when a secret of it cannot be resolved, or when the broker has not taken it for too long.
             </summary>
-            <returns>Occurrences that could not be published.</returns>
+            <returns>The occurrences that failed, and those that wait to be sent again.</returns>
+        </member>
+        <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.DelayUnpublishedAsync(Fulow.Infrastructure.Persistence.Context.FulowDbContext,System.Collections.Generic.List{Milvasoft.Fulow.Sdk.Domain.JobOccurrence})">
+            <summary>
+            Lets steps the broker did not take wait. They are sent again like any other delayed step, by whichever instance holds
+            the run then.
+            </summary>
         </member>
         <member name="M:Fulow.Infrastructure.BackgroundServices.WorkflowEngineService.CreateDispatchJob(Milvasoft.Fulow.Sdk.Domain.ScheduledJob,Milvasoft.Fulow.Sdk.Domain.JobOccurrence,System.String,Milvasoft.Fulow.Sdk.Domain.JsonModels.WorkflowStepPolicy,System.Int32,System.Collections.Generic.IReadOnlyCollection{Milvasoft.Fulow.Sdk.Domain.JsonModels.RateLimitUse})">
             <summary>

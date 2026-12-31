@@ -35,6 +35,17 @@ namespace Fulow.Infrastructure.BackgroundServices;
 public partial class WorkflowEngineService
 {
     /// <summary>
+    /// How often a step the broker does not take is sent again before it fails: about half an hour with the waits of
+    /// <see cref="GetPublishRetryDelay"/>. An outage is over by then; a worker that never listened does not keep the run open.
+    /// </summary>
+    internal const int MaxPublishRetries = 33;
+
+    /// <summary>
+    /// Wait before a step the broker did not take is sent again: 5, 10, 20, 40 seconds, then every minute.
+    /// </summary>
+    internal static TimeSpan GetPublishRetryDelay(int retryCount) => TimeSpan.FromSeconds(Math.Min(5 * Math.Pow(2, Math.Min(retryCount, 10)), 60));
+
+    /// <summary>
     /// Limits of the shared concurrency groups the runs belong to, and how many runs of each group are active outside them:
     /// running runs of other workflows and active job runs of the group.
     /// </summary>
@@ -200,13 +211,15 @@ public partial class WorkflowEngineService
     }
 
     /// <summary>
-    /// Publishes committed dispatches. Steps that could not be published are set to Failed in a single pass.
+    /// Publishes committed dispatches. A step the broker does not take has not run, so it uses no attempt: it waits and is
+    /// sent again. It fails when a secret of it cannot be resolved, or when the broker has not taken it for too long.
     /// </summary>
-    /// <returns>Occurrences that could not be published.</returns>
-    private async Task<List<JobOccurrence>> PublishStepsAsync(FulowDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, IReadOnlyDictionary<Guid, CountedStatus> countedBefore, CancellationToken cancellationToken)
+    /// <returns>The occurrences that failed, and those that wait to be sent again.</returns>
+    private async Task<(List<JobOccurrence> Failed, List<JobOccurrence> Waiting)> PublishStepsAsync(FulowDbContext dbContext, IJobOccurrenceEventPublisher eventPublisher, List<StepDispatch> dispatches, IReadOnlyDictionary<Guid, CountedStatus> countedBefore, CancellationToken cancellationToken)
     {
         var failedOccurrences = new List<JobOccurrence>();
         var succeededOccurrences = new List<JobOccurrence>();
+        var waitingOccurrences = new List<JobOccurrence>();
 
         for (var i = 0; i < dispatches.Count; i++)
         {
@@ -215,7 +228,7 @@ public partial class WorkflowEngineService
             var jobForDispatch = CreateDispatchJob(job, occ, jobData, stepDef.Policy, run.Workflow?.MaxStepRetries ?? 0, stepDef.RateLimits);
 
             bool published;
-            var failureMessage = WorkflowStepRetry.PublishFailedError;
+            string secretError = null;
 
             try
             {
@@ -225,14 +238,19 @@ public partial class WorkflowEngineService
             catch (SecretResolutionException ex)
             {
                 published = false;
-                failureMessage = ex.Message;
+                secretError = ex.Message;
             }
 
-            if (!published)
+            if (!published && secretError == null && occ.DispatchRetryCount < MaxPublishRetries)
+            {
+                waitingOccurrences.Add(occ);
+            }
+            else if (!published)
             {
                 occ.StepStatus = WorkflowStepStatus.Failed;
-                occ.Exception = failureMessage;
+                occ.Exception = secretError ?? WorkflowStepRetry.PublishFailedError;
                 occ.Status = JobOccurrenceStatus.Failed;
+                occ.DispatchRetryCount = 0;
                 failedOccurrences.Add(occ);
             }
             else
@@ -242,6 +260,9 @@ public partial class WorkflowEngineService
             }
         }
 
+        if (waitingOccurrences.Count > 0)
+            await DelayUnpublishedAsync(dbContext, waitingOccurrences);
+
         if (failedOccurrences.Count > 0)
             await dbContext.BulkUpdateAsync(failedOccurrences, bc => bc.PropertiesToInclude = bc.PropertiesToIncludeOnUpdate = _stepOccurrenceFailProps, cancellationToken: cancellationToken);
 
@@ -250,7 +271,10 @@ public partial class WorkflowEngineService
         var queued = CountDispatches(succeededOccurrences.Select(o => (BeforeOf(o).Status, BeforeOf(o).Rerun, JobOccurrenceStatus.Queued)));
         var failed = CountDispatches(failedOccurrences.Select(o => (BeforeOf(o).Status, BeforeOf(o).Rerun, JobOccurrenceStatus.Failed)));
 
-        MoveCounters([.. queued.Moves, .. failed.Moves], queued.New, failed.New);
+        // Counted as new when it is sent; a rerun is Queued again from now on.
+        var waiting = CountDispatches(waitingOccurrences.Select(o => (BeforeOf(o).Status, BeforeOf(o).Rerun, JobOccurrenceStatus.Queued)));
+
+        MoveCounters([.. queued.Moves, .. failed.Moves, .. waiting.Moves], queued.New, failed.New);
 
         if (succeededOccurrences.Count > 0)
         {
@@ -259,6 +283,12 @@ public partial class WorkflowEngineService
 
             // From here on a pass that finds the step does not publish it again.
             await dbContext.Database.ExecuteSqlAsync($"""UPDATE "WorkflowStepRuns" SET "PublishedAt" = {now} WHERE "OccurrenceId" = ANY({published}) AND "PublishedAt" IS NULL""", CancellationToken.None);
+
+            // A later attempt of the step may wait for the broker as long as this one.
+            var resent = succeededOccurrences.Where(o => o.DispatchRetryCount > 0).Select(o => o.Id).ToList();
+
+            if (resent.Count > 0)
+                await dbContext.JobOccurrences.Where(o => resent.Contains(o.Id)).ExecuteUpdateAsync(s => s.SetProperty(o => o.DispatchRetryCount, 0), CancellationToken.None);
         }
 
         if (succeededOccurrences.Count > 0)
@@ -267,7 +297,52 @@ public partial class WorkflowEngineService
                 await eventPublisher.PublishOccurrenceCreatedAsync(succeededOccurrences, _logger, cancellationToken);
         }
 
-        return failedOccurrences;
+        return (failedOccurrences, waitingOccurrences);
+    }
+
+    /// <summary>
+    /// Lets steps the broker did not take wait. They are sent again like any other delayed step, by whichever instance holds
+    /// the run then.
+    /// </summary>
+    private async Task DelayUnpublishedAsync(FulowDbContext dbContext, List<JobOccurrence> occurrences)
+    {
+        var now = DateTime.UtcNow;
+        var logs = new List<JobOccurrenceLog>(occurrences.Count);
+
+        foreach (var group in occurrences.GroupBy(o => o.DispatchRetryCount).ToList())
+        {
+            var ids = group.Select(o => o.Id).ToList();
+            var retries = group.Key + 1;
+            DateTime? retryAt = now.Add(GetPublishRetryDelay(group.Key));
+
+            // The broker may have taken a message and only its answer got lost: a step its worker or a user moved on is left alone.
+            await dbContext.JobOccurrences.Where(o => ids.Contains(o.Id) && o.Status == JobOccurrenceStatus.Queued && o.StepStatus == WorkflowStepStatus.Running)
+                                          .ExecuteUpdateAsync(s => s.SetProperty(o => o.StepStatus, (WorkflowStepStatus?)WorkflowStepStatus.Delayed)
+                                                                    .SetProperty(o => o.StepScheduledAt, retryAt)
+                                                                    .SetProperty(o => o.DispatchRetryCount, retries), CancellationToken.None);
+
+            foreach (var occ in group)
+            {
+                occ.StepStatus = WorkflowStepStatus.Delayed;
+                occ.StepScheduledAt = retryAt;
+                occ.DispatchRetryCount = retries;
+
+                logs.Add(new JobOccurrenceLog
+                {
+                    Id = Guid.CreateVersion7(),
+                    ProjectId = occ.ProjectId,
+                    OccurrenceId = occ.Id,
+                    Timestamp = now,
+                    Level = "Warning",
+                    Message = $"The step could not be handed to the message broker, or no worker listens for its job. It is sent again at {retryAt:HH:mm:ss} UTC ({retries}/{MaxPublishRetries}); this does not count as an attempt.",
+                    Category = "WorkflowEngine",
+                });
+            }
+        }
+
+        await dbContext.BulkInsertAsync(logs, cancellationToken: CancellationToken.None);
+
+        _logger.Warning("{Count} workflow steps could not be published. They wait and are sent again.", occurrences.Count);
     }
 
     /// <summary>
@@ -295,6 +370,8 @@ public partial class WorkflowEngineService
         MaxWorkerRetries = policy != null || maxStepRetries > 0 ? 0 : null,
         // The occurrence keeps its id in a retry, so this tells the dispatches apart.
         Attempt = occurrence.StepAttempt,
+        // The broker may have taken an earlier message and only its answer got lost.
+        Resent = occurrence.DispatchRetryCount > 0 ? true : null,
         Version = job.Version,
         DisplayName = job.DisplayName,
         CreatorUserName = "WorkflowEngine",
