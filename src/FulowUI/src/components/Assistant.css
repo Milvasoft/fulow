@@ -56,11 +56,33 @@
   to { transform: translateX(0); opacity: 1; }
 }
 
-/* On a phone the dock covers the page instead of pushing it. */
+/* On a tablet or a narrow window the page would be left a strip beside the dock, so the dock lies over it.
+   DOCK_OVERLAY_MAX in Assistant.jsx is the same width. */
+@media (max-width: 1180px) {
+  .as-dock {
+    max-width: calc(100vw - var(--as-dock-left, var(--sidebar-width)));
+    box-shadow: var(--shadow-lg);
+  }
+
+  .main-content.assistant-open {
+    margin-left: var(--sidebar-width);
+    width: calc(100% - var(--sidebar-width));
+    max-width: calc(100% - var(--sidebar-width));
+  }
+
+  .main-content.sidebar-collapsed.assistant-open {
+    margin-left: 70px;
+    width: calc(100% - 70px);
+    max-width: calc(100% - 70px);
+  }
+}
+
+/* On a phone it covers the whole page. */
 @media (max-width: 768px) {
   .as-dock {
     left: 0;
     width: 100vw;
+    max-width: none;
     z-index: 1050;
   }
 
@@ -87,6 +109,7 @@
   display: grid;
   grid-template-columns: minmax(200px, 280px) 1fr;
   height: calc(100vh - 3rem);
+  height: calc(100dvh - 3rem);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg, 12px);
   overflow: hidden;

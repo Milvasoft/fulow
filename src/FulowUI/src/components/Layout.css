@@ -25,7 +25,11 @@
   position: fixed;
   /* Above the page, so the profile menu that opens beside the collapsed sidebar is not painted under it; below dialogs. */
   z-index: 60;
-  height: 100vh;
+  /* From the top to the bottom of what is visible. 100vh also counts the part under a tablet browser's tab and
+     address bars, which put the footer (settings, account, notifications, assistant) off the screen. */
+  top: 0;
+  bottom: 0;
+  left: 0;
   /* Only the menu scrolls: the header, the project switcher and the footer stay in place. */
   overflow: hidden;
   display: flex;
@@ -489,6 +493,8 @@
   bottom: 100%;
   left: 0;
   width: 225px;
+  /* The sidebar of a tablet is narrower and cuts what sticks out. */
+  max-width: calc(var(--sidebar-width) - 1.5rem);
   margin-bottom: 0.5rem;
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
@@ -597,12 +603,6 @@
     transition: transform 0.3s ease, width 0.3s ease;
     z-index: 1000;
     position: fixed;
-    top: 0;
-    left: 0;
-    bottom: 0;
-    height: 100vh;
-    height: 100dvh; /* Dynamic viewport height for mobile browsers */
-    overflow: hidden; /* Smooth scrolling on iOS */
   }
 
   .sidebar.mobile-open {
@@ -735,6 +735,18 @@
     padding-left: 0;
   }
 
+  /* The detail header (DetailHeader.css): its first line, the back button and the title, clears the menu button;
+     the actions wrap under it at full width. */
+  .main-content .page > .dh:first-child,
+  .main-content .page-container > .dh:first-child {
+    margin-top: -3.65rem;
+  }
+
+  .main-content .page > .dh:first-child > .dh-top > :first-child,
+  .main-content .page-container > .dh:first-child > .dh-top > :first-child {
+    margin: 0 0 0 3rem;
+  }
+
   .jv-title h1,
   .jf-title h1,
   .ov-title h1,
@@ -832,6 +844,18 @@
   .main-content {
     padding: 1rem 1.25rem;
   }
+}
+
+/* The refresh pill floats over the bottom right corner: the page ends above it, so the last row's buttons stay reachable. */
+.main-content:has(.auto-refresh-indicator) { padding-bottom: 4.5rem; }
+
+/* Tablets in landscape keep the desktop layout, but are used with a finger. */
+@media (min-width: 769px) and (pointer: coarse) {
+  .nav-menu a,
+  .nav-group-header,
+  .user-menu-trigger { min-height: 40px; }
+
+  .sidebar-action-btn { width: 40px; height: 40px; }
 }
 
 /* Hide mobile menu toggle on desktop */

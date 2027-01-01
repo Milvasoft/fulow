@@ -777,6 +777,11 @@ tr.tone-idle { --row-mark: var(--run-idle); }
   }
 }
 
+/* The heading column holds a name and a description: on a tablet it keeps a readable width and the table slides. */
+@media (min-width: 721px) {
+  .mv-table td.is-lead { min-width: 220px; }
+}
+
 /* ── Stacked rows on a phone ─────────────────────────────────────────────────
    `mv-table is-stacked`: below 720px each row becomes a small block instead of a line that
    has to be scrolled sideways. A cell with `data-label` prints it before its value; the cell
@@ -966,4 +971,8 @@ tr.tone-idle { --row-mark: var(--run-idle); }
   .mv-table td {
     padding: 0.6rem;
   }
+}
+
+@media (hover: none) {
+  .mv-table-row .mv-col-open > .icon { opacity: 1; }
 }

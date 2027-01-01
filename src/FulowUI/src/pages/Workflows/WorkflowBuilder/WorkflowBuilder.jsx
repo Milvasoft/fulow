@@ -1919,7 +1919,7 @@ function WorkflowBuilderInner({ embedded = false, onProblemsChange = null, runOv
           {steps.length === 0 && (
             <Panel position="top-center" className={'wfb-empty-hint' + (canvasTop ? ' wfb-below-top' : '')}>
               <Icon name="add_circle_outline" size={18} />
-              <Trans t={t} i18nKey="canvas.empty" components={{ b: <strong /> }} />
+              <span><Trans t={t} i18nKey="canvas.empty" components={{ b: <strong /> }} /></span>
             </Panel>
           )}
         </ReactFlow>

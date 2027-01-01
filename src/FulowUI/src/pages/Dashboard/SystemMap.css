@@ -548,6 +548,11 @@
 
 /* ── Narrow screens ──────────────────────────────────────────────────────── */
 
+/* A finger that starts up or down scrolls the page, not the map: at this height the map would trap it. */
+@media (pointer: coarse) {
+  .sm-viewport { touch-action: pan-y; }
+}
+
 @media (max-width: 700px) {
   .sm-head-figures { margin-left: 0; width: 100%; order: 3; }
   .sm-pause { margin-left: auto; }

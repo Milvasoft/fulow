@@ -45,7 +45,7 @@
 .projects-name-cell > div {
   display: flex;
   flex-direction: column;
-  min-width: 0;
+  min-width: 180px;
 }
 
 .projects-table th.num,

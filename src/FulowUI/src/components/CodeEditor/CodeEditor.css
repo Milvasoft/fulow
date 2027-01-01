@@ -221,3 +221,7 @@
 .code-editor-open:hover {
   border-color: var(--accent-color);
 }
+
+@media (hover: none) {
+  .code-editor-bar { opacity: 1; }
+}

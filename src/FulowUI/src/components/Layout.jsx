@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import PropTypes from 'prop-types'
 import Icon from './Icon'
 import NotificationPanel from './NotificationPanel'
-import Assistant, { DOCK_MAX, DOCK_MIN } from './Assistant'
+import Assistant, { DOCK_MAX, DOCK_MIN, DOCK_OVERLAY_MAX } from './Assistant'
 import { COMMANDS, registerCommand } from '../utils/appCommands'
 import { AssistantDockContext } from '../contexts/AssistantDockContext'
 import authService from '../services/authService'
@@ -135,8 +135,16 @@ const canUseAssistant = useMemo(() => userCan('AiAssistantManagement.Use'), [pro
 
   // Where the dock ends, for a dialog that opens beside it (an editor attached to the assistant).
   useEffect(() => {
-    const offset = dockOpen && window.innerWidth > 768 ? `calc(${isSidebarCollapsed ? '70px' : 'var(--sidebar-width)'} + ${assistantWidth}px)` : '0px'
-    document.documentElement.style.setProperty('--assistant-offset', offset)
+    const beside = window.matchMedia(`(min-width: ${DOCK_OVERLAY_MAX + 1}px)`)
+    const apply = () => {
+      const offset = dockOpen && beside.matches ? `calc(${isSidebarCollapsed ? '70px' : 'var(--sidebar-width)'} + ${assistantWidth}px)` : '0px'
+      document.documentElement.style.setProperty('--assistant-offset', offset)
+    }
+
+    apply()
+    // Turning a tablet changes it.
+    beside.addEventListener('change', apply)
+    return () => beside.removeEventListener('change', apply)
   }, [dockOpen, isSidebarCollapsed, assistantWidth])
 
   const toggleDock = useCallback(() => {

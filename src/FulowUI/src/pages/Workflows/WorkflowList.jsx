@@ -463,7 +463,7 @@ function WorkflowList() {
                     >
                       <td className="wv-col-name">
                         <Link to={`/workflows/${workflow.id}`} className="wv-cell-primary" onClick={e => e.stopPropagation()}>
-                          {workflow.name}
+                          <span className="wv-cell-name">{workflow.name}</span>
                           <NameBadges workflow={workflow} />
                         </Link>
                         {workflow.description && <span className="wv-cell-sub" title={workflow.description}>{workflow.description}</span>}

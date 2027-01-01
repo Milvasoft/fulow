@@ -313,6 +313,7 @@
   /* If the list ever outgrows the screen it scrolls on its own rather than being cut off
      at the bottom of the viewport. */
   max-height: calc(100vh - 2rem);
+  max-height: calc(100dvh - 2rem);
   overflow-y: auto;
 }
 

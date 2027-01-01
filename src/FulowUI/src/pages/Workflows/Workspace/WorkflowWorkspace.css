@@ -11,6 +11,7 @@
   grid-template-areas: "top" "main";
   /* The window less the page's own padding, like the builder. */
   height: calc(100vh - 3rem);
+  height: calc(100dvh - 3rem);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-lg);
   background: var(--bg-primary);
@@ -24,6 +25,7 @@
   .wsx {
     margin: -1rem -1.5rem -2rem;
     height: 100vh;
+    height: 100dvh;
     border: 0;
     border-left: 1px solid var(--border-color);
     border-radius: 0;
@@ -352,10 +354,30 @@
   .wsx {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "top" "main";
-    height: calc(100vh - 6rem);
   }
 
+  /* The title and Run on one line, the builder's actions on their own line under it, sliding sideways when they
+     do not fit: on one line they lay over each other. */
+  .wsx .wsx-top { flex-wrap: wrap; }
+  .wsx .wsx-title { flex: 1 1 120px; margin-right: 0; }
+  .wsx .wsx-top-actions { order: 3; flex: 1 1 100%; margin-left: 0; overflow-x: auto; scrollbar-width: none; }
+  .wsx .wsx-top-actions:empty { display: none; }
+  .wsx .wsx-top-actions .wfb-toolbar-right { flex: none; margin-left: auto; }
+  .wsx .wsx-top-actions .wfb-toolbar-btn { flex: none; min-width: 40px; min-height: 36px; justify-content: center; }
+
   .wsx .wsx-title .wv-badge { display: none; }
+}
+
+@media (max-width: 768px) {
+  .wsx { height: calc(100vh - 6rem); height: calc(100dvh - 6rem); }
+
+  /* The classic builder's phone height would push the canvas under the dock. */
+  .wsx .wsx-stage .wfb-page { min-height: 0; }
+
+  .wsx .wsx-dock-tabs { overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+  .wsx .wsx-dock-tabs::before { display: none; }
+  .wsx .wsx-dock-tabs > button { flex: none; white-space: nowrap; }
+  .wsx .wsx-dock-toggle { position: sticky; right: -8px; padding: 0 10px; background: var(--bg-secondary); }
 }
 
 /* ---------- Motion ---------- */

@@ -5,6 +5,7 @@
   /* Pencere kadar, sayfanın kendi iç boşluğu düşülmüş. %100 olsaydı uzun bir panel sayfayı
      uzatır, kaydırma panelin içinde değil sayfada olurdu. */
   height: calc(100vh - 3rem);
+  height: calc(100dvh - 3rem);
   background: var(--bg-primary);
   overflow: hidden;
   /* Ortalı metin sayfa kökünden geliyor; paneller ve kartlar diğer ekranlardaki gibi sola yaslı. */
@@ -238,6 +239,7 @@
   flex-direction: column;
   max-width: calc(100vw - 16px);
   max-height: min(420px, calc(100vh - 16px));
+  max-height: min(420px, calc(100dvh - 16px));
   overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: 8px;
@@ -2085,6 +2087,7 @@
   .wfb-page {
     height: auto;
     min-height: calc(100vh - 5.5rem);
+    min-height: calc(100dvh - 5.5rem);
   }
 
   /* Sabit 52px'lik tek satır, içindekiler sığmadığı için taşıyordu. Sarmalı bir
@@ -3416,4 +3419,18 @@ body.wfb-resizing .wfb-config-panel--node {
 .wfb-assets-suggest:focus-visible {
   border-color: var(--accent-color);
   color: var(--text-primary);
+}
+
+/* No hover on touch: what a card or a field offers on hover is always there. A connection and a note show theirs
+   when they are tapped. */
+@media (hover: none) {
+  .wfb-add-next.is-connected,
+  .wfb-node-delete,
+  .wfb-field-insert,
+  .wfb-add-star { opacity: 1; }
+}
+
+/* Under the Canvas / YAML switch, which takes the middle of a narrow canvas. */
+@media (max-width: 768px) {
+  .wfb-empty-hint { margin-top: 4rem !important; }
 }

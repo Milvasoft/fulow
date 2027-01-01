@@ -56,6 +56,7 @@
 
 .mvj-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.6rem;
@@ -533,11 +534,12 @@
   pointer-events: none;
 }
 
-@media (max-width: 700px) {
-  .mvj-toolbar {
-    flex-wrap: wrap;
-  }
+/* Touch has no hover, so the per-row actions would never appear. */
+@media (hover: none) {
+  .mvj-actions { opacity: 1; }
+}
 
+@media (max-width: 700px) {
   .mvj-search {
     max-width: none;
     width: 100%;

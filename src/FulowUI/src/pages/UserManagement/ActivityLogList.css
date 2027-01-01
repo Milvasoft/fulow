@@ -155,6 +155,7 @@
 .activity-log-list .activity-detail {
   width: min(720px, calc(100vw - 2rem));
   max-height: calc(100vh - 4rem);
+  max-height: calc(100dvh - 4rem);
   display: flex;
   flex-direction: column;
   background: var(--bg-card);

@@ -142,7 +142,7 @@ a.wv-cell-sub { color: var(--accent-text, #93CADF); }
   .wv-run-grid > .wv-aside > .wv-card-b.has-step { grid-template-columns: minmax(250px, 1fr) minmax(0, 2.4fr); gap: 28px; }
 }
 .wv-run-grid > .wv-aside > .wv-card-b { max-height: 60vh; }
-.wv-aside { position: sticky; top: 16px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.wv-aside { position: sticky; top: 16px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; }
 .wv-aside > .wv-card-b { overflow: auto; display: grid; gap: 12px; }
 .wv-aside .wfr-wait, .wv-aside .wfr-approval { margin: 0; }
 .wv-aside-actions { display: flex; flex-wrap: wrap; gap: 6px; }

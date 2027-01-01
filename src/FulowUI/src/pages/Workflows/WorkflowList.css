@@ -52,5 +52,8 @@
 .wv-table tbody td:first-child .wv-cell-primary,
 .wv-table tbody td:first-child .wv-cell-sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.wv-table .wv-cell-primary > .wv-badge { margin-left: 8px; }
+/* A long name gives way, not the badges after it. */
+.wv-table tbody td:first-child.wv-col-name .wv-cell-primary { display: flex; flex-wrap: nowrap; gap: 8px; }
+.wv-cell-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wv-col-name .wv-cell-primary > .wv-badge { flex: none; }
 .wv-table .mv-empty { border: 0; }

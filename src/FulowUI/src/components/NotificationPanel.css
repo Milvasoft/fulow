@@ -334,3 +334,8 @@
     width: 100%;
   }
 }
+
+/* No hover on touch: the actions are always there. */
+@media (hover: none) {
+  .notification-actions { opacity: 1; }
+}

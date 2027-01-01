@@ -73,11 +73,6 @@
   align-items: start;
 }
 
-@media (max-width: 860px) {
-  .ad-body {
-    grid-template-columns: 1fr;
-  }
-}
 
 .ad-palette {
   position: sticky;
@@ -127,7 +122,33 @@
   font-size: 0.8rem;
 }
 
+/* No room for a palette at the side: it lies above the canvas in a few short rows. */
+@media (max-width: 1024px) {
+  .ad-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ad-palette {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  }
+
+  .ad-palette h2,
+  .ad-palette-hint {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 600px) {
+  .ad-title {
+    flex: 1 1 calc(100% - 3.5rem);
+  }
+}
+
 .ad-canvas {
+  min-width: 0;
+  overflow-x: auto;
   min-height: 420px;
   padding: 1rem;
   border: 1px dashed var(--border-color);
@@ -469,6 +490,8 @@
 /* The canvas: the page laid out by the designer's grid; components are dragged anywhere and resized from their edges. */
 .ad-grid {
   position: relative;
+  /* Twelve columns need room to be read and grabbed; a narrower window slides the canvas sideways. */
+  min-width: 760px;
 }
 
 .ad-grid .ad-empty {
@@ -738,4 +761,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ad-cell-live.is-fresh { animation: none; outline: 2px solid var(--accent-color); }
+}
+
+/* No hover on touch: the handles show on the component that was tapped. */
+@media (hover: none) {
+  .ad-grid .react-grid-item:has(> .ad-cell-live.is-selected) > .react-resizable-handle { opacity: 1; }
 }

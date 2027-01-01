@@ -163,6 +163,8 @@ const APPROVAL_KEY = 'fulow.assistant.approval'
 
 export const DOCK_MIN = 360
 export const DOCK_MAX = 640
+/** Up to this window width the dock lies over the page instead of pushing it (Assistant.css). */
+export const DOCK_OVERLAY_MAX = 1180
 
 /**
  * The assistant. Docked next to the sidebar (`variant="dock"`) it pushes the page aside; on its own page
