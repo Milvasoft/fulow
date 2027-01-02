@@ -23,10 +23,10 @@ export default defineConfig(({ mode }) => {
         name: 'Fulow - Job Scheduler',
         short_name: 'Fulow',
         description: 'Distributed job scheduling and execution platform',
-        theme_color: '#242424',
-        background_color: '#242424',
+        theme_color: '#0a0a0a',
+        background_color: '#0a0a0a',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         scope: viteBase,
         start_url: viteBase,
         icons: [
